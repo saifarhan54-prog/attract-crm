@@ -1,1 +1,39 @@
-# Business Rules
+# Business rules
+
+Required outcomes are in [the matrix](PRODUCT_REQUIREMENTS.md). Owner-approved defaults follow. The PDF takes priority. Times use UTC storage, IST display and elapsed minutes around the clock.
+
+## M1 Identity
+
+Trim phone, remove spaces, parentheses and hyphens, accept ten digits with optional 91 or +91 prefix and store +91 plus ten digits. Reject other forms. Require phone, name, project and a valid acquisition chain. Email optional, trim and lowercase for matching, validate syntax, preserve dots and plus tags. Reject malformed nonempty fields before writing.
+
+Match either identifier globally so a returning buyer keeps one history. No matches creates a lead. One matched lead appends a submission and any unused alias, preserving original name, owner, project, first source, stage and deadline. Record later project interest in submissions. Two different matches cause a conflict with no automatic merge or overwrite. Return a row error for admin correction and resubmission. Keep every accepted payload, channel and timestamp. Replaying the same request key returns the previous result. A genuine new enquiry uses a new key.
+
+## M2 Ownership
+
+Admin selects global round-robin or per-project rotation. Sort eligible active reps by configured position. Take the next position after cursor, wrapping once. Advance only for successful new assignments or automatic replacements. A return uses current owner including a manual replacement without consuming a turn. Inactive owner or empty pool creates a manager exception, retain history and require reasoned resolution. Leave new leads unassigned if necessary so intake survives. Manager/admin may change to a different active rep with a trimmed nonempty reason. Record from/to, actor, time and reason including system actions. Never silently reset timers.
+
+## M3 Response
+
+Snapshot policy at creation. A=5 and B=10 minutes from creation (300/600 seconds). Demo only uses 30/60 seconds from creation. Store positive ordered seconds and display the active configuration. First logged rep contact with channel and note counts once. Assignment, page views, stage edits and unsuccessful attempts do not qualify. Contact at A is on time. At each deadline lock the lead and use committed server times. Alert each active manager once if no contact by A, including late first contacts discovered after downtime. At B rotate once excluding current owner if still unanswered and open. Log reason and preserve original clock. If no alternative, notify manager and retain owner. When both limits pass process alert first. Contact and worker use the same lock. A committed contact before the worker decision prevents reassignment. Close pending actions on booked/lost. Keep historical breaches.
+
+## M4 Pipeline
+
+Start new. Normal path new -> contacted -> qualified -> visit booked -> visit done -> booked. First contact from new requires a reason and advances it. Require contact before qualification. Booking a slot and completing a visit drive the respective visit stages. Only documented backward exceptions are no-show or cancellation returning visit booked to qualified and an explicit repeat reservation from visit done to visit booked. Require a reason and log each. Allow lost from any open stage, cancelling pending visit and reminder. Booked and lost are terminal. No automatic reopening on return. Reject skipping, stale edits and blank reasons. Store actor, old/new stage, server time and reason even for automated transitions. Property booking requires a free unit of the lead project matching T[positive tower]-[two floor digits][two unit digits], e.g. T1-0504. Persist unit with transition. Distinguish visit reservation from sale.
+
+Tasks require open lead, description and future due instant. Follow current owner. Open tasks overdue when now > due. Record completion once and cancel open tasks on terminal state.
+
+## M5 Visits
+
+One reservation per project slot and one active visit per lead. Reject past, overlapping inventory, wrong project, occupied slot or ineligible stage. Confirm immediately on screen for owner. Persist an in-app reminder due a configurable 15 minutes before start. For shorter notice send immediately before visit. Resolve current owner at delivery and scope notices by current access. On cancellation suppress pending work. Mark done at or after start or no-show after end once. If worker recovers after start record missed reminder, never claim timely delivery.
+
+## M6-M7 Reporting
+
+First accepted submission fixes attribution. Group by source ID across sub-sources. Use unique source codes for CSV. Require valid IST date and nonnegative decimal INR with up to two places. One daily total per source. Reject duplicate source/date unless exact replay. No implicit addition.
+
+For a selected IST interval [start,next day after end), sum spend on those dates and select distinct leads created then. For each source divide spend by cohort leads, distinct cohort leads with a completed visit, and distinct cohort leads with a property booking respectively, as of report time. Repeat visits count once. Include spend-only and lead-only sources. Show N/A with an explanation for missing spend or any zero denominator, including averages. Explicit zero spend is valid. Flag partial coverage. Round final currency to paise. Both calendar dates are inclusive in Asia/Kolkata. Convert local midnight boundaries to UTC. Later submissions never change source or cohort. Later outcomes count up to the displayed report generation timestamp, so past cohorts can mature. Use that same cutoff for stage, owner and response calculations. Example: a December 31 lead visiting January 2 contributes to December CPV when viewed January 3, never to January acquisitions.
+
+Use same cohort for current stage, first source and current rep including unassigned. Count one row per lead. Average first contact minus creation in seconds over responded leads only. Show denominator and unanswered count. Preaggregate before joining to avoid multiplying money by visits.
+
+## M8 and integration
+
+Admin manages users, routing, projects, spend, imports and integrations. Manager monitors all leads, reports and reassignments. Rep operates owned leads only. Admin and manager may view and update all leads, book visits and view company reports. Reps can update and book only their own leads and see only personal metrics. Recheck scope for lists, details, exports, notices and aggregates. Invalidate sessions for disabled accounts. Partner keys are scoped separately. See API for event triggers and retry policy.

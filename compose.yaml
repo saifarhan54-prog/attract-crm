@@ -1,0 +1,66 @@
+name: attract-crm
+
+x-python: &python
+
+  image: attract-crm-backend:local
+  environment:
+    POSTGRES_DB: ${POSTGRES_DB:-attract}
+    POSTGRES_USER: ${POSTGRES_USER:-attract}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1}
+    WEB_PORT: ${WEB_PORT:-5173}
+  depends_on:
+    db:
+      condition: service_healthy
+  init: true
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-attract}
+      POSTGRES_USER: ${POSTGRES_USER:-attract}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    <<: *python
+    ports:
+      - "127.0.0.1:${API_PORT:-8001}:8001"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/api/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *python
+
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/heartbeat').st_mtime < 25"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    environment:
+      VITE_API_PORT: ${API_PORT:-8001}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  data:

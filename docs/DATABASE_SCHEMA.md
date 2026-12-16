@@ -1,1 +1,81 @@
-# Database Schema
+# PostgreSQL schema proposal
+
+Each row is a table. Unless overridden every table has id bigint generated identity PK. i = bigint, s = text, t = timestamptz, d = date, b = boolean, j = jsonb, n = numeric(14,2). ? nullable, > references target PK, U unique, I index. Other columns required. Index all referencing columns unless already leading an index. PK and U create indexes. Restrict deletion of referenced history. Trim and reject blank required text. Enforce enumerated values by checks per business rules. Small fixed roles need no lookup table.
+
+|Table and purpose|Columns|Constraints and access paths|
+|---|---|---|
+|users, staff|name s, email s, role s, password_hash s, active b|U normalized email, I(role,active), admin/manager/rep|
+|sessions, login|user i>users, digest s, expires t|U digest, I expires, reject expired|
+|projects, shared inventory|id s PK instead, name s|stable nonempty code|
+|units, available stock|project s>projects, code s|U(project,code), T1-0504 pattern|
+|campaigns, acquisition|name s|U name|
+|sources, spend dimension|code s, name s|U code|
+|channels, valid sub-sources|campaign i>campaigns, source i>sources, sub s|U(campaign,source,sub)|
+|policies, immutable revisions|mode s, alert_seconds int, replace_seconds int, effective t|U effective, latest applies, round_robin/project and ordered positive seconds|
+|pools, routing cursor|project s?>projects, cursor int|U project plus unique constant partial index for one null global pool, cursor >=0|
+|members, ordered eligibility|pool i>pools, rep i>users, position int|U(pool,rep), U(pool,position), active rep and positive order|
+|leads, current state|name s, project s>projects, owner i?>users, policy i>policies, stage s, created t, first_contact t?, alert_due t, replace_due t, unit i?>units, version int|U unit, I(owner,stage), I created, partial I each deadline where unanswered, unit iff booked and same project, contact >= created|
+|contacts, aliases|lead i>leads, kind s, value s, preferred b|U(kind,value), partial U(lead,kind) where preferred, canonical phone/email|
+|submissions, intake history|lead i>leads, project s>projects, channel i>channels, origin s, received t, fields j, request_key s|U request_key, I(lead,received,id), validated buyer fields only, earliest fixes attribution|
+|assignments, ownership log|lead i>leads, prior i?>users, rep i>users, actor i?>users, reason s, at t|I(lead,at), different reps, null actor for system|
+|transitions, stage log|lead i>leads, old s?, next s, reason s, actor i?>users, at t|I(lead,at), allowed edges, null old only on creation|
+|events, activity and escalation journal|lead i>leads, kind s, actor i?>users, at t, detail j, dedup s|U dedup, I(lead,at,id), validated immutable snapshot or related record ID|
+|tasks, follow-ups|lead i>leads, title s, due t, state s, closed t?|partial I due where open, closed iff done/cancelled|
+|slots, calendar|project s>projects, starts t, ends t|U(project,starts), ends > starts, check overlap under project lock|
+|visits, reservations|slot i>slots, lead i>leads, state s, reserved t, reminder_due t, outcome_at t?|partial U slot unless cancelled, partial U lead where reserved, I reminder_due, valid project/time and outcome|
+|notices, in-app inbox|event i>events, recipient i>users, sent t, seen t?|U(event,recipient), I(recipient,seen), seen >= sent|
+|spend, daily totals|source i>sources, day d, amount n|U(source,day), I day, amount >=0|
+|credentials, API access|label s, digest s, scopes text[], revoked t?|U digest, approved scopes only|
+|hooks, destinations|url s, signing_ref s, enabled b|U url, approved HTTPS host, environment reference only|
+|deliveries, durable queue|hook i>hooks, event i>events, state s, next_try t?, lease_until t?, attempts j|U(hook,event), I(state,next_try), pending/leased/sent/failed, append-only array of {number,at,status,error} under row lock, unique increasing numbers and sanitized errors|
+|objections, P1 only|lead i>leads, category s, note s, actor i>users, at t|I(category,at), approved taxonomy and evidence|
+
+## Incremental migrations
+
+24 planned core tables after folding the bounded attempt history into each delivery. Keep the unique destination/event constraint. Persist attempt start before sending and finish it by number. An expired lease leaves an unknown outcome in history. Reject stale lease completions. Separate attempts later if querying across attempts becomes necessary. Keep aliases, submissions, routing locks and visit constraints independent because they enforce identity, history and capacity.
+
+- M0 only migration tooling and connectivity, no CRM tables.
+- M1 projects, acquisition dimensions, leads, contacts, submissions and intake integration records as needed. Add columns and foreign keys only when their target exists.
+- M2 minimal staff identities, pools, members and assignments. M3 policies, deadlines and notices. Introduce events at first recorded action.
+- M4 units, transitions and tasks. M5 slots and visits. M6 spend. M7 reuse existing data. M8 finish user authentication fields and sessions.
+- Add credentials, hooks and deliveries as their first protected route or event requires. Defer objections to P1.
+
+## Atomic writes
+
+Lock normalized identifiers in sorted order using transaction advisory locks even when no contact row exists. Requery both, lock matched lead, then pool row for rotation. Unique constraints guard races. Retry entire transaction on transient serialization failures with bounded attempts. Save lead, identifiers, submission, assignment, history and outbox together. Use lead version checks after row locks for competing edits. Lock lead then slot or unit and rely on unique indexes for competing bookings. Roll back loser with conflict. Store event keys such as lead/threshold or visit/reminder once. Lock rows and recheck eligibility before committing notices and state. Never hold locks over HTTP.
+
+## Relationships
+
+Representative ownership paths below. Table definitions include secondary actor and project references.
+
+```mermaid
+erDiagram
+ users ||--o{ sessions : authenticates
+ users |o--o{ leads : owns
+ projects ||--o{ units : contains
+ projects ||--o{ leads : attracts
+ units |o--o| leads : booked
+ projects |o--o| pools : routes
+ pools ||--o{ members : orders
+ users ||--o{ members : joins
+ policies ||--o{ leads : governs
+ leads ||--|{ contacts : identifies
+ leads ||--|{ submissions : receives
+ campaigns ||--o{ channels : groups
+ sources ||--o{ channels : supplies
+ channels ||--o{ submissions : attributes
+ sources ||--o{ spend : costs
+ leads ||--o{ assignments : records
+ leads ||--|{ transitions : moves
+ leads ||--o{ tasks : requires
+ leads ||--o{ visits : schedules
+ projects ||--o{ slots : offers
+ slots ||--o{ visits : reserves
+ leads ||--o{ events : records
+ events ||--o{ notices : triggers
+ users ||--o{ notices : receives
+ events ||--o{ deliveries : publishes
+ hooks ||--o{ deliveries : receives
+ leads ||--o{ objections : explains
+```
+Credentials are independent service identities. Use UTC for t, IST business dates for d. Store current lead fields as transactionally maintained summaries of history.

@@ -1,0 +1,34 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.config import WEB_PORT
+from app.database import engine
+from app.routes import router
+
+logging.basicConfig(level=logging.INFO)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logging.info("Attract CRM API starting")
+    yield
+    engine.dispose()
+
+
+app = FastAPI(title="Attract CRM", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[f"http://{host}:{WEB_PORT}" for host in ("localhost", "127.0.0.1")],
+    allow_methods=["GET"],
+)
+app.include_router(router)
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request: Request, exc: Exception):
+    logging.error("Unexpected server error: %s", type(exc).__name__)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})

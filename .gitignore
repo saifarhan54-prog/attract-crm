@@ -42,3 +42,6 @@ tmp/
 Thumbs.db
 .idea/
 .vscode/
+
+# Local assessment source, excluded from distribution
+/docs/Namaskar-AI-Dev-Assessment-Attract-CRM.pdf
