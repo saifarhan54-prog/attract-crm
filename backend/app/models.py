@@ -112,6 +112,7 @@ class Task(Base):
 
 
 class TaskEvent(Base):
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     __tablename__ = "task_events"
     __table_args__ = (UniqueConstraint("task_id", "version"),)
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -298,3 +299,18 @@ class Submission(Base):
     email_match: Mapped[int | None] = mapped_column(ForeignKey("leads.id"))
     review_note: Mapped[str | None]
     reviewed: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Credential(Base):
+    __tablename__ = "credentials"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    verifier: Mapped[str]
+    failures: Mapped[int] = mapped_column(default=0)
+    blocked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LoginSession(Base):
+    __tablename__ = "login_sessions"
+    digest: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    expires: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

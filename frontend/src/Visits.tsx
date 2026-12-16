@@ -1,3 +1,4 @@
+import { staff } from "./api"
 import { useEffect, useState, type FormEvent } from "react"
 import {
   Bell,
@@ -299,6 +300,10 @@ export function Visits() {
   const [project, setProject] = useState("")
   const [day, setDay] = useState(istDay())
   const [days, setDays] = useState(7)
+  const [followups, setFollowups] = useState<
+    { id: number; lead_id: number; title: string; buyer: string; due: string; overdue: boolean }[]
+  >([])
+  const admin = staff.role === "admin"
   const [slots, setSlots] = useState<Slot[]>()
   const [visits, setVisits] = useState<Visit[]>([])
   const [panel, open] = useState<Panel>()
@@ -317,13 +322,13 @@ export function Visits() {
   useEffect(() => {
     Promise.all([
       request("projects"),
-      request("visit-settings"),
+      admin ? request("visit-settings") : null,
       selected ? request("leads/" + selected) : null,
     ])
       .then(([p, s, l]) => {
         setProjects(p)
         setProject(l?.project_id || p[0]?.id || "")
-        setSeconds(s.reminder_seconds)
+        setSeconds(s?.reminder_seconds)
         if (query.has("buyer")) setBuyer(l)
       })
       .catch((e) => setError(e.message))
@@ -334,11 +339,13 @@ export function Visits() {
     setSlots(undefined)
     async function load() {
       try {
-        const [s, v] = await Promise.all([
+        const [tasks, s, v] = await Promise.all([
+          request("tasks?day=" + day + "&days=" + days + "&project_id=" + encodeURIComponent(project)),
           request(base + "/slots?day=" + day + "&days=" + days),
           request("visits?project_id=" + encodeURIComponent(project)),
         ])
         if (active) {
+          setFollowups(tasks.items)
           setSlots(s)
           setVisits(v)
           setError("")
@@ -459,8 +466,8 @@ export function Visits() {
     <main className="workspace visit-page">
       <div className="bar">
         <div>
-          <h1>Site visits</h1>
-          <p>Project calendar · India Standard Time</p>
+          <h1>{staff.role === "rep" ? "My Calendar" : "Calendar"}</h1>
+          <p>Site visits & pending follow-ups · IST</p>
         </div>
         <div className="actions">
           <select
@@ -478,14 +485,22 @@ export function Visits() {
               </option>
             ))}
           </select>
-          <button className="secondary" disabled={!seconds} onClick={() => open({ mode: "settings" })}>
-            <Bell />
-            Reminders
-          </button>
-          <button className="primary" disabled={!project} onClick={() => open({ mode: "add", day })}>
-            <Plus />
-            Add slot
-          </button>
+          {admin && (
+            <>
+              <button
+                className="secondary"
+                disabled={!seconds}
+                onClick={() => open({ mode: "settings" })}
+              >
+                <Bell />
+                Reminders
+              </button>
+              <button className="primary" disabled={!project} onClick={() => open({ mode: "add", day })}>
+                <Plus />
+                Add slot
+              </button>
+            </>
+          )}
         </div>
       </div>
       {error && (
@@ -557,11 +572,27 @@ export function Visits() {
                   >
                     {dayLabel(d)}
                   </button>
+                  {followups
+                    .filter((t) => istDay(Date.parse(t.due)) === d)
+                    .map((t) => (
+                      <a
+                        className={"v-event " + (t.overdue ? "no_show" : "priority")}
+                        key={t.id}
+                        href={"/?buyer=" + t.lead_id}
+                      >
+                        <span className="actions">
+                          <Clock3 />
+                          {t.overdue ? "Overdue" : "Follow-up"} · {clock(t.due)}
+                        </span>
+                        <b>{t.buyer}</b>
+                        {t.title}
+                      </a>
+                    ))}
                   {items.map((s) => (
                     <div key={s.id} className="v-slot">
                       <div className="bar">
                         <strong>{range(s)}</strong>
-                        {Date.parse(s.starts) > Date.now() && (
+                        {admin && Date.parse(s.starts) > Date.now() && (
                           <button
                             aria-label={"Edit slot " + s.id}
                             onClick={() => open({ mode: "edit", slot: s })}
@@ -604,14 +635,16 @@ export function Visits() {
                       )}
                     </div>
                   ))}
-                  <button
-                    className="v-add"
-                    aria-label={"Add slot " + d}
-                    onClick={() => open({ mode: "add", day: d })}
-                  >
-                    <Plus />
-                    Slot
-                  </button>
+                  {admin && (
+                    <button
+                      className="v-add"
+                      aria-label={"Add slot " + d}
+                      onClick={() => open({ mode: "add", day: d })}
+                    >
+                      <Plus />
+                      Slot
+                    </button>
+                  )}
                 </section>
               )
             })}

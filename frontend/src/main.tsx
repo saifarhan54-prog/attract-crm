@@ -1,288 +1,337 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 import {
   Activity,
-  ArrowUpRight,
+  BarChart3,
+  Bell,
   Building2,
-  ChevronRight,
-  CircleCheck,
-  CircleAlert,
-  Database,
+  CalendarDays,
+  ChevronDown,
+  Clock3,
+  Columns3,
   FileCode2,
-  Laptop,
-  LoaderCircle,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
   PanelLeft,
-  RefreshCw,
-  Server,
+  Settings2,
+  Users,
+  UsersRound,
+  Wallet,
+  ArrowRight,
+  LockKeyhole,
+  type LucideIcon,
 } from "lucide-react"
+import { request, post, identify, staff, type Staff } from "./api"
+import { Escalations, Notifications, useInbox, TimerSettings } from "./Response"
+import { Tasks, Pipeline } from "./Pipeline"
 import { Routing } from "./Routing"
-import { Users, ExternalLink, UsersRound, Settings2 } from "lucide-react"
-import { api } from "./api"
-import { Escalations, Notifications, useInbox } from "./Response"
-import { Pipeline, Tasks } from "./Pipeline"
-import "./pipeline.css"
-import { CalendarDays } from "lucide-react"
-import { Overview } from "./Overview"
-import { LayoutDashboard } from "lucide-react"
-import { Marketing } from "./Marketing"
-import { Wallet } from "lucide-react"
 import { Visits } from "./Visits"
-import { Bell, Clock3, Columns3, ListChecks } from "lucide-react"
 import { Workspace } from "./Workspace"
+import { Overview } from "./Overview"
+import { Marketing } from "./Marketing"
 import { Imperial } from "./Enquiry"
+import { StatusPage } from "./StatusPage"
+import { Priorities, Projects, Reference } from "./Home"
+import "./pipeline.css"
 import "./style.css"
 import "./intake.css"
+import "./shell.css"
 
-const statusPage = location.pathname === "/status"
-const publicPage = location.pathname === "/enquire"
-const teamPage = location.pathname === "/team"
-const settingsPage = location.pathname === "/routing"
-const escalations = location.pathname === "/escalations"
-const notifications = location.pathname === "/notifications"
-const pipeline = location.pathname === "/pipeline"
-const tasks = location.pathname === "/tasks"
-const visits = location.pathname === "/visits"
-const marketing = location.pathname === "/marketing"
-const overview = location.pathname === "/overview"
-const section = overview
-  ? "Overview"
-  : marketing
-    ? "Marketing"
-    : visits
-      ? "Site visits"
-      : pipeline
-        ? "Sales pipeline"
-        : tasks
-          ? "Follow-ups"
-          : escalations
-            ? "Escalations"
-            : notifications
-              ? "Notifications"
-              : teamPage
-                ? "Sales team"
-                : settingsPage
-                  ? "Routing settings"
-                  : statusPage
-                    ? "System status"
-                    : "Leads"
-document.title = publicPage ? "The Imperial Reserve | Guwahati" : section + " | Attract CRM"
-const services = [
-  { label: "Backend API", icon: Server, path: "/api/health", expected: "ok", detail: "FastAPI" },
-  { label: "Database", icon: Database, path: "/api/ready", expected: "ready", detail: "PostgreSQL" },
+const roles = { admin: "Administrator", manager: "Manager", rep: "Sales representative" }
+type Link = [string, string, LucideIcon]
+const navigation: Record<Staff["role"], Link[]> = {
+  admin: [
+    ["overview", "Overview", LayoutDashboard],
+    ["buyers", "Buyers", Users],
+    ["performance", "Sales Performance", BarChart3],
+    ["marketing", "Marketing", Wallet],
+    ["projects", "Projects & Units", Building2],
+    ["team", "Team", UsersRound],
+    ["settings", "Settings", Settings2],
+  ],
+  manager: [
+    ["overview", "Overview", LayoutDashboard],
+    ["escalations", "Needs Attention", Clock3],
+    ["buyers", "Buyers", Users],
+    ["pipeline", "Pipeline", Columns3],
+    ["visits", "Calendar", CalendarDays],
+    ["performance", "Team Performance", BarChart3],
+  ],
+  rep: [
+    ["overview", "My Day", LayoutDashboard],
+    ["buyers", "My Buyers", Users],
+    ["pipeline", "My Pipeline", Columns3],
+    ["tasks", "Follow-ups", ListChecks],
+    ["visits", "My Calendar", CalendarDays],
+  ],
+}
+const contextual: Link[] = [
+  ["notifications", "Notifications", Bell],
+  ["tasks", "Follow-ups", ListChecks],
+  ["pipeline", "Pipeline", Columns3],
+  ["visits", "Calendar", CalendarDays],
+  ["escalations", "Needs Attention", Clock3],
+  ["performance", "My Performance", BarChart3],
+  ["marketing", "Marketing", Wallet],
+  ["routing", "Routing settings", Settings2],
+  ["status", "System health", Activity],
+  ["reference", "API reference", FileCode2],
 ]
+const route = location.pathname.slice(1) || (location.search ? "buyers" : "overview")
+const publicPage = route === "enquire"
+const sessionChanges =
+  !publicPage && "BroadcastChannel" in window ? new BroadcastChannel("attract-session") : null
+sessionChanges?.addEventListener("message", () => location.reload())
 
-async function check(service: (typeof services)[number]) {
-  try {
-    const response = await fetch(api + service.path, {
-      signal: AbortSignal.timeout(6000),
-      cache: "no-store",
-    })
-    if (response.ok && (await response.json()).status === service.expected) return "Connected"
-    if (response.status === 503) return "Unavailable"
-  } catch {
-    // A failed request cannot establish the underlying database state.
-  }
-  return "Unverified"
+function Logo() {
+  return (
+    <span className="logo">
+      <Building2 size={20} />
+    </span>
+  )
 }
 
-function App() {
-  const inbox = useInbox()
-  const [collapsed, setCollapsed] = useState(() => window.innerWidth < 760)
-  useEffect(() => {
-    const narrow = window.matchMedia("(max-width: 759px)")
-    const adapt = () => setCollapsed(narrow.matches)
-    narrow.addEventListener("change", adapt)
-    return () => narrow.removeEventListener("change", adapt)
-  }, [])
-  const [busy, setBusy] = useState(true)
-  const [states, setStates] = useState<string[]>([])
-  const [checked, setChecked] = useState("")
-  async function refresh() {
-    setBusy(true)
-    setStates(await Promise.all(services.map(check)))
-    setChecked(new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }))
-    setBusy(false)
-  }
-  useEffect(() => {
-    if (statusPage) void refresh()
-  }, [])
-  const healthy = states.every((state) => state === "Connected")
-  const Status = busy ? LoaderCircle : healthy ? CircleCheck : CircleAlert
-
+function Login({ initial }: { initial: string }) {
+  const [error, setError] = useState(initial)
+  const [busy, setBusy] = useState(false)
   return (
-    <div className="flex min-h-screen">
-      <aside id="sidebar" className={collapsed ? "compact" : ""}>
-        <div className="brand">
-          <span className="logo">
-            <Building2 size={21} />
-          </span>
+    <main className="sign-in">
+      <section>
+        <div className="actions">
+          <Logo />
+          <strong>Attract CRM</strong>
+        </div>
+        <h1>Welcome back</h1>
+        <p>Sign in to your sales workspace.</p>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setBusy(true)
+            setError("")
+            try {
+              await post("login", Object.fromEntries(new FormData(e.currentTarget)))
+              sessionChanges?.postMessage("changed")
+              location.replace("/overview")
+            } catch (err) {
+              setError((err as Error).message)
+              setBusy(false)
+            }
+          }}
+        >
+          <label>
+            Work email
+            <input
+              type="email"
+              name="email"
+              required
+              autoComplete="username"
+              placeholder="name@example.com"
+            />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" autoComplete="current-password" required />
+          </label>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="primary" disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
+            <ArrowRight />
+          </button>
+        </form>
+        <small className="actions">
+          <LockKeyhole size={14} />
+          Staff access only
+        </small>
+      </section>
+    </main>
+  )
+}
+function Settings() {
+  return (
+    <main className="workspace timers">
+      <h1>Settings</h1>
+      <div className="actions mt-5">
+        <a className="secondary" href="/routing">
+          <Settings2 />
+          Routing settings
+        </a>
+        <a className="secondary" href="/visits">
+          <CalendarDays />
+          Slots & reminders
+        </a>
+        <a className="secondary" href="/status">
+          <Activity />
+          System health
+        </a>
+        <a className="secondary" href="/reference">
+          <FileCode2 />
+          API reference
+        </a>
+        <a className="secondary" href="/enquire">
+          Public enquiry
+        </a>
+      </div>
+      <TimerSettings />
+    </main>
+  )
+}
+function Shell() {
+  const inbox = useInbox()
+  const [error, fail] = useState("")
+  const [collapsed, toggle] = useState(() => innerWidth < 760)
+  useEffect(() => {
+    const narrow = matchMedia("(max-width:759px)")
+    const change = () => toggle(narrow.matches)
+    narrow.addEventListener("change", change)
+    return () => narrow.removeEventListener("change", change)
+  }, [])
+  const role = staff.role
+  const nav = navigation[role]
+  const title = [...nav, ...contextual].find(([path]) => path === route)?.[1]
+  const pages: Record<string, ReactNode> = {
+    overview: role === "admin" ? <Marketing home /> : <Priorities />,
+    buyers: <Workspace />,
+    pipeline: <Pipeline />,
+    tasks: <Tasks />,
+    visits: <Visits />,
+    notifications: <Notifications inbox={inbox} />,
+    performance: <Overview />,
+    ...(role !== "rep" && { marketing: <Marketing />, escalations: <Escalations /> }),
+    ...(role === "admin" && {
+      projects: <Projects />,
+      team: <Routing settings={false} />,
+      settings: <Settings />,
+      routing: <Routing settings />,
+      reference: <Reference />,
+      status: <StatusPage />,
+    }),
+  }
+  const allowed = Object.hasOwn(pages, route)
+  document.title = (allowed ? title : "Access unavailable") + " | Attract CRM"
+  return (
+    <div className="flex min-h-screen crm">
+      <aside className={collapsed ? "compact" : ""} id="sidebar">
+        <a href="/overview" className="brand">
+          <Logo />
           {!collapsed && (
             <strong>
-              Attract <span className="text-indigo-600">CRM</span>
+              Attract <span>CRM</span>
             </strong>
           )}
-        </div>
-        <div className="flex-1 px-3 pt-8">
-          {!collapsed && <div className="eyebrow px-3 pb-3">Workspace</div>}
-          <a href="/overview" title="Overview" className={overview ? "nav active" : "nav"}>
-            <LayoutDashboard />
-            {!collapsed && "Overview"}
-          </a>
-          <a className={section === "Leads" ? "nav active" : "nav"} href="/" title="Leads">
-            <Users size={18} />
-            {!collapsed && "Leads"}
-          </a>
-          <a href="/marketing" title="Marketing" className={marketing ? "nav active" : "nav"}>
-            <Wallet />
-            {!collapsed && "Marketing"}
-          </a>
-          <a className={visits ? "nav active" : "nav"} href="/visits" title="Site visits">
-            <CalendarDays />
-            {!collapsed && "Site visits"}
-          </a>
-          <a className={pipeline ? "nav active" : "nav"} href="/pipeline" title="Sales pipeline">
-            <Columns3 size={18} />
-            {!collapsed && "Sales pipeline"}
-          </a>
-          <a className={tasks ? "nav active" : "nav"} href="/tasks" title="Follow-ups">
-            <ListChecks size={18} />
-            {!collapsed && "Follow-ups"}
-          </a>
-          <a className={escalations ? "nav active" : "nav"} href="/escalations" title="Escalations">
-            <Clock3 size={18} />
-            {!collapsed && "Escalations"}
-          </a>
-          <a
-            className={notifications ? "nav active" : "nav"}
-            href="/notifications"
-            title="Notifications"
-          >
-            <Bell size={18} />
-            {!collapsed && (
-              <>Notifications {inbox.box && <span className="inbox-count">{inbox.box.unread}</span>}</>
-            )}
-          </a>
-          <a className={teamPage ? "nav active" : "nav"} href="/team" title="Sales team">
-            <UsersRound size={18} />
-            {!collapsed && "Sales team"}
-          </a>
-          <a className={settingsPage ? "nav active" : "nav"} href="/routing" title="Routing settings">
-            <Settings2 size={18} />
-            {!collapsed && "Routing settings"}
-          </a>
-          <a className="nav" href="/enquire" target="_blank" rel="noreferrer" title="Public enquiry">
-            <ExternalLink size={18} />
-            {!collapsed && "Public enquiry"}
-          </a>
-          <a className={statusPage ? "nav active" : "nav"} href="/status" title="System status">
-            <Activity size={18} />
-            {!collapsed && "System status"}
-          </a>
-          <a
-            className="nav"
-            href={api + "/docs"}
-            target="_blank"
-            rel="noreferrer"
-            title="API documentation"
-          >
-            <FileCode2 size={18} />
-            {!collapsed && (
-              <>
-                API reference <ArrowUpRight className="ml-auto" size={15} />
-              </>
-            )}
-          </a>
-        </div>
-        <div className="nav m-3 border-t border-slate-100 py-5" title="Local development">
-          <Laptop size={18} />
-          {!collapsed && "Local development"}
-        </div>
+        </a>
+        <nav>
+          {nav.map(([path, label, Icon]) => (
+            <a
+              key={path}
+              href={"/" + path}
+              title={label}
+              aria-label={label}
+              aria-current={route === path ? "page" : undefined}
+              className={route === path ? "nav active" : "nav"}
+            >
+              <Icon size={18} />
+              {!collapsed && label}
+            </a>
+          ))}
+        </nav>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="flex items-center gap-3 bg-white px-5 sm:px-8">
+        <header>
           <button
-            onClick={() => setCollapsed(!collapsed)}
-            aria-controls="sidebar"
-            aria-expanded={!collapsed}
             aria-label="Toggle sidebar"
+            aria-expanded={!collapsed}
+            aria-controls="sidebar"
+            onClick={() => toggle(!collapsed)}
           >
-            <PanelLeft size={19} />
+            <PanelLeft size={18} />
           </button>
-          <span className="text-slate-500">Attract CRM</span>
-          <ChevronRight size={14} />
-          <span>{section}</span>
-        </header>
-        {overview ? (
-          <Overview />
-        ) : marketing ? (
-          <Marketing />
-        ) : visits ? (
-          <Visits />
-        ) : pipeline ? (
-          <Pipeline />
-        ) : tasks ? (
-          <Tasks />
-        ) : notifications ? (
-          <Notifications inbox={inbox} />
-        ) : escalations ? (
-          <Escalations />
-        ) : teamPage || settingsPage ? (
-          <Routing settings={settingsPage} />
-        ) : !statusPage ? (
-          <Workspace />
-        ) : (
-          <main id="status" className="mx-auto max-w-5xl px-5 py-10 sm:px-12 sm:py-16">
-            <div className="eyebrow text-indigo-700">Local workspace</div>
-            <div className="my-3 flex flex-wrap items-center justify-between gap-4">
-              <h1 className="text-3xl font-semibold tracking-tight">System status</h1>
-              <button className="refresh" onClick={refresh} disabled={busy}>
-                <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
-                Check again
+          <strong>{allowed ? title : "Access unavailable"}</strong>
+          <a className="bell" href="/notifications" aria-label="Notifications">
+            <Bell size={18} />
+            {!!inbox.box?.unread && <span>{inbox.box.unread}</span>}
+          </a>
+          <details className="account">
+            <summary aria-label="Account menu">
+              <span className="initials">
+                {staff.name
+                  .split(" ")
+                  .map((n) => n[0])
+                  .join("")}
+              </span>
+              <span>{staff.name}</span>
+              <ChevronDown size={14} />
+            </summary>
+            <div className="panel">
+              <strong>{staff.name}</strong>
+              <p>{roles[role]}</p>
+              <small>{staff.email}</small>
+              <button
+                className="secondary"
+                onClick={async () => {
+                  try {
+                    await post("logout", {})
+                    sessionChanges?.postMessage("changed")
+                    location.replace("/login")
+                  } catch (e) {
+                    fail((e as Error).message)
+                  }
+                }}
+              >
+                <LogOut size={16} />
+                Sign out
               </button>
+              {error && <p role="alert">{error}</p>}
             </div>
-            <p className="text-slate-600">
-              Check the connection between this browser, the API and PostgreSQL.
-            </p>
-            <section aria-live="polite" className="panel mt-8">
-              <div className="flex flex-wrap items-center gap-3 bg-slate-50/70 p-6">
-                <Status
-                  className={busy ? "animate-spin" : healthy ? "text-emerald-700" : "text-amber-700"}
-                />
-                <h2 className="font-semibold text-base">
-                  {busy
-                    ? "Checking services"
-                    : healthy
-                      ? "Both connections verified"
-                      : "Check service connections"}
-                </h2>
-                {!busy && (
-                  <span className="ml-auto text-xs text-slate-600">Checked at {checked} IST</span>
-                )}
-              </div>
-              {services.map(({ label, icon: Icon, detail, path }, i) => (
-                <div className="row" key={path}>
-                  <span className="tile">
-                    <Icon size={21} />
-                  </span>
-                  <div>
-                    <h3 className="font-semibold">{label}</h3>
-                    <p className="text-slate-500">{detail}</p>
-                  </div>
-                  <code className="ml-auto hidden text-xs text-slate-500 lg:block">GET {path}</code>
-                  <span className="badge" data-ok={!busy && states[i] === "Connected"}>
-                    {busy ? "Checking" : states[i]}
-                  </span>
-                </div>
-              ))}
-            </section>
-            {!busy && !healthy && (
-              <p className="mt-5">Verify the API is running before checking database readiness.</p>
-            )}
+          </details>
+        </header>
+        {allowed ? (
+          pages[route]
+        ) : (
+          <main className="workspace">
+            <h1>Page unavailable</h1>
+            <a className="link" href="/overview">
+              Return to my workspace
+            </a>
           </main>
         )}
       </div>
     </div>
   )
 }
-
-createRoot(document.getElementById("root")!).render(publicPage ? <Imperial /> : <App />)
+function Gate() {
+  const [state, set] = useState("loading")
+  useEffect(() => {
+    function expire() {
+      set("Your session ended. Sign in again.")
+    }
+    window.addEventListener("expired", expire)
+    let timer: number
+    request("session")
+      .then((user) => {
+        if (route === "login") {
+          location.replace("/overview")
+          return
+        }
+        identify(user)
+        timer = window.setTimeout(expire, Math.max(0, Date.parse(user.expires) - Date.now()))
+        set("ready")
+      })
+      .catch((e) => set(e.message === "Sign in required" ? "" : e.message))
+    return () => {
+      window.removeEventListener("expired", expire)
+      clearTimeout(timer)
+    }
+  }, [])
+  if (state === "loading") return <main className="workspace">Opening workspace…</main>
+  return state === "ready" ? <Shell /> : <Login initial={state} />
+}
+document.title = publicPage ? "The Imperial Reserve | Guwahati" : "Sign in | Attract CRM"
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && !publicPage) location.reload()
+})
+createRoot(document.getElementById("root")!).render(publicPage ? <Imperial /> : <Gate />)

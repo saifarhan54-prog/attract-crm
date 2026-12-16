@@ -1,6 +1,25 @@
 # Module 1 REST API
 
-Base URL http://127.0.0.1:8001/api/v1. The public route accepts JSON without a workspace header. All other routes below require `X-Workspace: local`. Loopback binding, host allowlisting and browser origin checks limit development access. This header is not a secret or authentication. Do not expose the prototype. Partner keys and login remain future work.
+Base URL http://127.0.0.1:8001/api/v1. The public route accepts JSON without a workspace header. All other routes below require `X-Workspace: local`. Loopback binding, host allowlisting and browser origin checks limit development access. This header is not a secret or authentication. Do not expose the prototype. Module 8 also requires a session cookie on every internal route except login and a session-specific X-CSRF-Token on mutations after login. These requirements apply to all examples below. Partner credentials have no access to browser routes.
+
+## Staff sessions
+
+Example for a local PowerShell session after running scripts/staff.ps1. Use the same host for all calls.
+
+```powershell
+$base = 'http://127.0.0.1:8001/api/v1'
+$headers = @{'X-Workspace'='local'}
+$email = 'nandita.sharma.staff@example.com'
+$staff = Get-Content -Raw .env.staff | ConvertFrom-Json
+$body = @{email=$email; 'password'=$staff.$email} | ConvertTo-Json
+$me = Invoke-RestMethod "$base/login" -Method Post -ContentType 'application/json' -Body $body -Headers $headers -SessionVariable crm
+$headers['X-CSRF-Token'] = $me.csrf
+Invoke-RestMethod "$base/session" -Headers $headers -WebSession $crm | Select-Object name,role,expires
+Invoke-RestMethod "$base/tasks?day=2026-12-17&days=7&project_id=TIR-GHY" -Headers $headers -WebSession $crm
+Invoke-RestMethod "$base/logout" -Method Post -Headers $headers -WebSession $crm
+```
+
+Login and session return id, name, email, role, expires and csrf. A missing or expired session returns 401. Workspace, CSRF and permission failures return 403. Out-of-scope buyer lookups return 404. Collections filter before counting. GET /reference is the administrator-only schema. Minimal liveness and readiness endpoints remain public for Docker.
 
 Example fictional request to POST /public/enquiries or POST /leads
 
@@ -27,7 +46,7 @@ For public intake omit project and acquisition fields to use the above defaults.
 
 ## Implemented M2 endpoints
 
-Use the same loopback API base and X-Workspace header as M1. These are internal routes. The local client can configure routing and attribute changes to an enabled manager or admin. Role checks on the recorded actor do not authenticate the caller. Bind the actor to a trusted session and enforce authorization in M8. No routing data appears on the public endpoint.
+Use the same loopback API base and X-Workspace header as M1. These are internal routes. Only administrators configure routing. Transfers derive the actor from the session. No routing data appears on the public endpoint.
 
 |Request|Result (illustrative IDs)|
 |---|---|
@@ -35,7 +54,7 @@ Use the same loopback API base and X-Workspace header as M1. These are internal 
 |GET /routing|{"mode":"round_robin","version":1,"global_ids":[3,4,5,6],"projects":{"TIR-GHY":[3,4,5,6]},"cursors":[{"project_id":null,"last_rep_id":4},...],"representatives":[...],"actors":[...],"unassigned":0}|
 |PUT /routing|Submit full settings below. Returns the saved GET shape with incremented version. 409 on stale settings, 422 on duplicate or unknown reps or omitted projects. No cursor reset.|
 |GET /leads?owner_id=3|List by owner. Use unassigned or review for exceptions. Same filtering applies to /exports/leads. List and detail add owner_id, owner, owner_active and version.|
-|POST /leads/487/assignments|Body {"rep_id":3,"reason":"Buyer requested another representative","actor_id":2,"version":1}. Returns 201 {"id":492,"owner_id":3,"version":2}. Invalid reasons, actors and targets return 422. Stale ownership returns 409.|
+|POST /leads/487/assignments|Body {"rep_id":3,"reason":"Buyer requested another representative","version":1}. Returns 201 {"id":492,"owner_id":3,"version":2}. Invalid reasons, actors and targets return 422. Stale ownership returns 409.|
 |GET /leads/487/assignments|Chronological array, e.g. [{"id":487,"version":1,"lead_id":487,"previous_id":null,"rep_id":5,"method":"initial","actor_id":null,"mode":"round_robin","reason":"New buyer","assigned_at":"2026-12-16T17:41:56Z"},...]. Unknown buyer returns 404.|
 
 PUT /routing example. Read current IDs and version before saving. Here Meera remains a project member but is inactive. Only Ishita receives new project enquiries.
@@ -46,7 +65,7 @@ PUT /routing example. Read current IDs and version before saving. Here Meera rem
 
 ## Implemented M3 endpoints
 
-Use the internal /api/v1 prefix and X-Workspace header. The local inbox shows manager notices without authenticated user isolation. Actor attribution is still provisional. Example payloads below use fictional local records.
+Use the internal /api/v1 prefix and X-Workspace header. Inbox access follows role, recipient and ownership rules. Example payloads below use fictional local records.
 
 |Method and path|Request and result|
 |---|---|
@@ -59,7 +78,7 @@ Use the internal /api/v1 prefix and X-Workspace header. The local inbox shows ma
 
 ## Implemented M4 endpoints
 
-Use the same local /api/v1 header convention. The assigned rep is the recorded actor until login. Stage version and assignment version are independent. Example IDs and dates are illustrative. Use a future date with an explicit offset.
+Use the same local /api/v1 header convention. The session supplies the actor. Stage version and assignment version are independent. Example IDs and dates are illustrative. Use a future date with an explicit offset.
 
 |Method and path|Request and response example|
 |---|---|
@@ -129,8 +148,6 @@ Lead input = name,phone,email?,project_id,campaign,source,sub_source. Summary = 
 |M6 POST /imports/spend|A|multipart file -> {inserted,unchanged,rejected,errors}, check source/date and decimal|
 |M6 GET /reports/spend|A M|?from,to,source -> {rows:[{source,amount,leads,visits,bookings,cpl,cpv,cpb,coverage}]}|
 |M7 GET /reports/funnel|A M R|?from,to,project_id,source,owner_id -> {by_stage,by_source,by_rep,avg_seconds,responded,unanswered}, scoped|
-|M8 POST /sessions|public|{email,password} -> {user_id,role,csrf} + cookie, generic login failure|
-|M8 DELETE /sessions/current|A M R|empty -> {signed_out:true}, invalidate|
 |M8 GET /users|A M|?role,active -> {id,name,role,active} rows|
 |M8 POST /users|A|{name,email,role,password} -> {id,role}, unique email, hash password|
 |M8 PATCH /users/{id}|A|{active} -> {id,active}, protect last admin|

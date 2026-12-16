@@ -1,0 +1,208 @@
+.crm {
+  background: #f7f8fc;
+}
+.crm aside {
+  width: 228px;
+  height: 100dvh;
+  position: sticky;
+  top: 0;
+  overflow: auto;
+}
+.crm aside.compact {
+  width: 70px;
+}
+.crm .brand {
+  flex-shrink: 0;
+}
+.crm .brand strong span {
+  color: #5146d4;
+}
+.crm aside nav {
+  padding: 22px 12px;
+}
+.crm .nav {
+  font-size: 14px;
+  gap: 11px;
+  font-weight: 550;
+  padding: 11px 13px;
+}
+.crm header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 26px;
+  background: #fff;
+}
+.crm header strong {
+  font-weight: 600;
+}
+.crm .bell {
+  margin-left: auto;
+  position: relative;
+  padding: 9px;
+}
+.bell span {
+  background: #5146cd;
+  color: white;
+  font-size: 10px;
+  border: 2px solid white;
+  position: absolute;
+  top: -1px;
+  right: -3px;
+  border-radius: 20px;
+  padding: 0 5px;
+}
+.account {
+  position: relative;
+}
+.account summary {
+  cursor: pointer;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 550;
+}
+.account summary::-webkit-details-marker {
+  display: none;
+}
+.initials {
+  display: grid;
+  place-items: center;
+  background: #eef0ff;
+  color: #4641b0;
+  font-weight: 650;
+  font-size: 12px;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+}
+.account .panel {
+  position: absolute;
+  right: 0;
+  top: 44px;
+  width: min(282px, 90vw);
+  padding: 18px;
+  z-index: 6;
+  box-shadow: 0 14px 40px #17203a19;
+}
+.account button {
+  margin-top: 16px;
+  width: 100%;
+}
+.account small,
+.account p {
+  color: #5a677f;
+}
+.sign-in {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 15% 0%, #e4e6ff, transparent 58%),
+    radial-gradient(ellipse at 88% 100%, #e5ebfb, transparent 55%), #f7f9fe;
+  padding: 18px;
+}
+.sign-in section {
+  width: min(432px, 100%);
+  padding: clamp(24px, 5vw, 42px);
+  background: white;
+  border: 1px solid #dfe3ef;
+  box-shadow: 0 18px 64px #16285a10;
+  border-radius: 22px;
+}
+.sign-in strong {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+.sign-in h1 {
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -1px;
+  margin-top: 34px;
+}
+.sign-in p,
+.sign-in small {
+  color: #596983;
+}
+.sign-in form {
+  display: grid;
+  gap: 18px;
+  margin: 26px 0;
+  font-weight: 550;
+}
+.sign-in input {
+  margin-top: 6px;
+  padding: 12px;
+}
+.sign-in button {
+  padding: 13px;
+}
+.sign-in small {
+  justify-content: center;
+}
+.sign-in .error {
+  color: #a31e31;
+}
+.priorities .metrics .panel {
+  height: 100%;
+}
+.priorities h2 a,
+.priority-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.priority-row {
+  border-top: 1px solid #edf0f6;
+  padding: 15px 0;
+}
+.priorities a:not(.primary):hover {
+  color: #493aca;
+}
+.crm .v-event.priority {
+  display: grid;
+  color: #875009;
+  background: #fff4d7;
+}
+@media (max-width: 759px) {
+  .crm aside:not(.compact) {
+    position: fixed;
+    top: 68px;
+    height: calc(100dvh - 68px);
+    z-index: 5;
+  }
+  .crm header {
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .account summary span:nth-child(2) {
+    display: none;
+  }
+  .crm .workspace h1 {
+    font-size: 25px;
+  }
+  .sign-in input {
+    font-size: 16px;
+  }
+}
+
+.stage[data-stage="contacted"],
+.stage[data-stage="visit_booked"] {
+  color: #184c99;
+  background: #e6efff;
+}
+.stage[data-stage="qualified"] {
+  color: #6440a8;
+  background: #f1ebff;
+}
+.stage[data-stage="visit_done"],
+.stage[data-stage="booked"] {
+  color: #10644f;
+  background: #dff7ef;
+}
+.stage[data-stage="lost"] {
+  color: #9a3140;
+  background: #fff0f1;
+}

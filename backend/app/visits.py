@@ -114,7 +114,7 @@ def close(db, visit, lead, state, reason, now):
     visit.state = state
     if visit.reminder_state == "pending":
         visit.reminder_state = "cancelled"
-    log(db, visit, state, reason, now, lead.owner_id)
+    log(db, visit, state, reason, now, db.info.get("actor") or lead.owner_id)
     db.flush()
 
 
@@ -169,7 +169,7 @@ def book(db, lead_id, slot_id, reason, notes="", prior_id=None, clock=utcnow):
     )
     db.add(visit)
     db.flush()
-    log(db, visit, "confirmed", reason, now, lead.owner_id)
+    log(db, visit, "confirmed", reason, now, db.info.get("actor") or lead.owner_id)
     if not replacing:
         transition(
             db, lead, "visit_booked", reason, lead.stage_version, now, domain="visit"

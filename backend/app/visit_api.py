@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.leads import database, local_workspace
+from app.auth import scope
 from app.models import Slot, Visit, VisitEvent, Policy, Lead, Unit, User
 from app.visits import IST, create_slot, edit_slot, occupied, book, outcome, allocate
 from app.response import utcnow
@@ -133,6 +134,7 @@ def visits(
         .join_from(Visit, Lead)
         .join_from(Visit, User, Visit.rep_id == User.id)
     )
+    stmt = scope(db, stmt)
     if project_id:
         stmt = stmt.where(Slot.project_id == project_id)
     if lead_id is not None:
@@ -169,14 +171,17 @@ def visits(
 
 @router.get("/projects/{project_id}/units")
 def units(project_id: str, db: Session = Depends(database)):
+    owned = set(
+        db.scalars(scope(db, select(Lead.id)).join(Unit, Unit.lead_id == Lead.id))
+    )
     return [
         dict(
             code=u.code,
             tower=u.tower,
             configuration=u.configuration,
             status="booked" if u.lead_id else "available",
-            lead_id=u.lead_id,
-            allocated_at=u.allocated_at,
+            lead_id=u.lead_id if u.lead_id in owned else None,
+            allocated_at=u.allocated_at if u.lead_id in owned else None,
         )
         for u in db.scalars(
             select(Unit).filter_by(project_id=project_id).order_by(Unit.code)

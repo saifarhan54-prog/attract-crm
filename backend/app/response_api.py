@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.leads import database, local_workspace
+from app.auth import scope
 from app.models import Lead, Notice, Policy, User
 from app.response import contact, utcnow
 
@@ -66,13 +67,22 @@ def record(lead_id: int, data: ContactInput, db: Session = Depends(database)):
         )
 
 
+def notice_scope(db, stmt):
+    if db.info["rep"]:
+        stmt = stmt.where(Notice.manager_id == db.info["rep"])
+    return scope(db, stmt)
+
+
 @router.get("/notifications")
 def inbox(db: Session = Depends(database)):
     rows = db.execute(
-        select(Notice, Lead.name, User.name)
-        .join_from(Notice, Lead, Lead.id == Notice.lead_id)
-        .outerjoin(User, User.id == Notice.rep_id)
-        .order_by(Notice.id.desc())
+        notice_scope(
+            db,
+            select(Notice, Lead.name, User.name)
+            .join_from(Notice, Lead, Lead.id == Notice.lead_id)
+            .outerjoin(User, User.id == Notice.rep_id)
+            .order_by(Notice.id.desc()),
+        )
     ).all()
     return {
         "unread": sum(n.seen is None for n, _, _ in rows),
@@ -96,7 +106,15 @@ def inbox(db: Session = Depends(database)):
 @router.patch("/notifications/{notice_id}")
 def mark(notice_id: int, seen: bool = True, db: Session = Depends(database)):
     with db.begin():
-        notice = db.get(Notice, notice_id, with_for_update=True)
+        notice = db.scalar(
+            notice_scope(
+                db,
+                select(Notice)
+                .join(Lead)
+                .where(Notice.id == notice_id)
+                .with_for_update(),
+            )
+        )
         if not notice:
             raise HTTPException(404, "Unknown notification")
         notice.seen = (notice.seen or utcnow()) if seen else None

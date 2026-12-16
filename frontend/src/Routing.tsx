@@ -1,3 +1,4 @@
+import { staff } from "./api"
 import { useEffect, useState } from "react"
 import { ArrowRight, Settings2, UsersRound, Globe, Building2 } from "lucide-react"
 import { date, post, request, type Lead } from "./api"
@@ -24,6 +25,9 @@ type Assignment = {
   rep_id: number
   method: string
   reason: string
+  actor: string | null
+  previous: string | null
+  representative: string | null
   actor_id: number | null
   mode: string
 }
@@ -73,6 +77,14 @@ function Team({ state }: { state: State }) {
             {review} buyers <ArrowRight />
           </strong>
         </a>
+      </div>
+      <h2>Administration & supervision</h2>
+      <div className="actions">
+        {state.actors.map((a) => (
+          <span className="summary" key={a.id}>
+            {a.name} · {a.role === "admin" ? "Administrator" : "Manager"}
+          </span>
+        ))}
       </div>
       <h2>Representatives</h2>
       <p>Manager review includes unassigned buyers and buyers with inactive representatives.</p>
@@ -302,19 +314,25 @@ export function Ownership({ lead, changed }: { lead: Lead; changed: (data: Lead)
   const [saved, setSaved] = useState(false)
   const path = "leads/" + lead.id
   const load = () =>
-    Promise.all([request("routing"), request(path + "/assignments")]).then(([s, events]) => {
-      setState(s)
-      setHistory(events)
-    })
+    Promise.all([staff.role === "rep" ? null : request("routing"), request(path + "/assignments")]).then(
+      ([s, events]) => {
+        setState(s)
+        setHistory(events)
+      },
+    )
   useEffect(() => {
     load().catch((e) => setError(e.message))
   }, [lead.id])
-  if (!state) return <p>{error || "Loading ownership…"}</p>
-  const ids = state.mode === "project" ? state.projects[lead.project_id] || [] : state.global_ids
-  const choices = state.representatives.filter(
+  if (!state && staff.role !== "rep") return <p>{error || "Loading ownership…"}</p>
+  const ids = !state
+    ? []
+    : state.mode === "project"
+      ? state.projects[lead.project_id] || []
+      : state.global_ids
+  const choices = (state?.representatives || []).filter(
     (r) => r.active && ids.includes(r.id) && r.id !== lead.owner_id,
   )
-  const rep = (id: number | null) => state.representatives.find((r) => r.id === id)?.name || "Unassigned"
+
   return (
     <section className="ownership">
       <div className="bar">
@@ -327,7 +345,7 @@ export function Ownership({ lead, changed }: { lead: Lead; changed: (data: Lead)
             </span>
           )}
         </div>
-        {!editing && (
+        {state && !editing && (
           <button
             className="secondary"
             onClick={() => {
@@ -348,7 +366,6 @@ export function Ownership({ lead, changed }: { lead: Lead; changed: (data: Lead)
             setError("")
             try {
               await post(path + "/assignments", {
-                actor_id: Number(fields.get("actor")),
                 rep_id: Number(fields.get("rep")),
                 reason: fields.get("reason"),
                 version: lead.version,
@@ -379,17 +396,7 @@ export function Ownership({ lead, changed }: { lead: Lead; changed: (data: Lead)
                   ))}
                 </select>
               </label>
-              <label>
-                Recorded by (local attribution)
-                <select required name="actor">
-                  <option value="">Choose manager or admin</option>
-                  {state.actors.map((a) => (
-                    <option value={a.id} key={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+
               <label>
                 Reason
                 <input
@@ -444,13 +451,10 @@ export function Ownership({ lead, changed }: { lead: Lead; changed: (data: Lead)
             {date(a.assigned_at)} IST · {a.method} · {a.mode === "project" ? "Project" : "Round-robin"}
           </small>
           <h4>
-            {rep(a.previous_id)} → {rep(a.rep_id)}
+            {a.previous || "Unassigned"} → {a.representative || "Unassigned"}
           </h4>
           <p>
-            {a.reason} ·{" "}
-            {a.actor_id
-              ? state.actors.find((user) => user.id === a.actor_id)?.name || "#" + a.actor_id
-              : "System"}
+            {a.reason} · {a.actor_id ? a.actor || "#" + a.actor_id : "System"}
           </p>
         </div>
       ))}

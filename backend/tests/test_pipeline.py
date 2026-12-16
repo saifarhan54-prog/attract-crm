@@ -56,7 +56,7 @@ def test_atomic_contact_and_history(client):
         ("qualified", "lost"),
     ]
     assert history[0]["at"] == first["first_contact"]
-    assert all(h["actor"] == "Vikram Malhotra" and h["reason"] for h in history)
+    assert all(h["actor"] == "Rajiv Khanna" and h["reason"] for h in history)
 
 
 @pytest.mark.parametrize(
@@ -160,7 +160,7 @@ def test_owner_follow_and_legacy(client, store):
     follow(client).raise_for_status()
     client.post(
         BUYER + "/assignments",
-        json=dict(actor_id=2, version=1, rep_id=4, reason="Manager decision"),
+        json=dict(version=1, rep_id=4, reason="Manager decision"),
     ).raise_for_status()
     assert client.get(TASKS).json()["items"][0]["representative"] == "Ishita Sen"
     move(client, "contacted", 0, "Reviewed previous contact").raise_for_status()

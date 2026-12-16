@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.catalog import CHANNELS, PROJECT
-from app.config import WEB_PORT
 from app.database import engine
 from app.intake import intake, invalid
 from app.lead_csv import COLUMNS, MAX_BYTES, import_rows, render_csv
@@ -16,18 +15,7 @@ from app.models import Unit
 from app.models import Channel, Contact, Lead, Project, Submission, User
 
 
-def database():
-    with Session(engine) as db:
-        yield db
-
-
-def local_workspace(request: Request, x_workspace: str = Header(default="")):
-    # Local-only prototype guard, not authentication. Docker binds to loopback.
-    origin = request.headers.get("origin")
-    allowed = {f"http://{host}:{WEB_PORT}" for host in ("127.0.0.1", "localhost")}
-    if x_workspace != "local" or (origin and origin not in allowed):
-        raise HTTPException(403, "Local workspace required")
-
+from app.auth import database, local_workspace, scope
 
 internal = APIRouter(prefix="/api/v1", dependencies=[Depends(local_workspace)])
 public = APIRouter(prefix="/api/v1/public")
@@ -84,9 +72,10 @@ def visible_leads(
     stage: str = "",
     owner_id: str = "",
     response: str = "",
+    db: Session = Depends(database),
 ):
-    """Shared list/export scope. Add ownership predicate here when roles exist."""
     stmt = select(Lead).join(Channel).outerjoin(User, User.id == Lead.owner_id)
+    stmt = scope(db, stmt)
     if response == "contacted":
         stmt = stmt.where(Lead.first_contact.is_not(None))
     elif response in ("unanswered", "overdue", "blocked"):

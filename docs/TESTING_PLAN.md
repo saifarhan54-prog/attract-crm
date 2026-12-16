@@ -93,3 +93,9 @@ Approved solution to seed overlap: keep the full seed loaded. Prepare a suppleme
 ## Modules 6 and 7
 
 90 PostgreSQL tests passed including four reporting tests with known totals. Cases cover replay, conflicts, zero and missing spend, rounding, IST midnight, first attribution, repeated visits, property booking, Lost, cancellation, owner scope and zero-second responses. Edge verified CSV import and replay, source and owner filters, empty range and navigation to Aisha Deka's booked unit. TypeScript and Vite production build passed. One existing Starlette/AnyIO deprecation warning.
+
+## Module 8 verification
+
+94 tests passed with one Starlette/AnyIO deprecation warning. Tests cover invalid credentials, logout and replay, expiry, CSRF, disabled sessions, direct requests, export access, current ownership, forged actor input, task dates, visits, notification isolation, analytics, public intake and historical behavior. Regression fixtures use an isolated test session. Authentication tests exercise the login endpoint.
+
+TypeScript and Vite passed. Headless Edge checked the public form, sign-in gate, role navigation, account logout, profile, calendar, performance and administrator settings restrictions. Verified all three layouts at 1440 and 390 pixels and signed in with all six accounts. The four representative totals were 126, 127, 124 and 125. No new customer submissions were necessary in the live database.

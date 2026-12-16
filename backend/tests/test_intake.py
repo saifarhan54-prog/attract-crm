@@ -64,7 +64,24 @@ def client(store):
 
     app.dependency_overrides[database] = isolated_db
     try:
-        yield TestClient(app, headers={"X-Workspace": "local"})
+        from app.auth import COOKIE, digest
+        from app.models import LoginSession
+        from datetime import datetime, timedelta, timezone
+
+        token = uuid4().hex
+        with Session(store) as db, db.begin():
+            db.add(
+                LoginSession(
+                    digest=digest(token),
+                    user_id=1,
+                    expires=datetime.now(timezone.utc) + timedelta(hours=1),
+                )
+            )
+        yield TestClient(
+            app,
+            cookies={COOKIE: token},
+            headers={"X-Workspace": "local", "X-CSRF-Token": digest("csrf:" + token)},
+        )
     finally:
         app.dependency_overrides.clear()
 

@@ -1,3 +1,4 @@
+import { staff } from "./api"
 import { ContactCard, Indicator } from "./Response"
 import { BuyerFlow, stages } from "./Pipeline"
 import { Ownership, type Rep } from "./Routing"
@@ -132,7 +133,13 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
           setLead(data)
           setEvents(history)
         })
-        .catch((e) => setError(e.message))
+        .catch((e) => {
+          if (active) {
+            setLead(undefined)
+            setEvents([])
+            setError(e.message)
+          }
+        })
     void load()
     const timer = setInterval(load, 5000)
     return () => {
@@ -143,7 +150,9 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
   if (!lead) return <p>{error || "Loading profile…"}</p>
   return (
     <>
-      <span className="stage">{stages[lead.stage]}</span>
+      <span className="stage" data-stage={lead.stage}>
+        {stages[lead.stage]}
+      </span>
       <h2>{lead.name}</h2>
       <p>{lead.project_id} · The Imperial Reserve, Guwahati</p>
       <div className="summary">
@@ -299,7 +308,7 @@ export function Workspace() {
   const [panel, setPanel] = useState(buyer ? "Buyer profile" : "")
   const [id, setId] = useState(buyer)
   useEffect(() => {
-    if (buyer) window.history.replaceState(null, "", "/")
+    if (buyer) window.history.replaceState(null, "", "/buyers")
   }, [])
   useEffect(() => {
     const timer = setInterval(() => setRevision((n) => n + 1), 10000)
@@ -384,27 +393,37 @@ export function Workspace() {
     <main className="workspace">
       <div className="bar">
         <div>
-          <h1>Leads</h1>
+          <h1>{staff.role === "rep" ? "My Buyers" : "Buyers"}</h1>
           <p>Buyer profiles and enquiry history</p>
         </div>
         <div className="actions">
-          <button className="secondary" onClick={() => setPanel("Import CSV")}>
-            <ArrowUpFromLine />
-            Import CSV
-          </button>
-          <button
-            className="secondary"
-            onClick={() =>
-              download("exports/leads?" + params, "leads").catch((e) => setError(e.message))
-            }
-          >
-            <ArrowDownToLine />
-            Export
-          </button>
-          <button className="primary" disabled={!channels.length} onClick={() => setPanel("Add lead")}>
-            <Plus />
-            Add lead
-          </button>
+          {staff.role === "admin" && (
+            <button className="secondary" onClick={() => setPanel("Import CSV")}>
+              <ArrowUpFromLine />
+              Import CSV
+            </button>
+          )}
+          {staff.role !== "rep" && (
+            <>
+              <button
+                className="secondary"
+                onClick={() =>
+                  download("exports/leads?" + params, "leads").catch((e) => setError(e.message))
+                }
+              >
+                <ArrowDownToLine />
+                Export
+              </button>
+              <button
+                className="primary"
+                disabled={!channels.length}
+                onClick={() => setPanel("Add lead")}
+              >
+                <Plus />
+                Add lead
+              </button>
+            </>
+          )}
         </div>
       </div>
       {notice && (
@@ -437,29 +456,33 @@ export function Workspace() {
               }}
             />
           </label>
-          <button className="link" onClick={() => setPanel("Review conflicts")}>
-            Review conflicts
-          </button>
+          {staff.role !== "rep" && (
+            <button className="link" onClick={() => setPanel("Review conflicts")}>
+              Review conflicts
+            </button>
+          )}
         </div>
         <div className="filters">
-          {options.map(([key, label, values]) => (
-            <select
-              key={key}
-              aria-label={label}
-              value={filters[key]}
-              onChange={(e) => {
-                setFilters({ ...filters, [key]: e.target.value })
-                setPage(1)
-              }}
-            >
-              <option value="">All {label}</option>
-              {values.map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          ))}
+          {options
+            .filter(([key]) => key !== "owner_id" || staff.role !== "rep")
+            .map(([key, label, values]) => (
+              <select
+                key={key}
+                aria-label={label}
+                value={filters[key]}
+                onChange={(e) => {
+                  setFilters({ ...filters, [key]: e.target.value })
+                  setPage(1)
+                }}
+              >
+                <option value="">All {label}</option>
+                {values.map(([value, name]) => (
+                  <option key={value} value={value}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            ))}
           <button className="link" onClick={reset}>
             Reset
           </button>
@@ -522,7 +545,9 @@ export function Workspace() {
                     )}
                   </td>
                   <td>
-                    <span className="stage">{stages[l.stage]}</span>
+                    <span className="stage" data-stage={l.stage}>
+                      {stages[l.stage]}
+                    </span>
                     <div>
                       <Indicator lead={l} />
                     </div>

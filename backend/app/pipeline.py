@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import select
+from app.auth import check_owner
 from app.models import Lead, Task, TaskEvent, Transition
 
 STAGES = (
@@ -25,6 +26,7 @@ class PipelineError(ValueError):
 
 def lock_buyer(db, lead_id):
     lead = db.get(Lead, lead_id, with_for_update=True, populate_existing=True)
+    check_owner(db, lead)
     if not lead:
         raise PipelineError("Buyer not found", 404)
     if lead.stage in TERMINAL:
@@ -90,7 +92,7 @@ def transition(db, lead, stage, reason, version, now, *, domain=None):
         stage=stage,
         reason=reason,
         at=now,
-        actor_id=lead.owner_id,
+        actor_id=db.info.get("actor") or lead.owner_id,
         version=lead.stage_version,
     )
     lead.stage = stage
@@ -132,6 +134,7 @@ def apply_task(db, lead, task, action, now, due=None):
             due=task.due,
             at=now,
             owner_id=lead.owner_id,
+            actor_id=db.info.get("actor"),
         )
     )
     return task

@@ -1,3 +1,4 @@
+import { staff } from "./api"
 import { useEffect, useState } from "react"
 import { Bell, Clock3 } from "lucide-react"
 import { post, request, type Lead } from "./api"
@@ -155,7 +156,10 @@ export function Notifications({ inbox }: { inbox: ReturnType<typeof useInbox> })
       <div className="bar">
         <div>
           <h1>Notifications</h1>
-          <p>Team inbox · {box ? box.unread + " unread" : "Loading…"}</p>
+          <p>
+            {staff.role === "rep" ? "My inbox" : "Team inbox"} ·{" "}
+            {box ? box.unread + " unread" : "Loading…"}
+          </p>
         </div>
         <button className="secondary" onClick={() => setOnlyUnread(!onlyUnread)}>
           {onlyUnread ? "Show all" : "Unread only"}
@@ -200,7 +204,7 @@ export function Notifications({ inbox }: { inbox: ReturnType<typeof useInbox> })
   )
 }
 
-function TimerSettings() {
+export function TimerSettings() {
   const [times, setTimes] = useState<Times>()
   const [msg, setMsg] = useState("")
   useEffect(() => {
@@ -289,7 +293,7 @@ export function Escalations() {
     <main className="workspace timers">
       <div className="bar">
         <div>
-          <h1>Escalations</h1>
+          <h1>Needs Attention</h1>
           <p>Overdue buyers awaiting first contact</p>
         </div>
         <a href="/notifications">Manager notifications →</a>
@@ -315,7 +319,6 @@ export function Escalations() {
           </article>
         ))}
       </section>
-      <TimerSettings />
     </main>
   )
 }

@@ -48,6 +48,9 @@ def alert(db, lead, now):
 
 def contact(db, lead_id, channel, note, clock=utcnow, *, reason=None, stage_version=0):
     lead = db.get(Lead, lead_id, with_for_update=True, populate_existing=True)
+    from app.auth import check_owner
+
+    check_owner(db, lead)
     if not lead or lead.first_contact:
         return lead
     if lead.stage != "new":
@@ -57,7 +60,7 @@ def contact(db, lead_id, channel, note, clock=utcnow, *, reason=None, stage_vers
         alert(db, lead, now)
     lead.first_contact = now
     lead.response_seconds = (now - lead.created).total_seconds()
-    lead.contact_rep_id = lead.owner_id
+    lead.contact_rep_id = db.info.get("actor") or lead.owner_id
     lead.contact_channel = channel
     lead.contact_note = note
     transition(

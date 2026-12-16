@@ -45,3 +45,9 @@ Migration 006 applied with no schema drift. Two targeted PostgreSQL tests and Ty
 ## Module 7 | Overview
 
 Added progression and current-stage views, response averages and buyer drill-downs. Edge showed 502 December buyers, 113 Website buyers and 29 after selecting Ishita Sen within Website. Verified the booking link and empty date range. All 90 tests and production build passed. Original checksums matched for buyers, submissions, assignments, transitions, tasks, task events, notices and visits. Authentication, Module 8 and Pulse remain outside this checkpoint.
+
+## Module 8 | Staff authentication and workspaces
+
+Applied additive revision 007 and provisioned the existing six fictional accounts. Implemented authenticated identities, server-side permission checks, role navigation, dashboards, calendar follow-ups and private administrator tools. See [local login instructions](../README.md#sign-in) and [permissions](BUSINESS_RULES.md#module-8-permissions).
+
+94 tests passed. Production build, Alembic check and Edge role checks passed. Corrected an ordering error in the calendar data requests caught by Edge. Original ordered checksums matched for 502 buyers, 527 submissions, 504 assignments, 12 transitions, one task, three task events (original fields), seven notices and three visits. Spend remains 155 entries totaling INR 336,925. No integration or Pulse implementation.

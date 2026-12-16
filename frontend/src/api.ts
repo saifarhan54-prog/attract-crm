@@ -1,5 +1,18 @@
 export const api = "http://" + location.hostname + ":" + (import.meta.env.VITE_API_PORT || "8001")
 
+export type Staff = {
+  id: number
+  name: string
+  email: string
+  role: "admin" | "manager" | "rep"
+  expires: string
+  csrf: string
+}
+export let staff: Staff
+export function identify(user: Staff) {
+  staff = user
+}
+
 export type Channel = { campaign: string; source: string; sub_source: string }
 export type Enquiry = Channel & {
   name: string
@@ -47,8 +60,16 @@ export async function request(path: string, init: RequestInit = {}) {
   const response = await fetch(api + "/api/v1/" + path, {
     ...init,
     cache: "no-store",
-    headers: { ...(!path.startsWith("public/") && { "X-Workspace": "local" }), ...init.headers },
+    credentials: path.startsWith("public/") ? "omit" : "include",
+    headers: {
+      ...(!path.startsWith("public/") && {
+        "X-Workspace": "local",
+        ...(staff && { "X-CSRF-Token": staff.csrf }),
+      }),
+      ...init.headers,
+    },
   })
+  if (response.status === 401 && staff) window.dispatchEvent(new Event("expired"))
   if (!response.ok) {
     const problem = await response.json()
     if (problem.result === "conflict") return problem

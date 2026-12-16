@@ -41,13 +41,13 @@ Tasks require open lead, description and future due instant. Follow current owne
 
 New is the initial state, shown using the existing creation time. A successful Record Contact stores the first response and transition together. Its note doubles as the stage reason unless a separate reason is provided. Duplicate contact requests preserve the original contact. A pre-M4 buyer with existing first-contact evidence can move from New to Contacted explicitly with a current reason. No historical transition is inferred. Contacted may advance to Qualified or Lost. Any open stage may move to Lost. Other manual changes, including Visit Booked, Visit Done and Booked, are rejected. Use the dedicated reservation, outcome and allocation actions for those stages.
 
-Assigned buyers only. Stage actions are attributed to the current owner under the local prototype convention. They require a specific 5-500 character reason, a row lock and matching stage version. Owner attribution is provisional until authenticated sessions. Lost cancels pending tasks and excludes the lead from open escalation lists.
+Assigned buyers only. Stage actions are attributed to the authenticated staff member. They require a specific 5-500 character reason, a row lock and matching stage version. Lost cancels pending tasks and excludes the lead from open escalation lists.
 
 Tasks require a title, description and future timezone-aware due instant. Pending tasks derive the representative from the lead. Completed and cancelled tasks retain the closing owner and time. Each change increments a task version and records a history event. Today means remaining deadlines before next midnight in Asia/Kolkata. Earlier pending deadlines appear only under Overdue. Upcoming starts at next midnight.
 
 ## M5 Visits
 
-Each slot defaults to one place. Configured capacity ranges from 1 to 100. Pausing a slot preserves existing reservations. Cancellation frees a place. Allow one confirmed visit per buyer. A replacement keeps the old record, cancels any pending reminder and links to its predecessor. Replacing a confirmed visit keeps Visit Booked without a duplicate transition. A new booking after a no-show or cancellation advances from Qualified. Reject past, overlapping inventory, wrong project, full slot or ineligible stage. Confirm immediately on screen for owner. Persist an in-app reminder due a configurable 15 minutes before start. For shorter notice send immediately before visit. Resolve the current owner at delivery. The shared local inbox will require role filtering in M8. Reminder settings apply at reservation time, including rescheduling. On cancellation suppress pending work. Mark done at or after start or no-show after end once. If worker recovers after start record missed reminder, never claim timely delivery.
+Each slot defaults to one place. Configured capacity ranges from 1 to 100. Pausing a slot preserves existing reservations. Cancellation frees a place. Allow one confirmed visit per buyer. A replacement keeps the old record, cancels any pending reminder and links to its predecessor. Replacing a confirmed visit keeps Visit Booked without a duplicate transition. A new booking after a no-show or cancellation advances from Qualified. Reject past, overlapping inventory, wrong project, full slot or ineligible stage. Confirm immediately on screen for owner. Persist an in-app reminder due a configurable 15 minutes before start. For shorter notice send immediately before visit. Resolve the current owner at delivery. Representatives only see notices addressed to them for buyers they still own. Reminder settings apply at reservation time, including rescheduling. On cancellation suppress pending work. Mark done at or after start or no-show after end once. If worker recovers after start record missed reminder, never claim timely delivery.
 
 ## M6-M7 Reporting
 
@@ -64,3 +64,18 @@ Admin manages users, routing, projects, spend, imports and integrations. Manager
 ## Funnel calculations
 
 Count each acquired buyer once at New and once per distinct recorded stage reached, including the current stage. Do not infer transitions from legacy response times. Repeat visits and reversals preserve prior progression. Contacted through Booked divide unique buyers reaching the stage by unique buyers reaching the preceding stage. Lost is a separate exit divided by the full group. Current distribution, progression bar lengths and overall booking rate divide by group size. Use current owner and original source. Average recorded first-response seconds including zero, excluding missing responses.
+
+## Module 8 permissions
+
+|Capability|Administrator|Manager|Representative|
+|---|---|---|---|
+|Buyer details, submissions, assignment and stage history|All|Team|Currently assigned|
+|Contacts, tasks, stages, reservations, attendance and unit booking|All|Team|Currently assigned|
+|Manual intake, review, reassignment and buyer export|Yes|Yes|No|
+|CSV imports, routing, availability, timers, slots and reminders|Yes|No|No|
+|Funnel and performance|All|Team|Own cohort|
+|Marketing spend|Read and import|Read|No|
+|Notifications|Team|Team|Recipient and current owner|
+|Technical workspace and API reference|Yes|No|No|
+
+Slot availability and unit status are shared for scheduling. Other buyers' allocation IDs and timestamps are hidden from representatives. Read status belongs to the existing notice and is shared across authorized viewers. Ownership changes take effect on subsequent requests. Changes lock the buyer and check current ownership before updating. Contact, task, stage, manual assignment and visit actors come from the staff session. Scheduled actions keep system attribution. Disabling a representative in routing also revokes login sessions. The public form accepts enquiries without exposing matched buyer details.

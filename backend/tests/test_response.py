@@ -90,7 +90,7 @@ def test_blocked(client, store):
     save(client, projects={"TIR-GHY": [3, 4, 5]})
     client.post(
         API + "/leads/1/assignments",
-        json=dict(actor_id=2, rep_id=4, reason="Manager intervention", version=1),
+        json=dict(rep_id=4, reason="Manager intervention", version=1),
     ).raise_for_status()
     sweep(store, clock(900))
     assert client.get(API + "/leads?response=blocked").json()["total"] == 0

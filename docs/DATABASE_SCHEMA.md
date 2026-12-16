@@ -125,3 +125,7 @@ Credentials are independent service identities. Use UTC for t, IST business date
 ## Migration 006
 
 spend stores one daily INR amount (numeric 14,2, nonnegative) per composite primary key of source and IST day. Source references sources.name. No buyer or history backfill.
+
+## Migration 007
+
+credentials links each seeded staff ID to a salted password verifier, failed login count and optional retry time. login_sessions stores a digest of a random opaque cookie, staff ID and UTC expiry. task_events.actor_id is nullable so prior history remains intact. owner_id continues to identify the responsible representative. No previous activity is reattributed.

@@ -1,3 +1,4 @@
+import { staff } from "./api"
 import { useEffect, useState, type FormEvent } from "react"
 import { ArrowUpRight, ChevronLeft, ChevronRight, CalendarClock, Plus, Search } from "lucide-react"
 import { date, post, request, type Lead } from "./api"
@@ -70,7 +71,7 @@ function Move({ lead, changed }: { lead: Lead; changed: () => void }) {
           placeholder="Why is the stage changing?"
         />
       </label>
-      <small>Recorded under {lead.owner}. Lost closes open tasks.</small>
+      <small>Recorded by {staff.name}. Lost closes open tasks.</small>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -197,7 +198,7 @@ export function Pipeline() {
     <main className="workspace board">
       <div className="bar">
         <div>
-          <h1>Sales pipeline</h1>
+          <h1>{staff.role === "rep" ? "My Pipeline" : "Pipeline"}</h1>
           <p>Track buyers from enquiry to booking</p>
         </div>
         <a className="secondary" href="/tasks">
@@ -488,7 +489,7 @@ export function BuyerFlow({ lead, changed }: { lead: Lead; changed: (l: Lead) =>
 }
 
 export function Tasks() {
-  const [view, setView] = useState("today")
+  const [view, setView] = useState(location.search === "?view=overdue" ? "overdue" : "today")
   const [page, setPage] = useState(1)
   const [data, setData] = useState<Result>()
   const [error, setError] = useState("")
@@ -522,7 +523,7 @@ export function Tasks() {
           <h1>Follow-ups</h1>
           <p>All times in India Standard Time</p>
         </div>
-        <a className="secondary" href="/">
+        <a className="secondary" href="/buyers">
           Open leads
         </a>
       </div>

@@ -1,6 +1,6 @@
 # Attract CRM
 
-Local real estate intake and routing prototype for **The Imperial Reserve, Guwahati** (TIR-GHY). Use only fictional details. The internal workspace has no login yet. Keep both ports bound to loopback and never publish or tunnel the development stack.
+Local real estate intake and routing prototype for **The Imperial Reserve, Guwahati** (TIR-GHY). Use only fictional details. Staff sign in with an individual email and password. Keep both ports bound to loopback and never publish or tunnel the development stack.
 
 ## Start on Windows
 
@@ -11,15 +11,30 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1
 docker compose build api web
 docker compose run --rm api alembic upgrade head
 docker compose run --rm api python -m app.seed --backfill
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/staff.ps1
 docker compose up -d --wait
 docker compose ps
 ```
 
 Setup creates a local .env with a random database password only if absent. Keep it private and retain it alongside the existing database volume. The worker shares the API image, so build api before starting the worker. Rebuild and repeat migrations and startup after code changes. Dependencies install inside Docker from requirements.txt and package-lock.json.
 
+## Sign in
+
+Open [Attract CRM](http://127.0.0.1:5173/login). Open the private `.env.staff` file in the repository root locally. Each fictional email maps to its own password. Copy one pair and choose **Sign in**. The account menu at the top right signs you out.
+
+|Demo role|Email|Landing page|
+|---|---|---|
+|Administrator|rajiv.khanna.staff@example.com|Business overview|
+|Manager|nandita.sharma.staff@example.com|Team overview|
+|Representative|ishita.sen.staff@example.com|My Day|
+
+The staff script generates random passwords on the first run, reuses them on later runs and provisions only these six seeded staff. Keep the file private and out of Git. To rotate one password, replace that value with a new random secret of at least 20 characters and rerun the staff script. Changing a password invalidates that account's sessions. Generating a new file resets all six. No password is bundled with the browser. Use only on a trusted local machine.
+
+See [permissions](docs/BUSINESS_RULES.md#module-8-permissions) for access rules. The public enquiry form needs no staff cookie.
+
 ## Try lead capture
 
-- [Leads](http://127.0.0.1:5173/) supports manual capture, search, first-source filters, CSV transfer and conflict review. Select a buyer's name to open their complete enquiry history.
+- [Buyers](http://127.0.0.1:5173/buyers) supports manual capture, search, first-source filters, CSV transfer and conflict review. Select a buyer's name to open their complete enquiry history.
 - [Public enquiry](http://127.0.0.1:5173/enquire) uses the Website channel by default. [Property portal link](http://127.0.0.1:5173/enquire?campaign=Imperial+Launch&source=Property+Portal&sub_source=99acres) records another channel for the same project. See [API examples](docs/API_SPECIFICATION.md).
 - The startup command loads the catalogue and team, then routes only unassigned buyers. For the fictional 500-row fixture run this one PowerShell command after startup.
 
@@ -37,14 +52,14 @@ Use the startup sequence above when upgrading Module 1. Alembic adds routing to 
 
 1. [Sales team](http://127.0.0.1:5173/team) shows counts and links to the relevant lead lists. Manager review shows unassigned buyers and buyers whose owners are inactive.
 2. [Routing settings](http://127.0.0.1:5173/routing) controls team availability, global membership and membership per project. Save changes before submitting a new enquiry. Both rotations remember their last turn. An empty pool intentionally leaves new leads unassigned.
-3. Open a profile and select Assign or Reassign. Pick an active eligible rep, record the manager or administrator and explain the change. Check the assignment timeline. The actor is self-reported until login is built.
+3. Open a profile and select Assign or Reassign. Pick an active eligible rep and explain the change. Check the signed-in manager or administrator on the assignment timeline.
 4. Submit the same buyer again. The current owner stays and the cursor does not move. Use a new fictional phone and email to exercise the next rotation turn.
 
 The seed creates Rajiv Khanna (admin), Nandita Sharma (manager) and four reps in order, Vikram Malhotra, Ishita Sen, Aditya Bora and Meera Kapoor. Repeating seed setup preserves edited pools and availability. For the final assessment keep the rehearsal CSV fresh. See [routing rules](docs/BUSINESS_RULES.md).
 
 ## Pipeline and follow-ups
 
-Upgrade with the startup sequence above, through Alembic revision 005. No stage or task backfill is needed. [Pipeline](http://127.0.0.1:5173/pipeline) loads eight cards per stage. Search or filter by representative and use stage shortcuts to scroll across the board. Record successful contact with a specific note before qualifying. Change stage always requires a reason. Use the visit and unit actions to advance beyond Qualified.
+Upgrade with the startup sequence above, through Alembic revision 007. No stage or task backfill is needed. [Pipeline](http://127.0.0.1:5173/pipeline) loads eight cards per stage. Search or filter by representative and use stage shortcuts to scroll across the board. Record successful contact with a specific note before qualifying. Change stage always requires a reason. Use the visit and unit actions to advance beyond Qualified.
 
 ## Schedule a visit and book a unit
 
@@ -60,13 +75,13 @@ The optional [pipeline fixture](seed_data/pipeline.csv) is generated with the ot
 
 ## Response monitoring
 
-[Escalations](http://127.0.0.1:5173/escalations) shows overdue buyers and timer settings. Select Standard or Demo and click Save timers **before** creating a new fictional buyer. Both thresholds run from creation. Return to Standard after creating demo leads. Existing timers keep their original settings. [Notifications](http://127.0.0.1:5173/notifications) links each event to its buyer. Use Record contact only after successful contact.
+[Escalations](http://127.0.0.1:5173/escalations) shows overdue buyers. Administrators edit response timers in Settings. Select Standard or Demo and click Save timers **before** creating a new fictional buyer. Both thresholds run from creation. Return to Standard after creating demo leads. Existing timers keep their original settings. [Notifications](http://127.0.0.1:5173/notifications) links each event to its buyer. Use Record contact only after successful contact.
 
 On upgrade run the usual build, migration and startup steps above. No response backfill is needed. The worker scans PostgreSQL every two seconds even when the browser is closed. Keep it running during demos. Older buyers without timers remain outside the escalation queue.
 
 ## Connectivity
 
-Open [the status page](http://127.0.0.1:5173/status) and press **Check again** to refresh both results. [Interactive API docs](http://127.0.0.1:8001/docs) describe the two checks.
+Open [the status page](http://127.0.0.1:5173/status) and press **Check again** to refresh both results. [Administrator API docs](http://127.0.0.1:5173/reference) describe the two checks.
 
 |GET endpoint|Successful response|Meaning|
 |---|---|---|
@@ -94,4 +109,4 @@ After upgrading to migration 006, open [Marketing](http://127.0.0.1:5173/marketi
 
 ## Overview
 
-Open [Overview](http://127.0.0.1:5173/overview) and select an inclusive IST acquisition window. Filter by first source or current owner. Select a nonzero stage count and open a buyer to inspect the evidence. Only recorded stage changes and current stage contribute beyond New. Historical contact records can contribute to response time without a Contacted transition.
+Open [Performance](http://127.0.0.1:5173/performance) and select an inclusive IST acquisition window. Filter by first source or current owner. Select a nonzero stage count and open a buyer to inspect the evidence. Only recorded stage changes and current stage contribute beyond New. Historical contact records can contribute to response time without a Contacted transition.

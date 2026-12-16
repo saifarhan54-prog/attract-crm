@@ -206,6 +206,9 @@ def funnel(owner_id: int | None = None, scope=Depends(cohort)):
         for u in db.scalars(select(User).where(User.role == "rep").order_by(User.name))
     }
     owners[0] = "Unassigned"
+    if rep := db.info["rep"]:
+        owners = {rep: owners[rep]}
+        stmt = stmt.where(Lead.owner_id == rep)
     if owner_id is not None:
         if owner_id not in owners:
             raise HTTPException(422, "Unknown representative")

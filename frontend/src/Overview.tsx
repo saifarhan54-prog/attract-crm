@@ -1,3 +1,4 @@
+import { staff } from "./api"
 import { useState } from "react"
 import { Users, Clock3, Building2, Percent, X, ArrowUpRight } from "lucide-react"
 import { Bar, Card, ReportPage } from "./Reports"
@@ -183,7 +184,16 @@ function Dashboard({ report: r }: { report: Funnel }) {
 }
 export function Overview() {
   return (
-    <ReportPage<Funnel> title="Overview" path="funnel">
+    <ReportPage<Funnel>
+      title={
+        staff.role === "manager"
+          ? "Team Performance"
+          : staff.role === "admin"
+            ? "Sales Performance"
+            : "My Performance"
+      }
+      path="funnel"
+    >
       {(r) => <Dashboard report={r} />}
     </ReportPage>
   )

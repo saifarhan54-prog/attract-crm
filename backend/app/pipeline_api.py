@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, time, datetime, timedelta, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -8,6 +8,7 @@ from sqlalchemy import select, case, func
 from sqlalchemy.orm import Session
 
 from app.leads import database, local_workspace, visible_leads, scoped_lead
+from app.auth import scope
 from app.models import Lead, Transition, Task, TaskEvent, User
 from app.pipeline import STAGES, lock_buyer, transition, create_task, update_task
 
@@ -96,7 +97,6 @@ def change(task_id: int, data: EditTask, db: Session = Depends(database)):
 
 
 def task_scope():
-    # Shared task visibility boundary for future authenticated roles.
     return (
         select(Task, Lead.name.label("buyer"), User.name.label("representative"))
         .join_from(Task, Lead, Task.lead_id == Lead.id)
@@ -110,6 +110,9 @@ def tasks(
     | None = None,
     lead_id: int | None = None,
     page: int = Query(1, ge=1),
+    project_id: str = "",
+    day: date | None = None,
+    days: int = Query(1, ge=1, le=7),
     db: Session = Depends(database),
 ):
     now = datetime.now(timezone.utc)
@@ -122,7 +125,16 @@ def tasks(
         (Task.due < tomorrow, "today"),
         else_="upcoming",
     )
-    stmt = task_scope()
+    stmt = scope(db, task_scope())
+    if project_id:
+        stmt = stmt.where(Lead.project_id == project_id)
+    if day:
+        start = datetime.combine(day, time.min, IST)
+        stmt = stmt.where(
+            Task.due >= start,
+            Task.due < start + timedelta(days=days),
+            Task.state == "pending",
+        )
     if lead_id is not None:
         stmt = stmt.where(Task.lead_id == lead_id)
     counts = dict.fromkeys(
@@ -139,19 +151,21 @@ def tasks(
         stmt = stmt.where(bucket == view)
     order = Task.closed_at.desc() if view in ("completed", "cancelled") else Task.due
     stmt = stmt.order_by(Task.state.desc(), order, Task.id)
-    if lead_id is None:
+    if lead_id is None and not day:
         stmt = stmt.offset((page - 1) * 30).limit(30)
     rows = db.execute(stmt).all()
     events = {}
     if lead_id is not None:
         for e, name in db.execute(
             select(TaskEvent, User.name)
-            .join(User)
+            .join(User, User.id == TaskEvent.owner_id)
             .where(TaskEvent.task_id.in_([t.id for t, _, _ in rows]))
             .order_by(TaskEvent.id)
         ):
             events.setdefault(e.task_id, []).append(
-                dict(action=e.action, at=e.at, due=e.due, owner=name)
+                dict(
+                    action=e.action, at=e.at, due=e.due, owner=name, actor_id=e.actor_id
+                )
             )
     return {
         "counts": counts,

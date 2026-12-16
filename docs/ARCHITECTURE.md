@@ -7,7 +7,7 @@ Approved modular monolith. One backend codebase keeps each rule in one place. Tw
     Partner servers -> same services via keyed REST
     APScheduler worker -> same services -> PostgreSQL -> outbound HTTP
 
-Docker Compose runs web, API, database and worker. Development uses explicit loopback CORS for the Vite origin. Apply Alembic migrations once before starting API and worker against a healthy database. Supply DB connection, session settings, webhook signing material and fictional seed login secrets through environment variables. Keep secrets out of frontend bundles, logs and source control.
+Docker Compose runs web, API, database and worker. Development uses explicit loopback CORS for the Vite origin. Apply Alembic migrations once before starting API and worker against a healthy database. Use environment configuration for the database and the local staff provisioning script for demo login credentials. Keep secrets out of frontend bundles, logs and source control.
 
 ## Local isolation
 
@@ -27,3 +27,11 @@ FastAPI exposes /api/health and /api/ready. The worker uses a five-second databa
 - Test through Pytest, API integration against isolated PostgreSQL, controlled clocks, two independent connections and focused browser checks. No extra queue or analytics service needed.
 
 Design access boundaries from day one. Implement login and role enforcement at M8 in assessment order. Keep earlier work isolated to local tests until protected. Pulse will read recorded history after P0.
+
+## Staff authentication
+
+The API uses PBKDF2-HMAC-SHA256 with 600,000 iterations and a separate random salt per account. The local provisioning script supplies generated demo credentials over stdin. Only the Git-ignored .env.staff on the host contains the demo passwords. The existing six users keep their IDs. Five failed attempts block that account for five minutes.
+
+Sessions have an absolute eight-hour lifetime. PostgreSQL stores SHA-256 digests of opaque random session tokens. The browser receives a path-scoped HttpOnly SameSite=Strict cookie, Secure under HTTPS. This local prototype runs over loopback HTTP. Use the same hostname for the UI and API. The client keeps a session-bound CSRF token in memory and sends it with changes. Logout deletes the session and expires the cookie.
+
+All internal routers share the staff dependency, which resolves active users and applies route permissions before handlers run. Ownership filters run before counts and pagination. Browser endpoints reject API-key and Authorization headers. Future partner routes need a separate authentication dependency and scope policy. No key delivery or integration is enabled.

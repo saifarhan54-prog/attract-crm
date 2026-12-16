@@ -10,11 +10,11 @@ After authentication, route each user directly to the workspace for their role. 
 
 |Role|Landing page|Other sections|
 |---|---|---|
-|Administrator|Business overview|Buyers, Sales performance, Marketing, Projects and units, Team, Settings and integrations|
-|Manager|Overview|Needs attention, Buyers, Pipeline, Site visits, Team performance|
+|Administrator|Business overview|Buyers, Sales performance, Marketing, Projects and units, Team, Settings|
+|Manager|Overview|Needs attention, Buyers, Pipeline, Calendar, Team performance|
 |Sales representative|My Day|My Buyers, My Pipeline, Follow-ups, My Calendar|
 
-My Calendar combines permitted site visits and follow-up tasks. Move system health and API documentation into administrator settings in Module 8. The current local development shell remains shared.
+My Calendar combines permitted site visits and follow-up tasks. System health and API documentation are under administrator settings. The shared shell uses the signed-in role for navigation and the home view. The top bar includes notifications and an account menu. On narrow screens the sidebar opens as a drawer.
 
 ## General guidance
 

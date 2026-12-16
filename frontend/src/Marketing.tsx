@@ -1,3 +1,4 @@
+import { staff } from "./api"
 import { useState } from "react"
 import { Wallet, Users, Building2, CalendarCheck, Download, Upload } from "lucide-react"
 import { request, download } from "./api"
@@ -82,9 +83,31 @@ function Import({ reload }: { reload: () => void }) {
     </div>
   )
 }
-export function Marketing() {
+export function Marketing({ home = false }: { home?: boolean }) {
   return (
-    <ReportPage<Spend> title="Marketing" path="spend" actions={(reload) => <Import reload={reload} />}>
+    <ReportPage<Spend>
+      title={home ? "Overview" : "Marketing"}
+      path="spend"
+      actions={
+        home
+          ? () => (
+              <div className="actions">
+                <a className="secondary" href="/pipeline">
+                  Pipeline
+                </a>
+                <a className="secondary" href="/escalations">
+                  Needs Attention
+                </a>
+                <a className="primary" href="/visits">
+                  Calendar
+                </a>
+              </div>
+            )
+          : staff.role === "admin"
+            ? (reload) => <Import reload={reload} />
+            : undefined
+      }
+    >
       {({ total: t, rows, history }) => (
         <>
           <div className="metrics">
@@ -116,11 +139,17 @@ export function Marketing() {
               icon={<Building2 />}
               label="Property bookings"
               value={t.bookings}
-              hint={money(t.cpb) + " per booking"}
+              hint={
+                money(t.cpb) +
+                " per booking" +
+                (home && t.leads
+                  ? " · " + ((100 * t.bookings) / t.leads).toFixed(2) + "% converted"
+                  : "")
+              }
             />
           </div>
           <section className="panel">
-            <h2>Source comparison</h2>
+            <h2>{home ? "Acquisition & conversion" : "Source comparison"}</h2>
             <table>
               <thead>
                 <tr>

@@ -8,7 +8,17 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.leads import database, local_workspace
-from app.models import Assignment, Lead, Member, Policy, Pool, Project, User
+from app.auth import scope
+from app.models import (
+    LoginSession,
+    Assignment,
+    Lead,
+    Member,
+    Policy,
+    Pool,
+    Project,
+    User,
+)
 from app.routing import StaleOwnership, locked_policy, reassign
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(local_workspace)])
@@ -25,7 +35,7 @@ class Settings(BaseModel):
 
 class Transfer(BaseModel):
     rep_id: StrictInt
-    actor_id: StrictInt
+    model_config = ConfigDict(extra="forbid")
     reason: str
     version: StrictInt
 
@@ -41,7 +51,9 @@ def representatives(db: Session = Depends(database)):
             func.count(Lead.id).label("buyers"),
         )
         .outerjoin(Lead, Lead.owner_id == User.id)
-        .where(User.role == "rep")
+        .where(
+            User.role == "rep", User.id == db.info["rep"] if db.info["rep"] else True
+        )
         .group_by(User.id)
         .order_by(User.id)
     )
@@ -107,6 +119,8 @@ def configure(data: Settings, db: Session = Depends(database)):
                 raise HTTPException(422, "Use distinct representative IDs")
         for rep in reps:
             rep.active = rep.id in data.active_ids
+            if not rep.active:
+                db.execute(delete(LoginSession).where(LoginSession.user_id == rep.id))
         for key, ids in choices.items():
             pool = db.scalar(select(Pool).filter_by(project_id=key))
             if not pool:
@@ -130,7 +144,9 @@ def configure(data: Settings, db: Session = Depends(database)):
 def transfer(lead_id: int, data: Transfer, db: Session = Depends(database)):
     try:
         with db.begin():
-            event = reassign(db, lead_id, **data.model_dump())
+            event = reassign(
+                db, lead_id, actor_id=db.info["actor"], **data.model_dump()
+            )
             return {"id": event.id, "owner_id": event.rep_id, "version": event.version}
     except StaleOwnership as exc:
         raise HTTPException(409, str(exc)) from exc
@@ -142,8 +158,20 @@ def transfer(lead_id: int, data: Transfer, db: Session = Depends(database)):
 
 @router.get("/leads/{lead_id}/assignments")
 def history(lead_id: int, db: Session = Depends(database)):
-    if not db.get(Lead, lead_id):
+    if not db.scalar(scope(db, select(Lead).filter_by(id=lead_id))):
         raise HTTPException(404, "Unknown buyer")
-    return db.scalars(
-        select(Assignment).filter_by(lead_id=lead_id).order_by(Assignment.version)
-    ).all()
+    names = dict(db.execute(select(User.id, User.name)).all())
+    rows = db.execute(
+        select(*Assignment.__table__.columns)
+        .where(Assignment.lead_id == lead_id)
+        .order_by(Assignment.version)
+    ).mappings()
+    return [
+        dict(
+            r,
+            actor=names.get(r.actor_id),
+            previous=names.get(r.previous_id),
+            representative=names.get(r.rep_id),
+        )
+        for r in rows
+    ]

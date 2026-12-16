@@ -88,7 +88,6 @@ def test_manual_return_and_stale(client):
     before = settings(client)["cursors"]
     body = dict(
         version=lead["version"],
-        actor_id=settings(client)["actors"][1]["id"],
         reason="Project expertise required",
         rep_id=third,
     )
@@ -99,10 +98,7 @@ def test_manual_return_and_stale(client):
     history = client.get(path).json()
     assert [h["method"] for h in history] == ["initial", "manual"]
     assert history[1]["previous_id"] == first and history[1]["rep_id"] == third
-    assert (
-        history[1]["actor_id"] == body["actor_id"]
-        and history[1]["reason"] == body["reason"]
-    )
+    assert history[1]["actor_id"] == 1 and history[1]["reason"] == body["reason"]
     assert create(client, ROHAN)["owner_id"] == second
 
 
@@ -122,7 +118,7 @@ def test_manual_return_and_stale(client):
 def test_reject_manual(client, changes):
     save(client, active_ids=[3, 4, 5])
     create(client, PRIYA)
-    body = dict(version=1, actor_id=1, rep_id=4, reason="Buyer requested a change")
+    body = dict(version=1, rep_id=4, reason="Buyer requested a change")
     path = LEADS + "/1/assignments"
     assert client.post(path, json={**body, **changes}).status_code == 422
     assert len(client.get(path).json()) == 1
@@ -149,9 +145,7 @@ def test_two_projects_and_switch(client, store):
     assert (
         client.post(
             LEADS + "/1/assignments",
-            json=dict(
-                rep_id=5, actor_id=1, version=1, reason="Project expertise required"
-            ),
+            json=dict(rep_id=5, version=1, reason="Project expertise required"),
         ).status_code
         == 422
     )
