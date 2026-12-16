@@ -9,6 +9,7 @@ from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.routing import rotate
+from app.response import schedule
 from app.models import Channel, Contact, Lead, Project, Submission
 
 
@@ -139,6 +140,7 @@ def intake(db: Session, payload: dict, origin: str, key: str | None = None):
             created=now,
             latest=now,
         )
+        schedule(db,lead)
         db.add(lead)
         db.flush()
         rotate(db, lead)

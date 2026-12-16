@@ -17,6 +17,12 @@ Existing leads gain nullable owner_id referencing users (indexed) and version st
 - members uses (pool_id, rep_id) as a composite primary key and foreign keys. Stable user ID order avoids renumbering when membership changes.
 - assignments has foreign keys to lead, previous and new representative and optional actor. Unique (lead_id, version) indexes history. Check constraints require a distinct replacement, method, minimum reason length and actor only for manual changes. The mode and actual timestamptz are captured on each event. Application services append events and update current ownership together. A future webhook outbox can use the assignment ID.
 
+## Response tracking (003)
+
+Nullable leads.alert_due and replace_due are indexed UTC instants. Migration leaves them null on pre-existing buyers. New intake copies offsets from routing_policy.alert_seconds and replace_seconds (defaults 300 and 600, checked positive and ordered). No old row receives invented contact or deadline data.
+
+Leads store alerted_at, escalation (null, reassigned, blocked or resolved), first_contact, response_seconds, contact_channel, contact_note and contact_rep_id (owner at contact). Notices reference the buyer, manager and representative at the event and store reason, elapsed whole seconds, sent and optional seen timestamps. Unique (lead_id, manager_id, kind) prevents duplicate alert and outcome notices. No browser job or in-memory queue is required.
+
 ## Future schema proposal
 
 This design reference includes later fields. The migration above governs current storage.

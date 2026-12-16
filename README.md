@@ -42,6 +42,12 @@ Use the startup sequence above when upgrading Module 1. Alembic adds routing to 
 
 The seed creates Rajiv Khanna (admin), Nandita Sharma (manager) and four reps in order, Vikram Malhotra, Ishita Sen, Aditya Bora and Meera Kapoor. Repeating seed setup preserves edited pools and availability. For the final assessment keep the rehearsal CSV fresh. See [routing rules](docs/BUSINESS_RULES.md).
 
+## Response monitoring
+
+[Escalations](http://127.0.0.1:5173/escalations) shows overdue buyers and timer settings. Select Standard or Demo and click Save timers **before** creating a new fictional buyer. Both thresholds run from creation. Return to Standard after creating demo leads. Existing timers keep their original settings. [Notifications](http://127.0.0.1:5173/notifications) links each event to its buyer. Use Record contact only after successful contact.
+
+On upgrade run the usual build, migration and startup steps above. No response backfill is needed. The worker scans PostgreSQL every two seconds even when the browser is closed. Keep it running during demos. Older buyers without timers remain outside the escalation queue.
+
 ## Connectivity
 
 Open [the status page](http://127.0.0.1:5173/status) and press **Check again** to refresh both results. [Interactive API docs](http://127.0.0.1:8001/docs) describe the two checks.
@@ -62,6 +68,6 @@ docker compose exec -T web npm run build
 docker compose logs --tail 30 worker api
 ```
 
-The worker checks PostgreSQL every five seconds without calling the API. Docker checks the freshness of its heartbeat. No customer tasks are scheduled. PostgreSQL uses the private Compose network on port 5432. If a web or API port is busy, edit WEB_PORT or API_PORT in .env and repeat startup. Use localhost or 127.0.0.1 for the development UI.
+The worker checks PostgreSQL every two seconds without calling the API. Docker checks the freshness of its heartbeat. No customer tasks are scheduled. PostgreSQL uses the private Compose network on port 5432. If a web or API port is busy, edit WEB_PORT or API_PORT in .env and repeat startup. Use localhost or 127.0.0.1 for the development UI.
 
 Run `docker compose stop` to stop only this project's services and `docker compose up -d --wait` to restart. The attract-crm_data volume persists. Avoid volume deletion and global Docker cleanup.

@@ -18,6 +18,8 @@ import {
 import { Routing } from "./Routing"
 import { Users, ExternalLink, UsersRound, Settings2 } from "lucide-react"
 import { api } from "./api"
+import { Escalations, Notifications, useInbox } from "./Response"
+import { Bell, Clock3 } from "lucide-react"
 import { Workspace } from "./Workspace"
 import { Imperial } from "./Enquiry"
 import "./style.css"
@@ -27,13 +29,19 @@ const statusPage = location.pathname === "/status"
 const publicPage = location.pathname === "/enquire"
 const teamPage = location.pathname === "/team"
 const settingsPage = location.pathname === "/routing"
-const section = teamPage
-  ? "Sales team"
-  : settingsPage
-    ? "Routing settings"
-    : statusPage
-      ? "System status"
-      : "Leads"
+const escalations = location.pathname === "/escalations"
+const notifications = location.pathname === "/notifications"
+const section = escalations
+  ? "Escalations"
+  : notifications
+    ? "Notifications"
+    : teamPage
+      ? "Sales team"
+      : settingsPage
+        ? "Routing settings"
+        : statusPage
+          ? "System status"
+          : "Leads"
 document.title = publicPage ? "The Imperial Reserve | Guwahati" : section + " | Attract CRM"
 const services = [
   { label: "Backend API", icon: Server, path: "/api/health", expected: "ok", detail: "FastAPI" },
@@ -55,6 +63,7 @@ async function check(service: (typeof services)[number]) {
 }
 
 function App() {
+  const inbox = useInbox()
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 760)
   const [busy, setBusy] = useState(true)
   const [states, setStates] = useState<string[]>([])
@@ -89,6 +98,20 @@ function App() {
           <a className={section === "Leads" ? "nav active" : "nav"} href="/" title="Leads">
             <Users size={18} />
             {!collapsed && "Leads"}
+          </a>
+          <a className={escalations ? "nav active" : "nav"} href="/escalations" title="Escalations">
+            <Clock3 size={18} />
+            {!collapsed && "Escalations"}
+          </a>
+          <a
+            className={notifications ? "nav active" : "nav"}
+            href="/notifications"
+            title="Notifications"
+          >
+            <Bell size={18} />
+            {!collapsed && (
+              <>Notifications {inbox.box && <span className="inbox-count">{inbox.box.unread}</span>}</>
+            )}
           </a>
           <a className={teamPage ? "nav active" : "nav"} href="/team" title="Sales team">
             <UsersRound size={18} />
@@ -140,7 +163,11 @@ function App() {
           <ChevronRight size={14} />
           <span>{section}</span>
         </header>
-        {teamPage || settingsPage ? (
+        {notifications ? (
+          <Notifications inbox={inbox} />
+        ) : escalations ? (
+          <Escalations />
+        ) : teamPage || settingsPage ? (
           <Routing settings={settingsPage} />
         ) : !statusPage ? (
           <Workspace />

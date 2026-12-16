@@ -6,14 +6,15 @@ from threading import Event
 from apscheduler.schedulers.background import BackgroundScheduler
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.database import check_database, engine
+from app.database import engine
+from app.response import sweep
 
 
 def heartbeat():
     try:
-        check_database()
+        sweep(engine)
     except SQLAlchemyError:
-        logging.warning("Worker cannot reach PostgreSQL")
+        logging.warning("Response sweep failed")
         return
     Path("/tmp/heartbeat").touch()
 
@@ -25,7 +26,7 @@ def main():
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
     scheduler = BackgroundScheduler(timezone="UTC")
-    scheduler.add_job(heartbeat, "interval", seconds=5, max_instances=1, coalesce=True)
+    scheduler.add_job(heartbeat, "interval", seconds=2, max_instances=1, coalesce=True)
     scheduler.start()
     logging.info("Independent scheduler started")
     try:

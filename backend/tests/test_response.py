@@ -1,0 +1,161 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from threading import Barrier
+
+import pytest
+from sqlalchemy import select, func
+from sqlalchemy.orm import Session
+
+from app.models import Lead, Notice
+from app.response import contact, sweep
+from test_intake import API, PRIYA, store, client
+from test_routing import create, save
+
+
+def setup_clock(client, store):
+    create(client, PRIYA)
+    with Session(store) as db:
+        start = db.get(Lead, 1).created
+    return lambda seconds: lambda: start + timedelta(seconds=seconds)
+
+
+def notices(client):
+    return client.get(API + "/notifications").raise_for_status().json()
+
+
+def test_both_thresholds(client, store):
+    clock = setup_clock(client, store)
+    sweep(store, clock(299))
+    assert notices(client)["unread"] == 0
+    sweep(store, clock(300))
+    sweep(store, clock(599))
+    first = notices(client)
+    assert first["unread"] == 1 and first["items"][0]["elapsed"] == 300
+    assert client.get(API + "/leads/1").json()["owner_id"] == 3
+    sweep(store, clock(600))
+    sweep(store, clock(1800))
+    assert notices(client)["unread"] == 2
+    client.patch(API + "/notifications/1").raise_for_status()
+    assert notices(client)["unread"] == 1
+    assert client.get(API + "/leads/1").json()["owner_id"] == 4
+    assert len(client.get(API + "/leads/1/assignments").json()) == 2
+
+
+@pytest.mark.parametrize("at", [120, 300, 350, 601])
+def test_contact(client, store, at):
+    clock = setup_clock(client, store)
+    if at == 350:
+        sweep(store, clock(300))
+    with Session(store) as db, db.begin():
+        contact(db, 1, "Phone", "Confirmed interest", clock(at))
+    sweep(store, clock(1000))
+    row = client.get(API + "/leads/1").json()
+    assert row["owner_id"] == 3 and row["response_seconds"] == at
+    assert notices(client)["unread"] == int(at > 300)
+
+
+def test_duplicate_config_snapshot(client, store):
+    first = create(client, PRIYA)
+    client.put(
+        API + "/timers", json=dict(alert_seconds=30, replace_seconds=60)
+    ).raise_for_status()
+    second = create(client, PRIYA)
+    assert (
+        first["alert_due"] == second["alert_due"]
+        and first["replace_due"] == second["replace_due"]
+    )
+    assert not second["first_contact"]
+    assert client.get(API + "/leads?response=unanswered").json()["total"] == 1
+
+
+def test_recovery(client, store):
+    clock = setup_clock(client, store)
+    store.dispose()
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(lambda _: sweep(store, clock(700)), range(3)))
+    assert notices(client)["unread"] == 2
+    assert len(client.get(API + "/leads/1/assignments").json()) == 2
+
+
+def test_blocked(client, store):
+    clock = setup_clock(client, store)
+    save(client, mode="project", projects={"TIR-GHY": [3]})
+    sweep(store, clock(600))
+    sweep(store, clock(700))
+    row = client.get(API + "/leads?response=blocked").json()["items"][0]
+    assert row["owner_id"] == 3
+    assert notices(client)["items"][0]["kind"] == "blocked"
+    assert notices(client)["unread"] == 2
+
+    save(client, projects={"TIR-GHY": [3, 4, 5]})
+    client.post(
+        API + "/leads/1/assignments",
+        json=dict(actor_id=2, rep_id=4, reason="Manager intervention", version=1),
+    ).raise_for_status()
+    sweep(store, clock(900))
+    assert client.get(API + "/leads?response=blocked").json()["total"] == 0
+    assert client.get(API + "/leads/1").json()["owner_id"] == 4
+
+
+def test_record_http(client):
+    create(client, PRIYA)
+    path = API + "/leads/1/contacts"
+    assert client.post(path, json=dict(channel="Phone", note=" ")).status_code == 422
+    initial = (
+        client.post(path, json=dict(channel="Phone", note="Confirmed"))
+        .raise_for_status()
+        .json()
+    )
+    repeat = (
+        client.post(path, json=dict(channel="Email", note="Follow-up"))
+        .raise_for_status()
+        .json()
+    )
+    assert initial == repeat and initial["response_seconds"] >= 0
+    assert client.get(API + "/leads?response=contacted").json()["total"] == 1
+
+
+def test_contact_race(client, store):
+    clock = setup_clock(client, store)
+    gate = Barrier(2)
+
+    def work(i):
+        gate.wait(timeout=5)
+        if i:
+            sweep(store, clock(601))
+        else:
+            with Session(store) as db, db.begin():
+                contact(db, 1, "Phone", "Confirmed", clock(601))
+
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(work, range(2)))
+    sweep(store, clock(700))
+    with Session(store) as db:
+        lead = db.get(Lead, 1)
+        assert lead.contact_rep_id == lead.owner_id
+        assert lead.first_contact and lead.version in (1, 2)
+        assert db.scalar(select(func.count(Notice.id))) == lead.version
+
+
+@pytest.mark.parametrize(
+    "values", [(0, 60), (60, 30), (30, 30), (1, 86401), (True, 30)]
+)
+def test_invalid(client, values):
+    assert (
+        client.put(
+            API + "/timers",
+            json=dict(alert_seconds=values[0], replace_seconds=values[1]),
+        ).status_code
+        == 422
+    )
+
+
+def test_legacy(client, store):
+    clock = setup_clock(client, store)
+    with Session(store) as db, db.begin():
+        row = db.get(Lead, 1)
+        row.alert_due = row.replace_due = None
+    sweep(store, clock(100000))
+    result = create(client, PRIYA)
+    assert not result["alert_due"] and not result["first_contact"]
+    assert result["version"] == 1 and notices(client)["unread"] == 0

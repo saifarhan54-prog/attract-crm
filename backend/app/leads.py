@@ -82,9 +82,20 @@ def visible_leads(
     source: str = "",
     stage: str = "",
     owner_id: str = "",
+    response: str = "",
 ):
     """Shared list/export scope. Add ownership predicate here when roles exist."""
     stmt = select(Lead).join(Channel).outerjoin(User, User.id == Lead.owner_id)
+    if response == "contacted":
+        stmt = stmt.where(Lead.first_contact.is_not(None))
+    elif response in ("unanswered", "overdue", "blocked"):
+        stmt = stmt.where(Lead.first_contact.is_(None), Lead.alert_due.is_not(None))
+        if response == "overdue":
+            stmt = stmt.where(Lead.alert_due <= func.now())
+        if response == "blocked":
+            stmt = stmt.where(Lead.escalation == "blocked")
+    elif response == "legacy":
+        stmt = stmt.where(Lead.alert_due.is_(None))
     if owner_id == "unassigned":
         stmt = stmt.where(Lead.owner_id.is_(None))
     elif owner_id == "review":
@@ -148,6 +159,14 @@ def summaries(db, stmt):
         Lead.stage,
         Lead.owner_id,
         Lead.version,
+        Lead.first_contact,
+        Lead.response_seconds,
+        Lead.alert_due,
+        Lead.replace_due,
+        Lead.alerted_at,
+        Lead.escalation,
+        Lead.contact_channel,
+        Lead.contact_note,
         User.name.label("owner"),
         User.active.label("owner_active"),
         Channel.campaign,

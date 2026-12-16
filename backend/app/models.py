@@ -50,6 +50,34 @@ class Lead(Base):
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     version: Mapped[int] = mapped_column(server_default="0")
 
+    alert_due: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), index=True
+    )
+    replace_due: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), index=True
+    )
+    alerted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    escalation: Mapped[str | None]
+    first_contact: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    response_seconds: Mapped[float | None]
+    contact_channel: Mapped[str | None]
+    contact_note: Mapped[str | None]
+    contact_rep_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+class Notice(Base):
+    __tablename__ = "notices"
+    __table_args__ = (UniqueConstraint("lead_id", "manager_id", "kind"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"))
+    manager_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    rep_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    kind: Mapped[str]
+    reason: Mapped[str]
+    elapsed: Mapped[int]
+    sent: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
 
 class User(Base):
     __tablename__ = "users"
@@ -63,8 +91,15 @@ class User(Base):
 
 class Policy(Base):
     __tablename__ = "routing_policy"
-    __table_args__ = (CheckConstraint("id=1 and mode in ('round_robin','project')"),)
+    __table_args__ = (
+        CheckConstraint("id=1 and mode in ('round_robin','project')"),
+        CheckConstraint(
+            "0 < alert_seconds AND alert_seconds < replace_seconds", name="timer_order"
+        ),
+    )
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    alert_seconds: Mapped[int] = mapped_column(server_default="300")
+    replace_seconds: Mapped[int] = mapped_column(server_default="600")
     mode: Mapped[str]
     version: Mapped[int] = mapped_column(default=1)
 

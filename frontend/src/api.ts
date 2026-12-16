@@ -17,6 +17,13 @@ export type Lead = Enquiry & {
   owner_id: number | null
   owner_active: boolean | null
   version: number
+  first_contact: string | null
+  response_seconds: number | null
+  alert_due: string | null
+  replace_due: string | null
+  escalation: string | null
+  contact_channel: string | null
+  contact_note: string | null
   stage: string
   created: string
   latest: string

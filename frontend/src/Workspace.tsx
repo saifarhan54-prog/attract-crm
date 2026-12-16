@@ -1,3 +1,4 @@
+import { ContactCard, Indicator } from "./Response"
 import { Ownership, type Rep } from "./Routing"
 import { useEffect, useState, useRef, type ReactNode } from "react"
 import {
@@ -122,12 +123,21 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
   const [events, setEvents] = useState<Activity[]>([])
   const [error, setError] = useState("")
   useEffect(() => {
-    Promise.all([request("leads/" + id), request("leads/" + id + "/events")])
-      .then(([data, history]) => {
-        setLead(data)
-        setEvents(history)
-      })
-      .catch((e) => setError(e.message))
+    let active = true
+    const load = () =>
+      Promise.all([request("leads/" + id), request("leads/" + id + "/events")])
+        .then(([data, history]) => {
+          if (!active) return
+          setLead(data)
+          setEvents(history)
+        })
+        .catch((e) => setError(e.message))
+    void load()
+    const timer = setInterval(load, 5000)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
   }, [id])
   if (!lead) return <p>{error || "Loading profile…"}</p>
   return (
@@ -147,7 +157,15 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
       <p>
         Created {date(lead.created)} · Latest {date(lead.latest)} IST
       </p>
+      <ContactCard
+        lead={lead}
+        changed={(next) => {
+          setLead(next)
+          refresh()
+        }}
+      />
       <Ownership
+        key={lead.version}
         lead={lead}
         changed={(next) => {
           setLead(next)
@@ -247,7 +265,15 @@ function Review({ open }: { open: (id: number) => void }) {
   )
 }
 
-const initial = { owner_id: "", q: "", project_id: "", campaign: "", source: "", stage: "" }
+const initial = {
+  response: "",
+  owner_id: "",
+  q: "",
+  project_id: "",
+  campaign: "",
+  source: "",
+  stage: "",
+}
 
 export function Workspace() {
   const [reps, setReps] = useState<Rep[]>([])
@@ -255,13 +281,22 @@ export function Workspace() {
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([])
   const [filters, setFilters] = useState({
     ...initial,
+    response: new URLSearchParams(location.search).get("response") || "",
     owner_id: new URLSearchParams(location.search).get("owner_id") || "",
   })
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState<{ items: Lead[]; total: number }>()
-  const [panel, setPanel] = useState("")
-  const [id, setId] = useState(0)
+  const buyer = Number(new URLSearchParams(location.search).get("buyer"))
+  const [panel, setPanel] = useState(buyer ? "Buyer profile" : "")
+  const [id, setId] = useState(buyer)
+  useEffect(() => {
+    if (buyer) window.history.replaceState(null, "", "/")
+  }, [])
+  useEffect(() => {
+    const timer = setInterval(() => setRevision((n) => n + 1), 10000)
+    return () => clearInterval(timer)
+  }, [])
   const [notice, setNotice] = useState("")
   const [error, setError] = useState("")
   const [catalogError, setCatalogError] = useState("")
@@ -290,7 +325,7 @@ export function Workspace() {
   }, [revision])
   useEffect(() => {
     let active = true
-    setResult(undefined)
+    // Retain visible rows while refreshing deadlines.
     setError("")
     const timer = setTimeout(
       () =>
@@ -322,6 +357,17 @@ export function Workspace() {
         ["unassigned", "Unassigned"],
         ["review", "Manager review"],
         ...reps.map((r) => [String(r.id), r.name]),
+      ],
+    ],
+    [
+      "response",
+      "responses",
+      [
+        ["unanswered", "Unanswered"],
+        ["overdue", "Overdue"],
+        ["blocked", "Needs intervention"],
+        ["contacted", "Contacted"],
+        ["legacy", "Legacy"],
       ],
     ],
     ["stage", "stages", [["new", "New"]]],
@@ -419,7 +465,7 @@ export function Workspace() {
                   "Project",
                   "First source",
                   "Representative",
-                  "Stage",
+                  "Stage / response",
                   "Repeats",
                   "Latest enquiry · IST",
                 ].map((t) => (
@@ -469,6 +515,9 @@ export function Workspace() {
                   </td>
                   <td>
                     <span className="stage">{l.stage}</span>
+                    <div>
+                      <Indicator lead={l} />
+                    </div>
                   </td>
                   <td>
                     {l.duplicates}

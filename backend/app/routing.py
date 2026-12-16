@@ -116,6 +116,8 @@ def reassign(db, lead_id, rep_id, reason, actor_id, version):
         db, pool_for(db, policy.mode, lead.project_id)
     ):
         raise ValueError("Select an active representative in the current pool")
+    if lead.escalation == "blocked":
+        lead.escalation = "resolved"
     return record(db, lead, rep_id, policy.mode, "manual", reason, actor_id)
 
 

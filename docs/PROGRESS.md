@@ -22,4 +22,8 @@ Implemented web, manual and CSV intake for The Imperial Reserve, Guwahati (TIR-G
 - Added 002_routing and populated the six fictional staff records. The first backfill assigned 486 buyers in creation order. The second assigned zero. All 508 existing submissions matched the original checksum.
 - All intake paths now share global or project-based rotation. Profiles support audited manual assignment. The team page links to ownership filters and manager exceptions. Settings control mode, pool membership and availability.
 - [Verification](TESTING_PLAN.md) passed for all 42 tests, the production build, Alembic and desktop/mobile browser checks. After live demonstrations, 497 buyers and 522 enquiries remain, including fictional test submissions. Global round-robin is active and all four reps are enabled in both pools. Ishita is next if configuration remains unchanged.
-- Local-only access until M8. Recorded manual actors are self-reported. No timer, webhook delivery or Pulse implementation. Stop before M3 pending approval.
+- Local-only access until M8. Recorded manual actors are self-reported. No webhook delivery or Pulse implementation.
+
+## Module 3 | Response deadlines
+
+Migration 003 preserves the original 497 buyers, 522 enquiries and 498 assignments without retroactive timers. APScheduler processes PostgreSQL deadlines independently. Manager alerts, outcome notices, first contact, blocked cases and the escalation workspace are implemented. [Live test](TESTING_PLAN.md) confirmed the 30/60-second thresholds through a worker restart. All 58 tests passed (one Starlette/AnyIO deprecation warning). TypeScript and Vite build passed. Normal 300/600-second defaults restored. Two fictional demo buyers remain. No pipeline stage automation yet. Stop before Module 4.

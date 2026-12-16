@@ -1,3 +1,9 @@
+# M3 verification
+
+Controlled-clock PostgreSQL tests cover early, exact and late contact, concurrent locking, missed deadlines, repeated ticks, policy snapshots, project exhaustion, no retry loops and legacy exclusion. The migration itself was checked against the running prototype by comparing original buyer, submission and assignment checksums.
+
+Live 30/60 second test on 16 December 2026 (UTC). Created Amrita Sarma at 17:53:23.041. Recorded Neel Dutta's successful contact through Edge after 0.579 seconds. Restored defaults, closed the demo browser at 17:53:24.551 and restarted the worker. PostgreSQL showed Amrita's alert at 17:53:54.780 and automatic transfer at 17:54:24.791. Reopened Edge and verified both notices, unread change, link to profile, assignment history, escalation list and overdue filter. Neel had no alerts or transfer.
+
 # Verification record for M2
 
 - Ran 42 tests against PostgreSQL including all 23 earlier tests and 19 routing cases. The isolated tests cover two projects, empty pools, stale edits, rollback, idempotent backfill, duplicate ownership, invalid or conflicting submissions and eight simultaneous buyers over two full cycles. No demonstration tables were reset. One upstream Starlette/AnyIO deprecation warning remains. Alembic check and the frontend production build passed.

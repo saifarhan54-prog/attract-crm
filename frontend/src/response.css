@@ -1,0 +1,58 @@
+.timers {
+  max-width: 1100px;
+}
+.timers a {
+  color: #4238ab;
+  font-weight: 600;
+}
+.timers .panel > .bar,
+.thresholds,
+.timers article {
+  padding: 21px 24px;
+}
+.timers article {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid #e6ebf2;
+}
+.timers article > div {
+  flex: 1;
+  min-width: 180px;
+}
+.timers article.fresh {
+  background: #f1f4ff;
+  border-left: 3px solid #5648da;
+}
+.timers small {
+  color: #59657e;
+}
+.timers h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.thresholds .actions {
+  margin-top: 14px;
+  align-items: flex-end;
+}
+.response-card {
+  padding: 0 0 16px;
+  margin-top: 14px;
+  border-top: 1px solid #e5e8ed;
+}
+.response-card h3,
+.response-card p {
+  margin: 10px 0;
+}
+.response-card label {
+  display: block;
+  margin-bottom: 12px;
+}
+.inbox-count {
+  margin-left: auto;
+  border-radius: 16px;
+  padding: 2px 8px;
+  background: #e6e8ff;
+  color: #4338a8;
+}

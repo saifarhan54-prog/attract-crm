@@ -44,6 +44,19 @@ PUT /routing example. Read current IDs and version before saving. Here Meera rem
 {"mode":"project","version":1,"active_ids":[3,4,5],"global_ids":[3,4,5,6],"projects":{"TIR-GHY":[4,6]}}
 ```
 
+## Implemented M3 endpoints
+
+Use the internal /api/v1 prefix and X-Workspace header. The local inbox shows manager notices without authenticated user isolation. Actor attribution is still provisional. Example payloads below use fictional local records.
+
+|Method and path|Request and result|
+|---|---|
+|GET /timers|Returns {"alert_seconds":300,"replace_seconds":600}|
+|PUT /timers|{"alert_seconds":30,"replace_seconds":60} returns the saved pair. Require integer seconds 0 < alert < replace <= 86400, otherwise 422. Applies to future leads.|
+|POST /leads/499/contacts|{"channel":"Phone","note":"Confirmed interest in Windsor floor plans"} returns {"first_contact":"2026-12-16T17:53:23.663966Z","response_seconds":0.578942}. Phone, Email, WhatsApp or In person and nonblank note up to 500 characters. Repeated calls return the original result.|
+|GET /leads?response=overdue|Also accepts unanswered, blocked, legacy and contacted. List and detail include deadlines, first contact, duration and escalation outcome. Same filter available on exports.|
+|GET /notifications|{"unread":2,"items":[{"id":1,"buyer":"Amrita Sarma","lead_id":498,"representative":"Ishita Sen","reason":"First response deadline missed","kind":"alert","elapsed":31,"seen":null,"sent":"2026-12-16T17:53:54.780348Z"},...]}|
+|PATCH /notifications/1?seen=true|No body. Returns id and seen timestamp. Use false to restore unread status.|
+
 ## Future contract proposal
 
 The remainder describes planned interfaces. The implemented M1 and M2 contract above takes precedence, including raw CSV uploads, local access and page numbers.
