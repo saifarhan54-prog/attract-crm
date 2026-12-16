@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Activity, AlertTriangle, ArrowRight, CheckCircle2, Clock3, Lightbulb, RefreshCw, Sparkles } from "lucide-react"
 import { post, request, staff } from "./api"
 import "./pulse.css"
+import { EmployeeAIPreference, PulseAssist } from "./PulseAI"
 
 type Item = { key:string; capability:string; priority:number; lead_id:number; buyer:string; owner_id:number|null; owner?:string; source:string; reason:string; evidence:string; action:string; target:string; status:string; resolution:string|null; visit_id?:number; resolution_history:Array<{status:string;note:string;actor:string;at:string}> }
 type Snapshot = { items:Item[]; total:number; open_count:number; limit:number; offset:number; risk:{amount:number|null;buyers:number;available:boolean;basis:string}; recovery:{open_tasks:number;completed_tasks:number;cancelled_tasks:number;task_completion_rate:number|null;eligible_no_shows:number;rescheduled_visits:number;completed_recoveries:number;conversion_rate:number|null;sample_size:number}; thresholds:{stalled_days:number}; as_of:string }
@@ -32,6 +33,9 @@ export function Pulse() {
   <div className="bar"><div><span className="eyebrow">ATTRACT PULSE</span><h1>Action Centre</h1><p>Evidence-led priorities from recorded buyer activity.</p></div><button className="secondary" onClick={()=>void reload()}><RefreshCw size={16}/> Refresh</button></div>
   {error&&<p role="alert" className="error">{error} <button onClick={()=>void reload()}>Retry</button></p>}{notice&&<p role="status" className="summary">{notice}</p>}
   <nav className="pulse-tabs" aria-label="Pulse capabilities">{[["centre","Action Centre"],["recover","Recover"],["insight","Insight"],["audit","Audit"]].map(([key,label])=><button key={key} className={view===key?"selected":""} onClick={()=>setView(key)}>{label}</button>)}</nav>
+  <EmployeeAIPreference />
+  {view==="centre"&&<PulseAssist capability="ask" title="Ask Pulse · Read-only assistant" />}
+  {view==="audit"&&<PulseAssist capability="audit" title="Audit · Optional executive briefing" />}
   {!data?<section className="panel pulse-empty"><Activity/><p>Loading recorded CRM intelligence…</p></section>:<>
    <section className="pulse-metrics">
     <article className="panel"><span>Open priorities</span><strong>{visible.filter(i=>i.status==="open").length}</strong><small>Role-scoped buyer recommendations</small></article>

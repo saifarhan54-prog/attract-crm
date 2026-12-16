@@ -26,6 +26,7 @@ import {
 } from "./api"
 import { EnquiryForm } from "./Enquiry"
 import { PulseTimeline } from "./Pulse"
+import { PulseAssist } from "./PulseAI"
 
 function Panel({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -230,6 +231,15 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
         <button className="secondary" disabled={!lead.first_contact}>Save to journey</button>
       </form>}
       <PulseTimeline key={historyVersion} leadId={id} />
+      <section className="pulse-ai-profile" aria-label="Optional AI assistance">
+        <h3>Optional Pulse assistance</h3>
+        <div className="pulse-ai-grid">
+          <PulseAssist leadId={id} capability="trace" title="Trace · Journey summary" />
+          <PulseAssist leadId={id} capability="guard" title="Guard · Explain recorded risks" />
+          <PulseAssist leadId={id} capability="recover" title="Recover · Reviewable follow-up draft" />
+          <PulseAssist leadId={id} capability="insight" title="Insight · Human-confirmed objection candidate" />
+        </div>
+      </section>
     </>
   )
 }

@@ -36,6 +36,7 @@ import { Integrations } from "./Integrations"
 import { Cable } from "lucide-react"
 import { StatusPage } from "./StatusPage"
 import { Pulse, PulseSummary } from "./Pulse"
+import { PulseAISettings } from "./PulseAI"
 import { Priorities, Projects, Reference } from "./Home"
 import "./pipeline.css"
 import "./style.css"
@@ -189,6 +190,7 @@ function Settings() {
         </a>
       </div>
       <TimerSettings />
+      <PulseAISettings />
     </main>
   )
 }

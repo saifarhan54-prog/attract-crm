@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -51,12 +51,16 @@ DEFAULTS = {
 }
 
 
-class Finding(BaseModel):
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Finding(StrictModel):
     statement: str = Field(min_length=3, max_length=500)
     evidence_ids: list[str] = Field(min_length=1, max_length=8)
 
 
-class AIResponse(BaseModel):
+class AIResponse(StrictModel):
     summary: str = Field(min_length=3, max_length=1000)
     findings: list[Finding] = Field(default_factory=list, max_length=8)
     evidence_ids: list[str] = Field(default_factory=list, max_length=16)
@@ -77,7 +81,7 @@ class AIResponse(BaseModel):
         return value
 
 
-class AssistRequest(BaseModel):
+class AssistRequest(StrictModel):
     capability: str = Field(min_length=3, max_length=20)
     lead_id: int | None = Field(default=None, ge=1)
     question: str | None = Field(default=None, min_length=3, max_length=600)
@@ -90,7 +94,7 @@ class AssistRequest(BaseModel):
         return value
 
 
-class PolicyUpdate(BaseModel):
+class PolicyUpdate(StrictModel):
     enabled: bool
     provider: str = "ollama"
     base_url: str = Field(min_length=10, max_length=240)
@@ -136,7 +140,7 @@ class PolicyUpdate(BaseModel):
         return value.rstrip("/")
 
 
-class PreferenceUpdate(BaseModel):
+class PreferenceUpdate(StrictModel):
     enabled: bool
 
 
@@ -324,9 +328,10 @@ def usage(db: Session = Depends(database)):
     }
 
 
-def redact(text: str, buyer_name: str = "") -> str:
-    if buyer_name:
-        text = re.sub(re.escape(buyer_name), "[buyer]", text, flags=re.IGNORECASE)
+def redact(text: str, *names: str) -> str:
+    for name in sorted(set(names), key=len, reverse=True):
+        if name.strip():
+            text = re.sub(re.escape(name.strip()), "[name redacted]", text, flags=re.IGNORECASE)
     text = re.sub(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", "[email redacted]", text, flags=re.I)
     text = re.sub(r"(?<!\w)(?:\+?91[ .-]?)?[6-9](?:[ .-]?\d){9}(?!\w)", "[phone redacted]", text)
     text = re.sub(r"\b\d{4}(?:[\s-]?\d{4}){2}\b", "[sensitive number redacted]", text)
@@ -335,6 +340,9 @@ def redact(text: str, buyer_name: str = "") -> str:
 
 def _context(db: Session, request: AssistRequest) -> tuple[dict, set[str]]:
     buyer_name = ""
+    # Used only for local redaction. These names are never added to prompt context.
+    visible_names = set(db.scalars(scope(db, select(Lead.name))).all())
+    visible_names.update(db.scalars(select(User.name)).all())
     if request.capability in ("trace", "guard", "recover", "insight"):
         if request.lead_id is None:
             raise HTTPException(422, "Select an accessible buyer for this capability")
@@ -355,7 +363,7 @@ def _context(db: Session, request: AssistRequest) -> tuple[dict, set[str]]:
             events = timeline(request.lead_id, db)["items"]
             evidence = [
                 {"id": f"event:{i}", "kind": e["kind"],
-                 "text": redact(f"{e['label']}: {e['detail']}", lead.name), "at": e["at"].isoformat()}
+                 "text": redact(f"{e['label']}: {e['detail']}", *visible_names, lead.name), "at": e["at"].isoformat()}
                 for i, e in enumerate(events[-40:])
             ]
         elif request.capability == "guard":
@@ -368,14 +376,14 @@ def _context(db: Session, request: AssistRequest) -> tuple[dict, set[str]]:
             events = timeline(request.lead_id, db)["items"]
             evidence = [
                 {"id": f"event:{i}", "kind": e["kind"],
-                 "text": redact(f"{e['label']}: {e['detail']}", lead.name), "at": e["at"].isoformat()}
+                 "text": redact(f"{e['label']}: {e['detail']}", *visible_names, lead.name), "at": e["at"].isoformat()}
                 for i, e in enumerate(events[-40:])
                 if e["kind"].startswith("visit") or e["kind"] in ("interaction", "response", "task")
             ]
         else:
             rows = db.scalars(select(Objection).where(Objection.lead_id == lead.id).order_by(Objection.created_at.desc()).limit(20)).all()
             evidence = [{"id": f"objection:{o.id}", "kind": o.category,
-                         "text": redact(o.note, lead.name), "status": o.status}
+                         "text": redact(o.note, *visible_names, lead.name), "status": o.status}
                         for o in rows]
         context = {"buyer": buyer, "evidence": evidence}
     else:
@@ -390,7 +398,7 @@ def _context(db: Session, request: AssistRequest) -> tuple[dict, set[str]]:
                              "text": {"reason": item["reason"], "evidence": item["evidence"]}})
         context = {"window_days": report["window_days"], "evidence": evidence}
     if request.question:
-        context["question"] = redact(request.question, buyer_name)
+        context["question"] = redact(request.question, *visible_names, buyer_name)
     if request.capability in ("trace", "guard", "recover", "insight"):
         context["capability"] = request.capability
     valid_ids = {item["id"] for item in evidence}
@@ -434,9 +442,14 @@ def _validate_response(raw: str, capability: str, evidence: list[dict]) -> AIRes
     if capability == "insight":
         if not result.objection_category or not result.buyer_quote:
             raise ProviderFailure("Provider omitted the proposed objection fields")
-        source_text = "\n".join(str(item.get("text", "")) for item in evidence)
-        if result.buyer_quote not in source_text:
+        quote_sources = {
+            item["id"] for item in evidence
+            if result.buyer_quote in str(item.get("text", ""))
+        }
+        if not quote_sources:
             raise ProviderFailure("Proposed objection quote is not present in a recorded statement")
+        if not quote_sources.intersection(cited):
+            raise ProviderFailure("The quoted statement's evidence ID was not cited")
     return result
 
 
@@ -473,6 +486,8 @@ def _limited_request(db: Session, policy: AiPolicy) -> int:
 
 @router.post("/assist")
 def assist(data: AssistRequest, profile=Depends(local_workspace), db: Session = Depends(database)):
+    if data.capability == "ask" and not data.question:
+        raise HTTPException(422, "Add a question for Ask Pulse")
     if data.lead_id is not None and data.capability in ("trace", "guard", "recover", "insight"):
         lead = db.get(Lead, data.lead_id)
         if lead is None or (db.info.get("rep") and lead.owner_id != db.info["rep"]):
@@ -489,6 +504,8 @@ def assist(data: AssistRequest, profile=Depends(local_workspace), db: Session = 
     evidence = context.get("evidence", [])
     if data.capability == "insight" and not evidence:
         return {"available": False, "state": "insufficient_data", "detail": "No recorded buyer statement is available to extract an objection from."}
+    if data.capability == "guard" and not evidence:
+        return {"available": False, "state": "insufficient_data", "detail": "No current recorded risk signal meets the Guard rules."}
     if data.capability == "recover" and not evidence:
         return {"available": False, "state": "insufficient_data", "detail": "No recorded visit or follow-up evidence is available for a grounded draft."}
     context_hash = hashlib.sha256(json.dumps(

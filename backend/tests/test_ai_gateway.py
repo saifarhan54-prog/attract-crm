@@ -181,6 +181,12 @@ def test_provider_address_and_structured_quote_validation():
             "draft": None, "objection_category": "Financing", "buyer_quote": "Give me a discount",
             "limitations": [],
         }), "insight", evidence)
+    with pytest.raises(ai_gateway.ProviderFailure, match="ID was not cited"):
+        ai_gateway._validate_response(json.dumps({
+            "summary": "Possible concern.", "findings": [], "evidence_ids": ["objection:2"],
+            "draft": None, "objection_category": "Financing", "buyer_quote": "Payment plan feels confusing",
+            "limitations": [],
+        }), "insight", evidence + [{"id": "objection:2", "text": "The lift access needs clarification"}])
 
 
 def test_ollama_provider_uses_schema_and_retries_transient_server_error(monkeypatch):
@@ -228,3 +234,25 @@ def test_monthly_expenditure_limit_blocks_requests(client, accounts, monkeypatch
     result = rep.post(API + "/pulse/ai/assist", json={"capability": "trace", "lead_id": lead["id"]})
     assert result.status_code == 429
     assert double.calls == []
+
+
+def test_global_and_capability_switches_leave_baseline_pulse_working(client, accounts, store, monkeypatch):
+    caps = {key: True for key in ai_gateway.CAPABILITIES}
+    caps["trace"] = False
+    configure(client, enabled=True, capabilities=caps)
+    lead = create(client, PRIYA)
+    rep = accounts(lead["owner_id"])
+    double = ClearlyIdentifiedTestDouble()
+    monkeypatch.setattr(ai_gateway, "provider_factory", lambda _policy: double)
+    denied = rep.post(API + "/pulse/ai/assist", json={"capability": "trace", "lead_id": lead["id"]})
+    assert denied.status_code == 200 and denied.json()["state"] == "capability_disabled"
+    assert double.calls == []
+    assert rep.get(API + "/pulse").status_code == 200
+    assert rep.get(API + "/pulse/audit").status_code == 200
+    configure(client, enabled=False)
+    disabled = rep.post(API + "/pulse/ai/assist", json={"capability": "ask", "question": "What does my current pipeline show?"})
+    assert disabled.status_code == 200 and disabled.json()["state"] == "disabled"
+    assert rep.get(API + "/pulse").status_code == 200
+    assert rep.get(API + "/pulse/ai/preference").json() == {"enabled": True}
+    with Session(store) as db:
+        assert list(db.scalars(select(AiUsage))) == []
