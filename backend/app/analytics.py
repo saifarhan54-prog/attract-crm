@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.leads import database, local_workspace, download, MAX_BYTES
-from app.models import Channel, Lead, Source, Spend, Unit, Visit
+from app.pipeline import STAGES
+from app.models import Transition, User, Channel, Lead, Source, Spend, Unit, Visit
 from app.visits import IST
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(local_workspace)])
@@ -169,4 +170,78 @@ def spend(
         total=metrics(names),
         rows=[dict(source=n, **metrics([n])) for n in names],
         history=history,
+    )
+
+
+def funnel_group(buyers):
+    reached = {s: [] for s in STAGES}
+    current = {s: [] for s in STAGES}
+    times = []
+    for b in buyers:
+        for stage in b["reached"]:
+            reached[stage].append(b["id"])
+        current[b["stage"]].append(b["id"])
+        if b["seconds"] is not None:
+            times.append(b["seconds"])
+    counts = {s: len(ids) for s, ids in reached.items()}
+    conversion = {}
+    for i, s in enumerate(STAGES):
+        base = len(buyers) if s in ("new", "lost") else counts[STAGES[i - 1]]
+        conversion[s] = counts[s] / base if base else None
+    return dict(
+        reached=reached,
+        current=current,
+        conversion=conversion,
+        avg_seconds=sum(times) / len(times) if times else None,
+        responded=len(times),
+        unanswered=len(buyers) - len(times),
+    )
+
+
+@router.get("/reports/funnel")
+def funnel(owner_id: int | None = None, scope=Depends(cohort)):
+    db, now, sources, stmt = scope
+    owners = {
+        u.id: u.name
+        for u in db.scalars(select(User).where(User.role == "rep").order_by(User.name))
+    }
+    owners[0] = "Unassigned"
+    if owner_id is not None:
+        if owner_id not in owners:
+            raise HTTPException(422, "Unknown representative")
+        stmt = stmt.where(Lead.owner_id == (owner_id or None))
+    buyers = {}
+    for lead, source in db.execute(stmt.order_by(Lead.name, Lead.id)):
+        buyers[lead.id] = dict(
+            id=lead.id,
+            name=lead.name,
+            source=source,
+            owner_id=lead.owner_id or 0,
+            stage=lead.stage,
+            reached={"new", lead.stage},
+            seconds=lead.response_seconds if lead.first_contact else None,
+        )
+    for lead_id, stage in db.execute(
+        select(Transition.lead_id, Transition.stage).where(
+            Transition.lead_id.in_(buyers.keys())
+        )
+    ):
+        buyers[lead_id]["reached"].add(stage)
+    people = list(buyers.values())
+
+    def groups(field, labels):
+        return [
+            dict(label=label, key=k, **funnel_group(group))
+            for k, label in labels.items()
+            if (group := [b for b in people if b[field] == k])
+        ]
+
+    return dict(
+        as_of=now,
+        sources=sources,
+        owners=[dict(id=str(k), name=v) for k, v in owners.items()],
+        buyers={k: v["name"] for k, v in buyers.items()},
+        total=funnel_group(people),
+        by_source=groups("source", {s: s for s in sources}),
+        by_rep=groups("owner_id", owners),
     )

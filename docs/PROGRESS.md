@@ -41,3 +41,7 @@ Recorded the approved [Module 8 workspace direction](UI_DESIGN.md). Authenticati
 ## Module 6 | Marketing
 
 Migration 006 applied with no schema drift. Two targeted PostgreSQL tests and TypeScript passed. Edge imported 155 fictional December totals for INR 336,925 and replayed all unchanged. Website filter returned INR 25,905 and 113 of the 502 buyers.
+
+## Module 7 | Overview
+
+Added progression and current-stage views, response averages and buyer drill-downs. Edge showed 502 December buyers, 113 Website buyers and 29 after selecting Ishita Sen within Website. Verified the booking link and empty date range. All 90 tests and production build passed. Original checksums matched for buyers, submissions, assignments, transitions, tasks, task events, notices and visits. Authentication, Module 8 and Pulse remain outside this checkpoint.

@@ -85,3 +85,46 @@
   cursor: pointer;
   font-weight: 600;
 }
+
+.stage-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 16px;
+}
+.stage-panels .panel {
+  margin-top: 0;
+}
+.stage-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 90px 1fr 42px 65px;
+  text-align: right;
+  gap: 6px;
+  min-height: 40px;
+}
+.stage-row > span:first-child {
+  text-align: left;
+}
+.stage-row .track {
+  min-width: 0;
+}
+.current .track div,
+.stage-panels section + section .track div {
+  background: #168374;
+}
+.stage-panels .stage-row.lost .track div {
+  background: #c75563;
+}
+.reports .buyer-list a.bar {
+  padding: 10px 0;
+  margin: 0;
+}
+.reports .buyer-list a:hover {
+  background: #f6f7fd;
+}
+@media (max-width: 480px) {
+  .stage-row {
+    grid-template-columns: 80px 1fr 34px 56px;
+    font-size: 12px;
+  }
+}

@@ -89,3 +89,7 @@ Approved solution to seed overlap: keep the full seed loaded. Prepare a suppleme
 - G4 Check recipient, subject, both accessible links, deadline and delivery confirmation. Rehearse seeded offline-capable local walkthrough on laptop and explain code and API.
 - X1 Optional broker test: two brokers tag same buyer. First valid tag wins for 60 days. Check expiry boundary, booked-only payout and monthly ranking.
 - X2 Optional WhatsApp test: text answers on Meta test number collect budget, BHK and timeline and book one available slot. No voice.
+
+## Modules 6 and 7
+
+90 PostgreSQL tests passed including four reporting tests with known totals. Cases cover replay, conflicts, zero and missing spend, rounding, IST midnight, first attribution, repeated visits, property booking, Lost, cancellation, owner scope and zero-second responses. Edge verified CSV import and replay, source and owner filters, empty range and navigation to Aisha Deka's booked unit. TypeScript and Vite production build passed. One existing Starlette/AnyIO deprecation warning.

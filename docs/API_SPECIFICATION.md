@@ -168,3 +168,7 @@ Use /api/v1 and X-Workspace local. GET /templates/spend downloads the header. PO
     Website,2026-12-01,600.00
 
 Valid daily totals insert once. Matching replays count as unchanged. Different amounts for the same key are rejected without overwriting. Inspect inserted, unchanged, rejected and errors with row numbers. GET /reports/spend?from=2026-12-01&to=2026-12-31&source=Website returns totals, source rows and daily history. Coverage counts recorded source days. Partial costs include only recorded INR divided by all qualifying cohort buyers. Missing spend and undefined rates return null.
+
+## Implemented Overview API
+
+GET /api/v1/reports/funnel?from=2026-12-01&to=2026-12-31&source=Website uses X-Workspace local. Optional owner_id filters current ownership (0 for unassigned). The response contains as_of, sources, owners, buyer names keyed by ID, total, by_source and by_rep. Each group includes reached and current arrays of buyer IDs by stage, conversion fractions, avg_seconds, responded and unanswered. Empty rates are null. Both reports use one repeatable-read snapshot per request. Enforce authenticated scope before exposing these reports beyond local development.

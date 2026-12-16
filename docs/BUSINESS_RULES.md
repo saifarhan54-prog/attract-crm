@@ -60,3 +60,7 @@ Use same cohort for current stage, first source and current rep including unassi
 ## M8 and integration
 
 Admin manages users, routing, projects, spend, imports and integrations. Manager monitors all leads, reports and reassignments. Rep operates owned leads only. Admin and manager may view and update all leads, book visits and view company reports. Reps can update and book only their own leads and see only personal metrics. Recheck scope for lists, details, exports, notices and aggregates. Invalidate sessions for disabled accounts. Partner keys are scoped separately. See API for event triggers and retry policy.
+
+## Funnel calculations
+
+Count each acquired buyer once at New and once per distinct recorded stage reached, including the current stage. Do not infer transitions from legacy response times. Repeat visits and reversals preserve prior progression. Contacted through Booked divide unique buyers reaching the stage by unique buyers reaching the preceding stage. Lost is a separate exit divided by the full group. Current distribution, progression bar lengths and overall booking rate divide by group size. Use current owner and original source. Average recorded first-response seconds including zero, excluding missing responses.

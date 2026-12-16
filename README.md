@@ -91,3 +91,7 @@ Run `docker compose stop` to stop only this project's services and `docker compo
 ## Marketing
 
 After upgrading to migration 006, open [Marketing](http://127.0.0.1:5173/marketing). Import seed_data/spend.csv for the five fictional sources. Select 1–31 December 2026 to reproduce the complete month. The initial range is month to date in IST. Reimporting the file preserves existing totals.
+
+## Overview
+
+Open [Overview](http://127.0.0.1:5173/overview) and select an inclusive IST acquisition window. Filter by first source or current owner. Select a nonzero stage count and open a buyer to inspect the evidence. Only recorded stage changes and current stage contribute beyond New. Historical contact records can contribute to response time without a Contacted transition.
