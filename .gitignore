@@ -1,0 +1,44 @@
+# Python and testing
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
+# Node.js and Vite
+node_modules/
+.vite/
+*.tsbuildinfo
+.eslintcache
+
+# Local environment settings
+.env
+.env.*
+!.env.example
+.envrc
+
+# Builds and reports
+build/
+dist/
+dist-ssr/
+coverage/
+
+# Temporary files and local tools
+*.log
+*.tmp
+*.temp
+*.swp
+*~
+tmp/
+.cache/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
