@@ -20,6 +20,7 @@ import {
   Wallet,
   ArrowRight,
   LockKeyhole,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react"
 import { request, post, identify, staff, type Staff } from "./api"
@@ -34,6 +35,7 @@ import { Imperial } from "./Enquiry"
 import { Integrations } from "./Integrations"
 import { Cable } from "lucide-react"
 import { StatusPage } from "./StatusPage"
+import { Pulse, PulseSummary } from "./Pulse"
 import { Priorities, Projects, Reference } from "./Home"
 import "./pipeline.css"
 import "./style.css"
@@ -51,6 +53,7 @@ const navigation: Record<Staff["role"], Link[]> = {
     ["projects", "Projects & Units", Building2],
     ["team", "Team", UsersRound],
     ["settings", "Settings", Settings2],
+    ["pulse", "Pulse Action Centre", Sparkles],
   ],
   manager: [
     ["overview", "Overview", LayoutDashboard],
@@ -59,6 +62,7 @@ const navigation: Record<Staff["role"], Link[]> = {
     ["pipeline", "Pipeline", Columns3],
     ["visits", "Calendar", CalendarDays],
     ["performance", "Team Performance", BarChart3],
+    ["pulse", "Pulse Action Centre", Sparkles],
   ],
   rep: [
     ["overview", "My Day", LayoutDashboard],
@@ -66,6 +70,7 @@ const navigation: Record<Staff["role"], Link[]> = {
     ["pipeline", "My Pipeline", Columns3],
     ["tasks", "Follow-ups", ListChecks],
     ["visits", "My Calendar", CalendarDays],
+    ["pulse", "Pulse Action Centre", Sparkles],
   ],
 }
 const contextual: Link[] = [
@@ -201,13 +206,14 @@ function Shell() {
   const nav = navigation[role]
   const title = [...nav, ...contextual].find(([path]) => path === route)?.[1]
   const pages: Record<string, ReactNode> = {
-    overview: role === "admin" ? <Marketing home /> : <Priorities />,
+    overview: role === "admin" ? <><PulseSummary /><Marketing home /></> : <><PulseSummary /><Priorities /></>,
     buyers: <Workspace />,
     pipeline: <Pipeline />,
     tasks: <Tasks />,
     visits: <Visits />,
     notifications: <Notifications inbox={inbox} />,
     performance: <Overview />,
+    pulse: <Pulse />,
     ...(role !== "rep" && { marketing: <Marketing />, escalations: <Escalations /> }),
     ...(role === "admin" && {
       projects: <Projects />,

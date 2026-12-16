@@ -133,3 +133,6 @@ credentials links each seeded staff ID to a salted password verifier, failed log
 ## Migration 008
 
 partner_keys stores the digest, issuer, label, scopes and revocation flag. hooks stores unique approved URLs, enabled flags and event selections. outbox stores a unique type/source key, stable numeric ID, UTC occurrence time and JSON data. deliveries has a unique event and hook pair, an indexed due time, state and bounded JSON attempts. A claim commits before HTTP and the result commits separately, conditional on the same attempt number. Existing business rows are untouched. No historical events are generated.
+## Module 10-A additive schema
+
+Revisions `c34cafaaaa37` and `a947313e2a06` add Pulse policy, recommendation resolution state, objection records, staff interaction notes and append-only objection/resolution event history. Existing lead, enquiry, owner, response, task, visit and booking records are not rewritten. No historic interaction, objection or resolution is inferred. Pulse timeline reads existing tables and includes only actual staff-entered interactions. An absent policy row uses the documented seven-day default without a backfill.

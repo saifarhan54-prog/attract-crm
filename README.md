@@ -105,7 +105,7 @@ Run `docker compose stop` to stop only this project's services and `docker compo
 
 ## Marketing
 
-After upgrading to migration 006, open [Marketing](http://127.0.0.1:5173/marketing). Import seed_data/spend.csv for the five fictional sources. Select 1–31 December 2026 to reproduce the complete month. The initial range is month to date in IST. Reimporting the file preserves existing totals.
+After upgrading to migration 006, open [Marketing](http://127.0.0.1:5173/marketing). Import seed_data/spend.csv for the five fictional sources. Select 1â€“31 December 2026 to reproduce the complete month. The initial range is month to date in IST. Reimporting the file preserves existing totals.
 
 ## Overview
 
@@ -115,9 +115,16 @@ Open [Performance](http://127.0.0.1:5173/performance) and select an inclusive IS
 
 Run the normal startup steps including scripts/setup.ps1 and migration 008. Setup adds a random LOCAL_HOOK_SECRET to the ignored .env when missing. Start the isolated receiver explicitly with `docker compose up -d receiver` after building the API. It has no host port.
 
-1. Sign in as Rajiv Khanna. Open [Settings → Integrations](http://127.0.0.1:5173/integrations).
+1. Sign in as Rajiv Khanna. Open [Settings â†’ Integrations](http://127.0.0.1:5173/integrations).
 2. Choose only the necessary API scopes. Copy the one-time key to private storage. See the [partner requests](docs/API_SPECIFICATION.md#module-9-integration-contract). Revoke unused keys.
 3. Select the Docker receiver, enable at least one event and save. Click **Test webhook**. Look for delivered and HTTP 204 in the history. Confirm the same ID using `docker compose logs --tail 10 receiver`. No new buyer is needed. Disable the subscription before stopping the receiver.
 4. The independent worker must remain running. History shows the latest 100 deliveries including per-attempt status. Test payloads contain no buyer information.
 
 Operators can set WEBHOOK_TARGETS in the private .env to a single-quoted JSON object mapping exact HTTPS URLs to separate random signing secrets of at least 32 characters. Recreate the API and worker after changing it. Use a lowercase hostname, standard port 443, public IPv4 and a simple path with no credentials, secrets, query or fragment. The worker validates the address before connecting, verifies TLS for the hostname and never follows redirects. Only the fixed Docker demo destination permits HTTP. Subscribe to lead.booked only for approved recipients of fictional buyer phone numbers. Keep the CRM bound to loopback.
+## Module 10-A | Attract Pulse
+
+Pulse is deterministic and reads recorded CRM activity. Open [Pulse Action Centre](http://127.0.0.1:5173/pulse). It combines Guard recommendations, Recover follow-ups, Insight objections and Audit measures. Trace appears in buyer profiles and includes enquiry, assignment, first response, manually recorded interactions, stages, tasks, visits and booking. Timeline gaps are elapsed time only.
+
+Run `python seed_data/generate.py` to create `seed_data/pulse_scenarios.csv`, five new fictional enquiry rows only. Import it for a local walk-through, then record real interactions, objections, outcomes and recovery tasks through the browser. It contains no fabricated historical events. Follow `docs/PULSE_INNOVATIONS.md` for the exercise.
+
+Pulse uses the current authenticated workspace, CSRF and role checks. API examples are in `docs/API_SPECIFICATION.md`. Recovery outcomes are linked follow-up tasks and visits. Recovery visit conversion is completed replacement visits linked to recorded no-shows divided by eligible no-show visits. The interface separately counts recovery task completion. Two additive migrations after 008 preserve existing records. Run `docker compose run --rm api alembic upgrade head`, rebuild the API/worker, then start services using the regular instructions. Admin can configure the seven-day stall threshold from 1 to 365 days. No generative AI, external provider, customer messaging or predictive score is used.

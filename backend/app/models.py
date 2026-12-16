@@ -352,3 +352,62 @@ class Delivery(Base):
     state: Mapped[str] = mapped_column(default="pending")
     due: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     attempts: Mapped[list] = mapped_column(JSONB, default=list)
+
+
+class Objection(Base):
+    __tablename__ = "objections"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    category: Mapped[str]
+    note: Mapped[str]
+    status: Mapped[str] = mapped_column(default="open")
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    resolution: Mapped[str | None]
+
+
+class ObjectionEvent(Base):
+    __tablename__ = "objection_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    objection_id: Mapped[int] = mapped_column(ForeignKey("objections.id"), index=True)
+    action: Mapped[str]
+    note: Mapped[str]
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Interaction(Base):
+    __tablename__ = "interactions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    kind: Mapped[str]
+    note: Mapped[str]
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PulseResolutionEvent(Base):
+    __tablename__ = "pulse_resolution_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(ForeignKey("pulse_resolutions.key"), index=True)
+    status: Mapped[str]
+    note: Mapped[str]
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PulsePolicy(Base):
+    __tablename__ = "pulse_policy"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    stalled_days: Mapped[int] = mapped_column(default=7)
+
+
+class PulseResolution(Base):
+    __tablename__ = "pulse_resolutions"
+    key: Mapped[str] = mapped_column(primary_key=True)
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str]
+    note: Mapped[str]
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

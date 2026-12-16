@@ -210,19 +210,19 @@ Invoke-RestMethod "$base/leads?limit=5" -Headers $headers
 
 |Request and required scope|Example JSON input or filters|Example response|
 |---|---|---|
-|POST /leads · leads.write|{"name":"Priya Sharma","phone":"90000 00017","email":"priya.sharma@example.com","project_id":"TIR-GHY","campaign":"Imperial Launch","source":"Website","sub_source":"Project page"}|201 {"result":"new","id":17,"submission_id":31}|
-|GET /leads · leads.read|?project_id=TIR-GHY&source=Website&page=1&limit=25|200 {"total":1,"items":[{"id":17,"project_id":"TIR-GHY","name":"Priya Sharma","stage":"new","stage_version":0}]}|
-|GET /leads/17 · leads.read|No body|200 {"id":17,"phone":"+919000000017","owner_id":3,"stage":"new","stage_version":0,"unit_code":null,"alert_due":"2027-01-10T04:05:00Z","replace_due":"2027-01-10T04:10:00Z"}|
-|POST /leads/17/contacts · stages.write|{"channel":"Phone","note":"Discussed Windsor floor plans","stage_version":0}|200 {"first_contact":"2027-01-10T04:01:00Z","response_seconds":60}|
-|POST /leads/17/stages · stages.write|{"stage":"qualified","reason":"Budget and timeline confirmed","stage_version":1}|200 {"id":42,"stage":"qualified","stage_version":2}|
-|GET /leads/17/stages · stages.read|No body|200 [{"previous":"new","stage":"contacted","version":1,"reason":"Discussed Windsor floor plans","actor_id":1,"at":"2027-01-10T04:01:00Z"},{"previous":"contacted","stage":"qualified","version":2,"reason":"Budget and timeline confirmed"}]|
-|GET /projects/TIR-GHY/slots · visits.read|?day=2027-01-12&days=1|200 [{"id":4,"starts":"2027-01-12T05:30:00Z","ends":"2027-01-12T06:00:00Z","capacity":1,"enabled":true,"reserved":0,"available":1}]|
-|POST /visits · visits.write|{"lead_id":17,"slot_id":4,"reason":"Buyer confirmed morning tour","notes":"Show Windsor"}|201 {"id":8,"state":"confirmed","reminder_due":"2027-01-12T05:15:00Z"}|
-|GET /visits · visits.read|?lead_id=17&project_id=TIR-GHY|200 [{"id":8,"slot_id":4,"lead_id":17,"state":"confirmed","buyer":"Priya Sharma","reminder_state":"pending"}]|
-|PATCH /visits/8 · visits.write|{"state":"completed","reason":"Buyer toured the Windsor model flat"}|200 {"id":8,"state":"completed"}|
-|POST /leads/17/booking · bookings.write|{"unit_code":"T1-0504","stage_version":4,"reason":"Buyer selected Windsor fifth floor"}|200 {"stage":"booked","unit_code":"T1-0504","allocated_at":"2027-01-12T06:30:00Z"}|
+|POST /leads Â· leads.write|{"name":"Priya Sharma","phone":"90000 00017","email":"priya.sharma@example.com","project_id":"TIR-GHY","campaign":"Imperial Launch","source":"Website","sub_source":"Project page"}|201 {"result":"new","id":17,"submission_id":31}|
+|GET /leads Â· leads.read|?project_id=TIR-GHY&source=Website&page=1&limit=25|200 {"total":1,"items":[{"id":17,"project_id":"TIR-GHY","name":"Priya Sharma","stage":"new","stage_version":0}]}|
+|GET /leads/17 Â· leads.read|No body|200 {"id":17,"phone":"+919000000017","owner_id":3,"stage":"new","stage_version":0,"unit_code":null,"alert_due":"2027-01-10T04:05:00Z","replace_due":"2027-01-10T04:10:00Z"}|
+|POST /leads/17/contacts Â· stages.write|{"channel":"Phone","note":"Discussed Windsor floor plans","stage_version":0}|200 {"first_contact":"2027-01-10T04:01:00Z","response_seconds":60}|
+|POST /leads/17/stages Â· stages.write|{"stage":"qualified","reason":"Budget and timeline confirmed","stage_version":1}|200 {"id":42,"stage":"qualified","stage_version":2}|
+|GET /leads/17/stages Â· stages.read|No body|200 [{"previous":"new","stage":"contacted","version":1,"reason":"Discussed Windsor floor plans","actor_id":1,"at":"2027-01-10T04:01:00Z"},{"previous":"contacted","stage":"qualified","version":2,"reason":"Budget and timeline confirmed"}]|
+|GET /projects/TIR-GHY/slots Â· visits.read|?day=2027-01-12&days=1|200 [{"id":4,"starts":"2027-01-12T05:30:00Z","ends":"2027-01-12T06:00:00Z","capacity":1,"enabled":true,"reserved":0,"available":1}]|
+|POST /visits Â· visits.write|{"lead_id":17,"slot_id":4,"reason":"Buyer confirmed morning tour","notes":"Show Windsor"}|201 {"id":8,"state":"confirmed","reminder_due":"2027-01-12T05:15:00Z"}|
+|GET /visits Â· visits.read|?lead_id=17&project_id=TIR-GHY|200 [{"id":8,"slot_id":4,"lead_id":17,"state":"confirmed","buyer":"Priya Sharma","reminder_state":"pending"}]|
+|PATCH /visits/8 Â· visits.write|{"state":"completed","reason":"Buyer toured the Windsor model flat"}|200 {"id":8,"state":"completed"}|
+|POST /leads/17/booking Â· bookings.write|{"unit_code":"T1-0504","stage_version":4,"reason":"Buyer selected Windsor fifth floor"}|200 {"stage":"booked","unit_code":"T1-0504","allocated_at":"2027-01-12T06:30:00Z"}|
 
-POST /leads requires a UUID Idempotency-Key header. Reuse it only for an identical normalized submission under that key. A changed payload is rejected. A new request for the same identity returns 200 with result merged and preserves ownership and deadlines. A split identity returns 409. The lead list accepts the same filters as the staff list with a limit of 1–100. Dates for slots cover one to seven days in IST. Visit details include notes and history. To reschedule, POST /visits with a different slot and prior_id. PATCH also accepts cancelled or no_show with a reason. Attendance and allocation rules are the same as the UI. Use the dedicated visit and booking actions for protected stages. A free unit from the correct project and a completed visit are required.
+POST /leads requires a UUID Idempotency-Key header. Reuse it only for an identical normalized submission under that key. A changed payload is rejected. A new request for the same identity returns 200 with result merged and preserves ownership and deadlines. A split identity returns 409. The lead list accepts the same filters as the staff list with a limit of 1â€“100. Dates for slots cover one to seven days in IST. Visit details include notes and history. To reschedule, POST /visits with a different slot and prior_id. PATCH also accepts cancelled or no_show with a reason. Attendance and allocation rules are the same as the UI. Use the dedicated visit and booking actions for protected stages. A free unit from the correct project and a completed visit are required.
 
 ### Administrator API
 
@@ -250,3 +250,24 @@ Each matching subscription receives JSON via POST after commit. The test action 
 ```
 
 Verify X-Signature as sha256= plus the hexadecimal HMAC-SHA256 over X-Timestamp (Unix seconds), a literal dot and the exact raw body, using the destination secret. Check timestamp freshness and compare in constant time. X-Event-ID matches the signed body. Deduplicate event_id per sending installation. At-least-once delivery allows repeats after ambiguous network failures. Ordering is not guaranteed. Return 2xx after durable acceptance. Network failures, 408, 429 and 5xx retry after 60, 300 and 1800 seconds, with four attempts maximum. Other statuses including redirects fail immediately. A worker restart reclaims an unfinished attempt after 45 seconds, marking its outcome unknown. Disabled or deselected pending jobs are cancelled at claim time. Already in-flight requests can finish. No automatic historical replay.
+## Module 10-A Pulse APIs
+
+All paths below are under `/api/v1`, require the existing authenticated session and role scope, and require the usual workspace and CSRF headers for writes. Actors are session-derived.
+
+|Method and path|Example request|Purpose|
+|---|---|---|
+|GET `/pulse?limit=50&offset=0&q=Arjun`|No body|Role-scoped, searchable and paginated recommendations, threshold, estimated expenditure at risk and recorded recovery visit outcomes.|
+|GET `/pulse/buyers?q=Arjun`|No body|Searchable page of buyer options, filtered by ownership before returning results.
+|GET `/pulse/timeline/42`|No body|Chronological events and elapsed intervals for an authorized buyer.|
+|POST `/pulse/interactions/42`|`{"kind":"Phone call","note":"Discussed the Windsor floor plan"}`|Record authenticated activity. Does not alter first-response time.|
+|PUT `/pulse/recommendations/unanswered:42`|`{"status":"resolved","note":"Spoke with the buyer and recorded the response"}`|Update open/resolved/dismissed state and append a resolution event.|
+|PUT `/pulse/settings`|`{"stalled_days":7}`|Administrator sets a 1â€“365 day stall threshold.|
+|GET `/pulse/objections`|No body|Scoped objections and resolution history.|
+|GET `/pulse/objections/analytics`|No body|Total and unique buyer counts grouped by category, source, project, stage and representative.|
+|POST `/pulse/objections/42`|`{"category":"Financing","note":"Buyer requested a longer payment schedule"}`|Record an objection with authenticated actor.|
+|PATCH `/pulse/objections/1`|`{"resolution":"Explained the available instalment options"}`|Resolve an open objection and retain event history.|
+|GET `/pulse/audit`|No body|Recorded bottleneck measures, periods, thresholds, sample sizes and findings.|
+|POST `/pulse/recover/42`|`{"visit_id":8,"due":"2027-01-12T10:00:00+05:30","description":"Agree a new visit date with the buyer"}`|Create one task for the specified recorded no-show. Repeated creation returns 409.|
+|POST `/pulse/recover/42/reschedule`|`{"visit_id":8,"slot_id":9,"reason":"Buyer requested a Saturday visit","notes":"Windsor tour"}`|Reschedule through existing visit rules for project, capacity, stage and ownership.|
+
+Example recommendation excerpt: `{"key":"unanswered:42","capability":"Guard","priority":1,"buyer":"Arjun Mehta","reason":"No first response is recorded","status":"open","resolution_history":[]}`. Missing cohort cost returns `amount: null` with an explanation. Objection analytics distinguishes `total_objections` from `unique_buyers`. Empty audit denominators are null/N/A. Recovery conversion is completed replacement visits linked to a no-show ÷ all eligible recorded no-show visits. The API separately reports rescheduled visits and recovery task completion; these are distinct recorded outcomes. See `PULSE_INNOVATIONS.md` for formulas and limitations.

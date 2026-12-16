@@ -51,3 +51,6 @@ Use this fictional reference across seed data, UI demos, documentation and expla
 |Rohan Das|+919000000018, rohan.das@example.com|TIR-GHY, The Imperial Reserve, Guwahati. Sovereign 4 BHK with two parking spaces, INR 2.2 crore ceiling.|Manual referral requesting a weekend visit with rep Ananya Baruah.|
 
 These scenarios are illustrative. Derive displayed outcomes and metrics only from actual fixture or application records.
+## Module 10-A | Pulse baseline
+
+After compulsory modules, provide deterministic Guard, Trace, Recover, Insight and Audit plus a unified role-aware Action Centre. Recommendations cite recorded evidence and a human action. Reuse first-source cohorts and existing task, visit, ownership, stage and permission services. Do not produce predictive scores, fabricated events, causal claims or automatic customer communication. The optional AI architecture is documented separately and is not required for baseline Pulse.

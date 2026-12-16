@@ -79,3 +79,8 @@ Count each acquired buyer once at New and once per distinct recorded stage reach
 |Technical workspace and API reference|Yes|No|No|
 
 Slot availability and unit status are shared for scheduling. Other buyers' allocation IDs and timestamps are hidden from representatives. Read status belongs to the existing notice and is shared across authorized viewers. Ownership changes take effect on subsequent requests. Changes lock the buyer and check current ownership before updating. Contact, task, stage, manual assignment and visit actors come from the staff session. Scheduled actions keep system attribution. Disabling a representative in routing also revokes login sessions. The public form accepts enquiries without exposing matched buyer details.
+## Module 10-A Pulse rules
+
+Pulse Guard uses stable issue keys and deterministic checks on current open records. The default stall threshold is seven days after the latest recorded transition or enquiry creation; administrators may configure 1–365 days. Overdue means a pending task whose UTC due instant passed. Missed visit requires a stored no-show outcome. A no-show recommendation ends when a recovery task is created for that visit. Duplicate creation conflicts; a later no-show is a separate case. Booked/lost buyers cannot be reopened.
+
+The expenditure estimate uses unique flagged buyers and source-level spend per buyer for the same rolling 30 IST date cohort. Missing spend or cohort denominators produce unavailable data. This estimates allocated acquisition expenditure, never lost revenue. Representatives do not receive company spend. Audit findings are descriptive, carry windows, thresholds and samples, and do not imply causation. Objection and interaction actors come from the authenticated session.

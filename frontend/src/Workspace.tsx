@@ -25,6 +25,7 @@ import {
   type Report,
 } from "./api"
 import { EnquiryForm } from "./Enquiry"
+import { PulseTimeline } from "./Pulse"
 
 function Panel({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -124,6 +125,8 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
   const [lead, setLead] = useState<Lead>()
   const [events, setEvents] = useState<Activity[]>([])
   const [error, setError] = useState("")
+  const [interactionError, setInteractionError] = useState("")
+  const [historyVersion, setHistoryVersion] = useState(0)
   useEffect(() => {
     let active = true
     const load = () =>
@@ -208,6 +211,25 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
           </li>
         ))}
       </ol>
+      {lead.stage !== "booked" && lead.stage !== "lost" && <form className="panel pulse-form" onSubmit={async (e) => {
+        e.preventDefault()
+        const form = e.currentTarget
+        const values = new FormData(form)
+        try {
+          await post(`pulse/interactions/${id}`, { kind: values.get("kind"), note: values.get("note") })
+          form.reset()
+          setInteractionError("")
+          setHistoryVersion((n) => n + 1)
+        } catch (reason) { setInteractionError((reason as Error).message) }
+      }}>
+        <h3>Record an interaction</h3>
+        {!lead.first_contact && <p>Use Record Contact above for the first successful response. This form is for later interactions and does not change response timing.</p>}
+        <label>Interaction type<select name="kind"><option>Phone call</option><option>Email</option><option>Meeting</option><option>Message</option><option>Other</option></select></label>
+        <label>Recorded outcome<textarea name="note" minLength={5} maxLength={2000} required placeholder="Add a factual note about the interaction" /></label>
+        {interactionError && <p className="error" role="alert">{interactionError}</p>}
+        <button className="secondary" disabled={!lead.first_contact}>Save to journey</button>
+      </form>}
+      <PulseTimeline key={historyVersion} leadId={id} />
     </>
   )
 }

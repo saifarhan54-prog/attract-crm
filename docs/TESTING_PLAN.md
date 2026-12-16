@@ -99,3 +99,12 @@ Approved solution to seed overlap: keep the full seed loaded. Prepare a suppleme
 94 tests passed with one Starlette/AnyIO deprecation warning. Tests cover invalid credentials, logout and replay, expiry, CSRF, disabled sessions, direct requests, export access, current ownership, forged actor input, task dates, visits, notification isolation, analytics, public intake and historical behavior. Regression fixtures use an isolated test session. Authentication tests exercise the login endpoint.
 
 TypeScript and Vite passed. Headless Edge checked the public form, sign-in gate, role navigation, account logout, profile, calendar, performance and administrator settings restrictions. Verified all three layouts at 1440 and 390 pixels and signed in with all six accounts. The four representative totals were 126, 127, 124 and 125. No new customer submissions were necessary in the live database.
+## Module 10-A checks
+
+- Isolated PostgreSQL tests use admin, manager and representative sessions; verify Pulse counts and timeline ownership scope.
+- Confirm stable Guard keys, evidence timestamps and closed-buyer exclusion. Check resolution updates are audited.
+- Verify event order, authenticated actor, IST rendering, interaction recording and elapsed intervals without synthesizing activity.
+- Verify one recovery task per no-show, duplicate conflict, pending/completed/cancelled outcomes, closed-lead rejection and existing visit-service reschedule constraints.
+- Verify objection category validation, actor attribution, resolution history, total versus unique counts and source/project/stage/representative groups.
+- Verify same-period cost arithmetic, missing spend and zero denominators, representative spend privacy, audit windows and insufficient samples.
+- Browser walkthrough imports optional fictional `pulse_scenarios.csv`, then records interaction/objection/visit outcome through the UI. Outcomes are created live, never pre-seeded.

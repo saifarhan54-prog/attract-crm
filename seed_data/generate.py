@@ -43,3 +43,7 @@ if __name__ == "__main__":
         ["Mira Kalita", "Kabir Sinha", "Sneha Barman", "Dhruv Shah"])], 1)
     write("rehearsal.csv", [row(name, 3000+i, i) for i, name in enumerate(
         ["Ira Kapoor", "Sahil Baruah", "Ritika Roy", "Arnav Deka"])], 1)
+    # Optional Pulse walkthrough inputs are enquiry rows only. Staff record
+    # interactions, objections, visits and outcomes during the actual demo.
+    write("pulse_scenarios.csv", [row(name, 9400+i, i) for i, name in enumerate(
+        ["Arjun Mehta", "Ananya Baruah", "Rohan Das", "Tara Dutta", "Nikhil Barman"])], 0)

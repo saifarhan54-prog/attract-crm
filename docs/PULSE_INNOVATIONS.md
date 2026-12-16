@@ -25,3 +25,10 @@ Proposed ordering puts breached response deadlines and overdue tasks first, unre
 Every suggestion must show the recorded trigger, timestamp or reporting window, rule, evidence link and suggested human action. Suppress unsupported suggestions. Never invent metrics, predict buyer intent or contact customers automatically.
 
 Acceptance example: after Priya Sharma's visit is marked no-show, show the recorded time and a single recovery task. A repeat evaluation creates no duplicate. After confirmed rescheduling, retire that suggestion and retain both events in history.
+## Module 10-A implementation notes
+
+The default stage-stall threshold is seven days since the latest recorded transition, or enquiry creation before a transition exists. Administrators can set 1–365 days. Overdue means a pending task whose UTC due instant has passed. A missed visit requires a persisted no-show outcome; a visit time passing is not evidence. One recovery task is allowed per recorded no-show visit, and a later no-show is a distinct case. Booked/lost buyers cannot be reopened.
+
+Estimated acquisition expenditure uses distinct flagged buyers and source-cohort spend per buyer for the same rolling 30 IST dates. Missing spend or a zero cohort denominator is unavailable. This is allocated acquisition expenditure, never lost revenue. Representatives do not receive company-wide spend. Audit thresholds, periods and samples accompany findings. Empty denominators are N/A; observed association is not causation.
+
+Running `python seed_data/generate.py` also writes `pulse_scenarios.csv`, five new fictional enquiry rows only. It includes no fabricated contact, visit, stage, objection or booking history. For a local walkthrough, import it and record actual actions: log an interaction; add and resolve an objection; book a real visit and record no-show after its end; create and complete or cancel a linked follow-up; inspect Audit samples. Repeating recovery creation for the same visit returns 409. Rescheduling uses the existing visit service.
