@@ -104,7 +104,18 @@ def transition(db, lead, stage, reason, version, now, *, domain=None):
         for task in pending:
             apply_task(db, lead, task, "cancelled", now)
     db.flush()
-    # Durable transition ID is the future stage-changed outbox event key.
+    from app.webhooks import emit
+
+    emit(
+        db,
+        "lead.stage_changed",
+        change.id,
+        now,
+        lead,
+        transition_id=change.id,
+        previous=change.previous,
+        stage=stage,
+    )
     return change
 
 

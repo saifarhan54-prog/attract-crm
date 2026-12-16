@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 
 from app.config import WEB_PORT
+from app.integrations import admin,partner
 from app.auth import router as auth_router
 from app.analytics import router as analytics_router
 from app.visit_api import router as visit_router
@@ -57,6 +58,8 @@ async def private_responses(request, call_next):
 
 
 app.include_router(auth_router)
+app.include_router(admin)
+app.include_router(partner)
 app.include_router(router)
 app.include_router(public)
 app.include_router(internal)

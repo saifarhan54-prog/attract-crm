@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session
 
+from app.webhooks import emit
 from app.routing import rotate
 from app.response import schedule
 from app.models import Channel, Contact, Lead, Project, Submission
@@ -140,9 +141,10 @@ def intake(db: Session, payload: dict, origin: str, key: str | None = None):
             created=now,
             latest=now,
         )
-        schedule(db,lead)
+        schedule(db, lead)
         db.add(lead)
         db.flush()
+        emit(db, "lead.created", lead.id, now, lead)
         rotate(db, lead)
     if lead:
         lead.latest = now

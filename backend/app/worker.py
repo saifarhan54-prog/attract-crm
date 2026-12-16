@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.database import engine
 from app.response import sweep
 from app.visits import sweep_visits
+from app.webhooks import dispatch
 
 
 def heartbeat():
@@ -31,6 +32,9 @@ def main():
         signal.signal(sig, lambda *_: stop.set())
     scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(heartbeat, "interval", seconds=2, max_instances=1, coalesce=True)
+    scheduler.add_job(
+        dispatch, "interval", args=[engine], seconds=2, max_instances=1, coalesce=True
+    )
     scheduler.start()
     logging.info("Independent scheduler started")
     try:

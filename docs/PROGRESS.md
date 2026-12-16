@@ -51,3 +51,9 @@ Added progression and current-stage views, response averages and buyer drill-dow
 Applied additive revision 007 and provisioned the existing six fictional accounts. Implemented authenticated identities, server-side permission checks, role navigation, dashboards, calendar follow-ups and private administrator tools. See [local login instructions](../README.md#sign-in) and [permissions](BUSINESS_RULES.md#module-8-permissions).
 
 94 tests passed. Production build, Alembic check and Edge role checks passed. Corrected an ordering error in the calendar data requests caught by Edge. Original ordered checksums matched for 502 buyers, 527 submissions, 504 assignments, 12 transitions, one task, three task events (original fields), seven notices and three visits. Spend remains 155 entries totaling INR 336,925. No integration or Pulse implementation.
+
+## Module 9 | Mandatory integrations
+
+Added scoped API keys, partner routes, signed webhook deliveries, a private demo receiver and Settings → Integrations. Migration 008 applied with no Alembic drift. 101 tests passed, including lead CSV import/export, spend import and seven integration cases. Production build passed. One Starlette/AnyIO deprecation warning remains.
+
+In Edge, created and revoked a read key. The live endpoint counted 502 buyers then returned 401 after revocation. The worker delivered test event 1 to the Docker receiver with HTTP 204. A separate isolated database journey used controlled visit timing and dispatched nine real signed HTTP requests covering all five business events. All returned 204. Checksums matched for 502 buyers, 527 submissions, 504 assignments, 12 transitions, tasks and their history, seven notices and three visits. No Pulse work.

@@ -62,7 +62,17 @@ def record(db, lead, target, mode, method, reason, actor_id=None):
     )
     db.add(event)
     db.flush()
-    # Future outbox can reference event.id here, in the same transaction.
+    from app.webhooks import emit
+
+    emit(
+        db,
+        "lead.assigned",
+        event.id,
+        event.assigned_at,
+        lead,
+        assignment_id=event.id,
+        owner_id=target,
+    )
     return event
 
 

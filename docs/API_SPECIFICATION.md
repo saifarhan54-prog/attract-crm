@@ -1,4 +1,8 @@
-# Module 1 REST API
+# Attract CRM REST API
+
+Partner clients use the [Module 9 integration contract](#module-9-integration-contract). The staff session requirements below apply to the browser API.
+
+## Module 1 REST API
 
 Base URL http://127.0.0.1:8001/api/v1. The public route accepts JSON without a workspace header. All other routes below require `X-Workspace: local`. Loopback binding, host allowlisting and browser origin checks limit development access. This header is not a secret or authentication. Do not expose the prototype. Module 8 also requires a session cookie on every internal route except login and a session-specific X-CSRF-Token on mutations after login. These requirements apply to all examples below. Partner credentials have no access to browser routes.
 
@@ -108,9 +112,11 @@ Use /api/v1 with X-Workspace set to local. Substitute real returned IDs and a fu
 |GET /projects/TIR-GHY/units|Rows include code, tower, configuration, status, lead_id and allocated_at|
 |POST /leads/502/booking|{"unit_code":"T1-0902","stage_version":7,"reason":"Buyer selected the ninth floor"} uses the current lead version and returns stage, unit_code and allocated_at|
 
-Invalid inputs return 422. Capacity, duplicate reservations, unavailable units and stale version conflicts can return 409. Reload before retrying. The confirmed visit event and Booked stage transition supply stable IDs for future visit.booked and lead.booked hooks. No outbound delivery is active.
+Invalid inputs return 422. Capacity, duplicate reservations, unavailable units and stale version conflicts can return 409. Reload before retrying. The reservation and Booked transition supply stable IDs for the Module 9 outbox.
 
-## Future contract proposal
+## Historical contract proposal
+
+The implemented sections and Module 9 examples supersede the proposed paths and authentication below.
 
 The remainder describes planned interfaces. The implemented M1 through M4 contract above takes precedence, including raw CSV uploads, local access and page numbers.
 
@@ -173,9 +179,9 @@ POST JSON to each enabled URL after commit. lead.created only on new, lead.assig
 {"event_id":92,"type":"lead.booked","at":"2026-12-18T06:00:00Z","data":{"lead_id":17,"project_id":"TIR-GHY","unit_code":"T1-0504","phone":"+919000000017"}}
 ```
 
-Sign timestamp and raw body using HMAC-SHA256 with per-hook environment secret. Send event ID and signature in headers. Proposed 5s timeout, success any 2xx, retry network errors, 408, 429 and 5xx after 1, 5 and 30 minutes. Stop on other errors or exhaustion. Keep same event ID, record every attempt, expose failed state. Disable redirects. Use isolated mock receiver in tests.
+Sign timestamp and raw body using HMAC-SHA256 with per-hook environment secret. Send event ID and signature in headers. Use a 5s socket timeout, success any 2xx, retry network errors, 408, 429 and 5xx after 1, 5 and 30 minutes. Stop on other errors or exhaustion. Keep same event ID, record every attempt, expose failed state. Disable redirects. Use isolated mock receiver in tests.
 
-Submission gate: replace planning shorthand with verified request and response examples for every route including CSV, errors and webhook before handoff.
+See the implemented endpoints below for current request and response examples.
 
 ## Implemented Marketing API
 
@@ -189,3 +195,58 @@ Valid daily totals insert once. Matching replays count as unchanged. Different a
 ## Implemented Overview API
 
 GET /api/v1/reports/funnel?from=2026-12-01&to=2026-12-31&source=Website uses X-Workspace local. Optional owner_id filters current ownership (0 for unassigned). The response contains as_of, sources, owners, buyer names keyed by ID, total, by_source and by_rep. Each group includes reached and current arrays of buyer IDs by stage, conversion fractions, avg_seconds, responded and unanswered. Empty rates are null. Both reports use one repeatable-read snapshot per request. Enforce authenticated scope before exposing these reports beyond local development.
+
+## Module 9 integration contract
+
+Base URL `http://127.0.0.1:8001/api/v1/external`. Send `X-API-Key` with every call and `Content-Type: application/json` with bodies. Use server-to-server requests. A staff session grants no external permissions. Keys require an active administrator issuer and apply across the business for their selected operations. The issuer is the delegated actor. Business events generated under a key include its numeric key_id. A revoked or invalid key returns 401, insufficient scope returns 403, missing objects can return 404, conflicts 409 and invalid input 422. Example error body is `{"detail":"Missing scope: leads.read"}`.
+
+These illustrative requests use fictional IDs. Replace dates, IDs and versions with actual values. Responses show selected fields. The following PowerShell example assumes a key supplied privately in the process environment.
+
+```powershell
+$base = 'http://127.0.0.1:8001/api/v1/external'
+$headers = @{'X-API-Key'=$env:ATTRACT_PARTNER_KEY}
+Invoke-RestMethod "$base/leads?limit=5" -Headers $headers
+```
+
+|Request and required scope|Example JSON input or filters|Example response|
+|---|---|---|
+|POST /leads · leads.write|{"name":"Priya Sharma","phone":"90000 00017","email":"priya.sharma@example.com","project_id":"TIR-GHY","campaign":"Imperial Launch","source":"Website","sub_source":"Project page"}|201 {"result":"new","id":17,"submission_id":31}|
+|GET /leads · leads.read|?project_id=TIR-GHY&source=Website&page=1&limit=25|200 {"total":1,"items":[{"id":17,"project_id":"TIR-GHY","name":"Priya Sharma","stage":"new","stage_version":0}]}|
+|GET /leads/17 · leads.read|No body|200 {"id":17,"phone":"+919000000017","owner_id":3,"stage":"new","stage_version":0,"unit_code":null,"alert_due":"2027-01-10T04:05:00Z","replace_due":"2027-01-10T04:10:00Z"}|
+|POST /leads/17/contacts · stages.write|{"channel":"Phone","note":"Discussed Windsor floor plans","stage_version":0}|200 {"first_contact":"2027-01-10T04:01:00Z","response_seconds":60}|
+|POST /leads/17/stages · stages.write|{"stage":"qualified","reason":"Budget and timeline confirmed","stage_version":1}|200 {"id":42,"stage":"qualified","stage_version":2}|
+|GET /leads/17/stages · stages.read|No body|200 [{"previous":"new","stage":"contacted","version":1,"reason":"Discussed Windsor floor plans","actor_id":1,"at":"2027-01-10T04:01:00Z"},{"previous":"contacted","stage":"qualified","version":2,"reason":"Budget and timeline confirmed"}]|
+|GET /projects/TIR-GHY/slots · visits.read|?day=2027-01-12&days=1|200 [{"id":4,"starts":"2027-01-12T05:30:00Z","ends":"2027-01-12T06:00:00Z","capacity":1,"enabled":true,"reserved":0,"available":1}]|
+|POST /visits · visits.write|{"lead_id":17,"slot_id":4,"reason":"Buyer confirmed morning tour","notes":"Show Windsor"}|201 {"id":8,"state":"confirmed","reminder_due":"2027-01-12T05:15:00Z"}|
+|GET /visits · visits.read|?lead_id=17&project_id=TIR-GHY|200 [{"id":8,"slot_id":4,"lead_id":17,"state":"confirmed","buyer":"Priya Sharma","reminder_state":"pending"}]|
+|PATCH /visits/8 · visits.write|{"state":"completed","reason":"Buyer toured the Windsor model flat"}|200 {"id":8,"state":"completed"}|
+|POST /leads/17/booking · bookings.write|{"unit_code":"T1-0504","stage_version":4,"reason":"Buyer selected Windsor fifth floor"}|200 {"stage":"booked","unit_code":"T1-0504","allocated_at":"2027-01-12T06:30:00Z"}|
+
+POST /leads requires a UUID Idempotency-Key header. Reuse it only for an identical normalized submission under that key. A changed payload is rejected. A new request for the same identity returns 200 with result merged and preserves ownership and deadlines. A split identity returns 409. The lead list accepts the same filters as the staff list with a limit of 1–100. Dates for slots cover one to seven days in IST. Visit details include notes and history. To reschedule, POST /visits with a different slot and prior_id. PATCH also accepts cancelled or no_show with a reason. Attendance and allocation rules are the same as the UI. Use the dedicated visit and booking actions for protected stages. A free unit from the correct project and a completed visit are required.
+
+### Administrator API
+
+These routes use the staff session and CSRF conventions above, under /api/v1/integrations. Key material appears only once in the creation response. Database storage uses SHA-256 digests of randomly generated 256-bit credentials.
+
+|Request|Example input|Example response (abridged)|
+|---|---|---|
+|GET /integrations|No body|200 {"keys":[],"hooks":[],"targets":["http://receiver:8099/events"],"deliveries":[],"scopes":["leads.read"],"events":["lead.created"]}|
+|POST /integrations/keys|{"label":"Imperial portal","scopes":["leads.read","leads.write"]}|201 {"id":3,"key":"<one-time value>"}|
+|POST /integrations/keys/3/revoke|{}|200 {"revoked":true}|
+|PUT /integrations/hooks|{"url":"http://receiver:8099/events","events":["lead.created","lead.assigned"],"enabled":true}|200 {"id":1,"enabled":true}|
+|POST /integrations/hooks/1/test|{}|202 {"event_id":92}|
+
+### Delivery contract
+
+Each matching subscription receives JSON via POST after commit. The test action queues only for the selected hook. Example bodies follow, one per line.
+
+```jsonl
+{"event_id":81,"type":"lead.created","at":"2027-01-10T04:00:00+00:00","data":{"lead_id":17,"project_id":"TIR-GHY","key_id":3}}
+{"event_id":82,"type":"lead.assigned","at":"2027-01-10T04:00:00+00:00","data":{"lead_id":17,"project_id":"TIR-GHY","assignment_id":38,"owner_id":3,"key_id":3}}
+{"event_id":83,"type":"lead.stage_changed","at":"2027-01-10T04:01:00+00:00","data":{"lead_id":17,"project_id":"TIR-GHY","transition_id":41,"previous":"new","stage":"contacted"}}
+{"event_id":86,"type":"visit.booked","at":"2027-01-10T04:10:00+00:00","data":{"lead_id":17,"project_id":"TIR-GHY","visit_id":8,"slot_id":4,"start":"2027-01-12T05:30:00+00:00"}}
+{"event_id":89,"type":"lead.booked","at":"2027-01-12T06:30:00+00:00","data":{"lead_id":17,"project_id":"TIR-GHY","transition_id":45,"phone":"+919000000017","unit_code":"T1-0504"}}
+{"event_id":92,"type":"test","at":"2027-01-12T06:45:00+00:00","data":{"project_id":"TIR-GHY"}}
+```
+
+Verify X-Signature as sha256= plus the hexadecimal HMAC-SHA256 over X-Timestamp (Unix seconds), a literal dot and the exact raw body, using the destination secret. Check timestamp freshness and compare in constant time. X-Event-ID matches the signed body. Deduplicate event_id per sending installation. At-least-once delivery allows repeats after ambiguous network failures. Ordering is not guaranteed. Return 2xx after durable acceptance. Network failures, 408, 429 and 5xx retry after 60, 300 and 1800 seconds, with four attempts maximum. Other statuses including redirects fail immediately. A worker restart reclaims an unfinished attempt after 45 seconds, marking its outcome unknown. Disabled or deselected pending jobs are cancelled at claim time. Already in-flight requests can finish. No automatic historical replay.

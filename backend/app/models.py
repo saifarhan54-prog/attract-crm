@@ -314,3 +314,41 @@ class LoginSession(Base):
     digest: Mapped[str] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     expires: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class PartnerKey(Base):
+    __tablename__ = "partner_keys"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    label: Mapped[str]
+    digest: Mapped[str] = mapped_column(unique=True)
+    scopes: Mapped[list] = mapped_column(JSONB)
+    issuer: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    revoked: Mapped[bool] = mapped_column(default=False)
+
+
+class Hook(Base):
+    __tablename__ = "hooks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    url: Mapped[str] = mapped_column(unique=True)
+    events: Mapped[list] = mapped_column(JSONB)
+    enabled: Mapped[bool]
+
+
+class Outbox(Base):
+    __tablename__ = "outbox"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(unique=True)
+    kind: Mapped[str]
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    data: Mapped[dict] = mapped_column(JSONB)
+
+
+class Delivery(Base):
+    __tablename__ = "deliveries"
+    __table_args__ = (UniqueConstraint("event_id", "hook_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("outbox.id"))
+    hook_id: Mapped[int] = mapped_column(ForeignKey("hooks.id"))
+    state: Mapped[str] = mapped_column(default="pending")
+    due: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    attempts: Mapped[list] = mapped_column(JSONB, default=list)

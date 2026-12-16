@@ -7,6 +7,8 @@ x-python: &python
     POSTGRES_DB: ${POSTGRES_DB:-attract}
     POSTGRES_USER: ${POSTGRES_USER:-attract}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1}
+    LOCAL_HOOK_SECRET: ${LOCAL_HOOK_SECRET:-}
+    WEBHOOK_TARGETS: ${WEBHOOK_TARGETS:-}
     WEB_PORT: ${WEB_PORT:-5173}
   depends_on:
     db:
@@ -49,6 +51,13 @@ services:
       interval: 5s
       timeout: 4s
       retries: 6
+
+  receiver:
+    image: attract-crm-backend:local
+    command: ["python", "-m", "app.receiver"]
+    environment:
+      LOCAL_HOOK_SECRET: ${LOCAL_HOOK_SECRET:-}
+    profiles: ["demo"]
 
   web:
     build: ./frontend

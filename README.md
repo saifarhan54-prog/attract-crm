@@ -59,7 +59,7 @@ The seed creates Rajiv Khanna (admin), Nandita Sharma (manager) and four reps in
 
 ## Pipeline and follow-ups
 
-Upgrade with the startup sequence above, through Alembic revision 007. No stage or task backfill is needed. [Pipeline](http://127.0.0.1:5173/pipeline) loads eight cards per stage. Search or filter by representative and use stage shortcuts to scroll across the board. Record successful contact with a specific note before qualifying. Change stage always requires a reason. Use the visit and unit actions to advance beyond Qualified.
+Upgrade with the startup sequence above, through Alembic revision 008. No stage or task backfill is needed. [Pipeline](http://127.0.0.1:5173/pipeline) loads eight cards per stage. Search or filter by representative and use stage shortcuts to scroll across the board. Record successful contact with a specific note before qualifying. Change stage always requires a reason. Use the visit and unit actions to advance beyond Qualified.
 
 ## Schedule a visit and book a unit
 
@@ -110,3 +110,14 @@ After upgrading to migration 006, open [Marketing](http://127.0.0.1:5173/marketi
 ## Overview
 
 Open [Performance](http://127.0.0.1:5173/performance) and select an inclusive IST acquisition window. Filter by first source or current owner. Select a nonzero stage count and open a buyer to inspect the evidence. Only recorded stage changes and current stage contribute beyond New. Historical contact records can contribute to response time without a Contacted transition.
+
+## Module 9 integrations
+
+Run the normal startup steps including scripts/setup.ps1 and migration 008. Setup adds a random LOCAL_HOOK_SECRET to the ignored .env when missing. Start the isolated receiver explicitly with `docker compose up -d receiver` after building the API. It has no host port.
+
+1. Sign in as Rajiv Khanna. Open [Settings → Integrations](http://127.0.0.1:5173/integrations).
+2. Choose only the necessary API scopes. Copy the one-time key to private storage. See the [partner requests](docs/API_SPECIFICATION.md#module-9-integration-contract). Revoke unused keys.
+3. Select the Docker receiver, enable at least one event and save. Click **Test webhook**. Look for delivered and HTTP 204 in the history. Confirm the same ID using `docker compose logs --tail 10 receiver`. No new buyer is needed. Disable the subscription before stopping the receiver.
+4. The independent worker must remain running. History shows the latest 100 deliveries including per-attempt status. Test payloads contain no buyer information.
+
+Operators can set WEBHOOK_TARGETS in the private .env to a single-quoted JSON object mapping exact HTTPS URLs to separate random signing secrets of at least 32 characters. Recreate the API and worker after changing it. Use a lowercase hostname, standard port 443, public IPv4 and a simple path with no credentials, secrets, query or fragment. The worker validates the address before connecting, verifies TLS for the hostname and never follows redirects. Only the fixed Docker demo destination permits HTTP. Subscribe to lead.booked only for approved recipients of fictional buyer phone numbers. Keep the CRM bound to loopback.

@@ -31,6 +31,8 @@ import { Workspace } from "./Workspace"
 import { Overview } from "./Overview"
 import { Marketing } from "./Marketing"
 import { Imperial } from "./Enquiry"
+import { Integrations } from "./Integrations"
+import { Cable } from "lucide-react"
 import { StatusPage } from "./StatusPage"
 import { Priorities, Projects, Reference } from "./Home"
 import "./pipeline.css"
@@ -76,6 +78,7 @@ const contextual: Link[] = [
   ["marketing", "Marketing", Wallet],
   ["routing", "Routing settings", Settings2],
   ["status", "System health", Activity],
+  ["integrations", "Integrations", Cable],
   ["reference", "API reference", FileCode2],
 ]
 const route = location.pathname.slice(1) || (location.search ? "buyers" : "overview")
@@ -168,6 +171,10 @@ function Settings() {
           <Activity />
           System health
         </a>
+        <a className="secondary" href="/integrations">
+          <Cable />
+          Integrations
+        </a>
         <a className="secondary" href="/reference">
           <FileCode2 />
           API reference
@@ -207,6 +214,7 @@ function Shell() {
       team: <Routing settings={false} />,
       settings: <Settings />,
       routing: <Routing settings />,
+      integrations: <Integrations />,
       reference: <Reference />,
       status: <StatusPage />,
     }),

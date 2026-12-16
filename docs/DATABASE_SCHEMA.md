@@ -129,3 +129,7 @@ spend stores one daily INR amount (numeric 14,2, nonnegative) per composite prim
 ## Migration 007
 
 credentials links each seeded staff ID to a salted password verifier, failed login count and optional retry time. login_sessions stores a digest of a random opaque cookie, staff ID and UTC expiry. task_events.actor_id is nullable so prior history remains intact. owner_id continues to identify the responsible representative. No previous activity is reattributed.
+
+## Migration 008
+
+partner_keys stores the digest, issuer, label, scopes and revocation flag. hooks stores unique approved URLs, enabled flags and event selections. outbox stores a unique type/source key, stable numeric ID, UTC occurrence time and JSON data. deliveries has a unique event and hook pair, an indexed due time, state and bounded JSON attempts. A claim commits before HTTP and the result commits separately, conditional on the same attempt number. Existing business rows are untouched. No historical events are generated.

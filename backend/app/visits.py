@@ -6,7 +6,18 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Lead, Notice, Policy, Project, Slot, Unit, Visit, VisitEvent
+from app.webhooks import emit
+from app.models import (
+    Contact,
+    Lead,
+    Notice,
+    Policy,
+    Project,
+    Slot,
+    Unit,
+    Visit,
+    VisitEvent,
+)
 from app.pipeline import PipelineError, lock_buyer, transition, valid_reason
 from app.response import utcnow
 
@@ -176,7 +187,16 @@ def book(db, lead_id, slot_id, reason, notes="", prior_id=None, clock=utcnow):
         )
     notify(db, lead, visit, slot, "confirmation", now)
     remind(db, visit, slot, lead, now)
-    # Confirmation event ID is the future visit.booked outbox key.
+    emit(
+        db,
+        "visit.booked",
+        visit.id,
+        now,
+        lead,
+        visit_id=visit.id,
+        slot_id=slot.id,
+        start=slot.starts.isoformat(),
+    )
     return visit
 
 
@@ -222,6 +242,20 @@ def allocate(db, lead_id, code, reason, stage_version):
     now = utcnow()
     unit.lead_id = lead.id
     unit.allocated_at = now
-    # The booked transition ID will also key lead.booked delivery.
-    transition(db, lead, "booked", reason, stage_version, now, domain="sale")
+    event = transition(db, lead, "booked", reason, stage_version, now, domain="sale")
+    phone = db.scalar(
+        select(Contact.value)
+        .filter_by(lead_id=lead.id, kind="phone")
+        .order_by(Contact.id)
+    )
+    emit(
+        db,
+        "lead.booked",
+        event.id,
+        now,
+        lead,
+        transition_id=event.id,
+        unit_code=unit.code,
+        phone=phone,
+    )
     return unit
