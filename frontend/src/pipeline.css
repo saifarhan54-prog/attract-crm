@@ -1,0 +1,269 @@
+.stage-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.stage-links button {
+  background: white;
+  border: 1px solid #d9dfed;
+  border-radius: 20px;
+  color: #434d6a;
+  padding: 6px 13px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.stage-links button:hover,
+.stage-links button:focus-visible {
+  background: #eeecff;
+  border-color: #938dd7;
+  color: #4339b9;
+}
+.lanes {
+  position: relative;
+}
+.workspace.board {
+  max-width: none;
+  padding: 28px 2.5%;
+}
+.board .tools {
+  padding: 20px 0;
+  justify-content: start;
+  flex-wrap: wrap;
+}
+.board .tools select {
+  width: auto;
+}
+.board .tools input,
+.board .tools select {
+  background: white;
+}
+.lanes {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  overflow: auto;
+  max-height: calc(100dvh - 270px);
+  min-height: 350px;
+  scroll-snap-type: x proximity;
+  padding-bottom: 16px;
+}
+.lane {
+  flex: 0 0 min(292px, 95%);
+  border-radius: 13px;
+  background: #edf0f6;
+  padding: 0 10px 10px;
+  scroll-snap-align: start;
+  overflow-wrap: anywhere;
+}
+.lane h2 {
+  position: sticky;
+  top: 0;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 16px 6px;
+  background: #edf0f6;
+  font-weight: 600;
+  z-index: 1;
+}
+.lane h2 b,
+.task-views b {
+  padding: 1px 8px;
+  border-radius: 14px;
+  font-size: 12px;
+  background: #dfe3ed;
+  color: #43506a;
+}
+.lane h2 span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #65758b;
+}
+.lane-contacted h2 span {
+  background: #4080dc;
+}
+.lane-qualified h2 span {
+  background: #7150de;
+}
+.lane-visit_booked h2 span {
+  background: #c27c27;
+}
+.lane-visit_done h2 span {
+  background: #138184;
+}
+.lane-booked h2 span {
+  background: #16804a;
+}
+.lane-lost h2 span {
+  background: #cc5266;
+}
+.lane > p {
+  text-align: center;
+  padding: 32px 0;
+  border: 1px dashed #c4ccdc;
+  border-radius: 9px;
+}
+.deal {
+  background: white;
+  padding: 15px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid #dfe4ef;
+  box-shadow: 0 2px 4px #14254a06;
+}
+.deal a,
+.task-row a {
+  color: #4036af;
+  font-weight: 600;
+}
+.deal a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+}
+.deal p,
+.deal strong {
+  font-size: 13px;
+  margin: 5px 0;
+}
+.deal .owner-line {
+  border-top: 1px solid #edf0f6;
+  padding-top: 8px;
+}
+.deal .response-card {
+  border: none;
+  padding: 0;
+  margin: 6px 0;
+}
+.deal .response-card h3 {
+  display: none;
+}
+.deal .response-card .primary {
+  margin-top: 9px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.deal .response-card small {
+  font-size: 12px;
+}
+.flow-form {
+  padding: 12px;
+  background: #f7f8fe;
+  border-radius: 9px;
+  margin-top: 8px;
+}
+.flow-form label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+.flow-form small {
+  display: block;
+  margin: 6px 0;
+}
+.flow-form .primary {
+  padding: 9px 12px;
+}
+.buyer-flow .bar {
+  margin-top: 15px;
+  align-items: baseline;
+}
+.buyer-flow .entry {
+  margin-top: 10px;
+}
+.buyer-flow .summary {
+  padding: 12px;
+}
+.follow {
+  max-width: 1080px;
+}
+.task-views {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px;
+}
+.task-views button {
+  text-transform: capitalize;
+  font-weight: 600;
+  padding: 9px 12px;
+}
+.task-views button[aria-pressed="true"] {
+  background: #edeaff;
+  color: #493bbb;
+}
+.task-row {
+  border-top: 1px solid #e4e9f3;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.task-row h4 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 8px 0 4px;
+}
+.task-row a {
+  margin-left: 10px;
+}
+.task-row small,
+.task-row summary {
+  display: block;
+  font-size: 13px;
+  color: #536080;
+  margin: 6px 0;
+}
+.task-row summary {
+  cursor: pointer;
+  color: #453dae;
+}
+.task-row .actions {
+  margin-top: 12px;
+}
+.buyer-flow .task-row {
+  padding: 16px 0;
+}
+#sidebar {
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+@media (max-width: 760px) {
+  .lanes {
+    max-height: 64dvh;
+  }
+  .board .tools select {
+    max-width: 100%;
+  }
+  .stage-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .stage-links button {
+    background: white;
+    border: 1px solid #d9dfed;
+    border-radius: 20px;
+    color: #434d6a;
+    padding: 6px 13px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .stage-links button:hover,
+  .stage-links button:focus-visible {
+    background: #eeecff;
+    border-color: #938dd7;
+    color: #4339b9;
+  }
+  .lanes {
+    position: relative;
+  }
+  .workspace.board {
+    padding-inline: 16px;
+  }
+}

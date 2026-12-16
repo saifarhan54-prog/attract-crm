@@ -57,9 +57,25 @@ Use the internal /api/v1 prefix and X-Workspace header. The local inbox shows ma
 |GET /notifications|{"unread":2,"items":[{"id":1,"buyer":"Amrita Sarma","lead_id":498,"representative":"Ishita Sen","reason":"First response deadline missed","kind":"alert","elapsed":31,"seen":null,"sent":"2026-12-16T17:53:54.780348Z"},...]}|
 |PATCH /notifications/1?seen=true|No body. Returns id and seen timestamp. Use false to restore unread status.|
 
+## Implemented M4 endpoints
+
+Use the same local /api/v1 header convention. The assigned rep is the recorded actor until login. Stage version and assignment version are independent. Example IDs and dates are illustrative. Use a future date with an explicit offset.
+
+|Method and path|Request and response example|
+|---|---|
+|GET /stages|{"stages":["new","contacted","qualified","visit_booked","visit_done","booked","lost"]}|
+|GET /leads?stage=new&limit=8&page=1|{"total":499,"items":[...]} includes stage_version. Supports q and owner_id.|
+|POST /leads/500/contacts|{"channel":"Phone","note":"Confirmed Sovereign layout","stage_version":0} returns first_contact and response_seconds. The note or optional reason is validated for the Contacted transition.|
+|POST /leads/500/stages|{"stage":"qualified","reason":"Buyer confirmed budget and timeline","stage_version":1} returns {"stage":"qualified","stage_version":2,"id":2}. Invalid or protected moves return 422. Stale open stages return 409.|
+|GET /leads/500/stages|[{"previous":"new","stage":"contacted","actor_id":3,"actor":"Vikram Malhotra","reason":"Confirmed Sovereign layout","at":"2026-12-16T18:05:34Z","version":1},...]|
+|POST /leads/500/tasks|{"title":"Discuss floor plan","description":"Review parking","due":"2026-12-19T11:00:00+05:30"} returns 201 {"id":1,"version":1,"state":"pending"}.|
+|GET /tasks?view=today&page=1|{"counts":{"today":0,"upcoming":1,"overdue":0,"completed":0,"cancelled":0},"items":[]} with 30 per page. Use a count key as view.|
+|GET /tasks?lead_id=500|Same envelope with all buyer tasks and history entries including action, at, due and owner.|
+|PATCH /tasks/1|{"action":"rescheduled","version":1,"due":"2026-12-20T14:30:00+05:30"} returns {"id":1,"version":2,"state":"pending","closed_at":null}. Then {"action":"completed","version":2} closes with a timestamp. Use cancelled to cancel. Stale updates return 409.|
+
 ## Future contract proposal
 
-The remainder describes planned interfaces. The implemented M1 and M2 contract above takes precedence, including raw CSV uploads, local access and page numbers.
+The remainder describes planned interfaces. The implemented M1 through M4 contract above takes precedence, including raw CSV uploads, local access and page numbers.
 
 All paths relative to /api/v1. JSON unless marked CSV. Each row defines request -> success body and specific checks. GET has no body. A admin, M manager, R current owner only, K partner via X-API-Key with named scope. Browser uses expiring HttpOnly SameSite session cookie and CSRF token for mutations. External REST requires a valid active key, compare digest, revoke immediately, never log or return stored secrets. No key in browser code. Provision keys out of band through environment and register only digests. Scope integration reads to approved fields.
 

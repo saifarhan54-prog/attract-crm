@@ -19,7 +19,9 @@ import { Routing } from "./Routing"
 import { Users, ExternalLink, UsersRound, Settings2 } from "lucide-react"
 import { api } from "./api"
 import { Escalations, Notifications, useInbox } from "./Response"
-import { Bell, Clock3 } from "lucide-react"
+import { Pipeline, Tasks } from "./Pipeline"
+import "./pipeline.css"
+import { Bell, Clock3, Columns3, ListChecks } from "lucide-react"
 import { Workspace } from "./Workspace"
 import { Imperial } from "./Enquiry"
 import "./style.css"
@@ -31,17 +33,23 @@ const teamPage = location.pathname === "/team"
 const settingsPage = location.pathname === "/routing"
 const escalations = location.pathname === "/escalations"
 const notifications = location.pathname === "/notifications"
-const section = escalations
-  ? "Escalations"
-  : notifications
-    ? "Notifications"
-    : teamPage
-      ? "Sales team"
-      : settingsPage
-        ? "Routing settings"
-        : statusPage
-          ? "System status"
-          : "Leads"
+const pipeline = location.pathname === "/pipeline"
+const tasks = location.pathname === "/tasks"
+const section = pipeline
+  ? "Sales pipeline"
+  : tasks
+    ? "Follow-ups"
+    : escalations
+      ? "Escalations"
+      : notifications
+        ? "Notifications"
+        : teamPage
+          ? "Sales team"
+          : settingsPage
+            ? "Routing settings"
+            : statusPage
+              ? "System status"
+              : "Leads"
 document.title = publicPage ? "The Imperial Reserve | Guwahati" : section + " | Attract CRM"
 const services = [
   { label: "Backend API", icon: Server, path: "/api/health", expected: "ok", detail: "FastAPI" },
@@ -98,6 +106,14 @@ function App() {
           <a className={section === "Leads" ? "nav active" : "nav"} href="/" title="Leads">
             <Users size={18} />
             {!collapsed && "Leads"}
+          </a>
+          <a className={pipeline ? "nav active" : "nav"} href="/pipeline" title="Sales pipeline">
+            <Columns3 size={18} />
+            {!collapsed && "Sales pipeline"}
+          </a>
+          <a className={tasks ? "nav active" : "nav"} href="/tasks" title="Follow-ups">
+            <ListChecks size={18} />
+            {!collapsed && "Follow-ups"}
           </a>
           <a className={escalations ? "nav active" : "nav"} href="/escalations" title="Escalations">
             <Clock3 size={18} />
@@ -163,7 +179,11 @@ function App() {
           <ChevronRight size={14} />
           <span>{section}</span>
         </header>
-        {notifications ? (
+        {pipeline ? (
+          <Pipeline />
+        ) : tasks ? (
+          <Tasks />
+        ) : notifications ? (
           <Notifications inbox={inbox} />
         ) : escalations ? (
           <Escalations />

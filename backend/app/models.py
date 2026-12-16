@@ -45,6 +45,7 @@ class Lead(Base):
     project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), index=True)
     channel_id: Mapped[int] = mapped_column(ForeignKey("channels.id"), index=True)
     stage: Mapped[str] = mapped_column(default="new")
+    stage_version: Mapped[int] = mapped_column(server_default="0")
     created: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     latest: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
@@ -63,6 +64,52 @@ class Lead(Base):
     contact_channel: Mapped[str | None]
     contact_note: Mapped[str | None]
     contact_rep_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+class Transition(Base):
+    __tablename__ = "transitions"
+    __table_args__ = (
+        UniqueConstraint("lead_id", "version"),
+        CheckConstraint("previous <> stage AND length(trim(reason)) >= 5"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"))
+    version: Mapped[int]
+    previous: Mapped[str]
+    stage: Mapped[str]
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    reason: Mapped[str]
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Task(Base):
+    __tablename__ = "tasks"
+    __table_args__ = (
+        CheckConstraint("state in ('pending','completed','cancelled')"),
+        CheckConstraint("(state='pending') = (closed_at IS NULL)"),
+        Index("tasks_state_due", "state", "due"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    title: Mapped[str]
+    description: Mapped[str]
+    due: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    state: Mapped[str]
+    version: Mapped[int]
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+class TaskEvent(Base):
+    __tablename__ = "task_events"
+    __table_args__ = (UniqueConstraint("task_id", "version"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"))
+    version: Mapped[int]
+    action: Mapped[str]
+    due: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
 
 class Notice(Base):

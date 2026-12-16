@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import WEB_PORT
+from app.pipeline_api import router as pipeline_router
+from app.pipeline import PipelineError
 from app.database import engine
 from app.response_api import router as response_router
 from app.routing_api import router as routing_router
@@ -38,6 +40,12 @@ app.include_router(public)
 app.include_router(internal)
 app.include_router(routing_router)
 app.include_router(response_router)
+app.include_router(pipeline_router)
+
+
+@app.exception_handler(PipelineError)
+async def stage_error(request: Request, exc: PipelineError):
+    return JSONResponse({"detail": str(exc)}, status_code=exc.status)
 
 
 @app.exception_handler(Exception)

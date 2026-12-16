@@ -42,6 +42,14 @@ Use the startup sequence above when upgrading Module 1. Alembic adds routing to 
 
 The seed creates Rajiv Khanna (admin), Nandita Sharma (manager) and four reps in order, Vikram Malhotra, Ishita Sen, Aditya Bora and Meera Kapoor. Repeating seed setup preserves edited pools and availability. For the final assessment keep the rehearsal CSV fresh. See [routing rules](docs/BUSINESS_RULES.md).
 
+## Pipeline and follow-ups
+
+Upgrade with the startup sequence above, including Alembic revision 004. No stage or task backfill is needed. [Pipeline](http://127.0.0.1:5173/pipeline) loads eight cards per stage. Search or filter by representative and use stage shortcuts to scroll across the board. Record successful contact with a specific note before qualifying. Change stage always requires a reason. Visit and booking stages are reserved until their required records can be verified.
+
+Open a buyer to add a follow-up with title, description and IST deadline. [Follow-ups](http://127.0.0.1:5173/tasks) groups open tasks by deadline, with separate completed and cancelled views. Pending work follows current ownership. No customer messages are sent.
+
+The optional [pipeline fixture](seed_data/pipeline.csv) is generated with the other CSVs and contains enquiries only. Import on a fresh demo to practise stage changes. Rhea Kashyap already exists in the verified workspace. Importing her again records another enquiry. New buyers start live response timers.
+
 ## Response monitoring
 
 [Escalations](http://127.0.0.1:5173/escalations) shows overdue buyers and timer settings. Select Standard or Demo and click Save timers **before** creating a new fictional buyer. Both thresholds run from creation. Return to Standard after creating demo leads. Existing timers keep their original settings. [Notifications](http://127.0.0.1:5173/notifications) links each event to its buyer. Use Record contact only after successful contact.
@@ -68,6 +76,6 @@ docker compose exec -T web npm run build
 docker compose logs --tail 30 worker api
 ```
 
-The worker checks PostgreSQL every two seconds without calling the API. Docker checks the freshness of its heartbeat. No customer tasks are scheduled. PostgreSQL uses the private Compose network on port 5432. If a web or API port is busy, edit WEB_PORT or API_PORT in .env and repeat startup. Use localhost or 127.0.0.1 for the development UI.
+The worker checks PostgreSQL every two seconds without calling the API. Docker checks the freshness of its heartbeat. Follow-up deadlines are tracked in the CRM. PostgreSQL uses the private Compose network on port 5432. If a web or API port is busy, edit WEB_PORT or API_PORT in .env and repeat startup. Use localhost or 127.0.0.1 for the development UI.
 
 Run `docker compose stop` to stop only this project's services and `docker compose up -d --wait` to restart. The attract-crm_data volume persists. Avoid volume deletion and global Docker cleanup.

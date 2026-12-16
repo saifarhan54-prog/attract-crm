@@ -1,3 +1,9 @@
+# M4 verification
+
+75 tests passed, including the previous 58. PostgreSQL cases cover concurrent moves, protected stages, missing reasons, transactional contact, historical duration preservation, task dates, owner changes, stale updates, cancellation on loss, rescheduling, overdue filters and completion history. Verified Alembic schema and frontend build.
+
+In Edge, searched seven lanes for fictional buyer Rhea Kashyap, recorded phone contact, submitted a whitespace-only reason (422), qualified with confirmed budget and timeline and opened the buyer profile. Created a 19 December 2026 11:00 IST task, moved it to 20 December 14:30 IST and completed it. Reopened from Completed and inspected both stage events and all three task events. Checked both workspaces at 390px. Database checksums matched for the pre-M4 499 buyers including response fields, 524 submissions and 501 assignments.
+
 # M3 verification
 
 Controlled-clock PostgreSQL tests cover early, exact and late contact, concurrent locking, missed deadlines, repeated ticks, policy snapshots, project exhaustion, no retry loops and legacy exclusion. The migration itself was checked against the running prototype by comparing original buyer, submission and assignment checksums.

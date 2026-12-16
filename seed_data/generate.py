@@ -38,6 +38,7 @@ def write(filename, buyers, repeats):
 if __name__ == "__main__":
     write("leads.csv", [row(f"{a} {b}", 1000+i, i)
                         for i, (a, b) in enumerate(product(FIRST, LAST))], 20)
+    write("pipeline.csv", [row("Rhea Kashyap", 7001, 1), row("Arnav Boro", 7002, 0)], 0)
     write("demo.csv", [row(name, 2000+i, i) for i, name in enumerate(
         ["Mira Kalita", "Kabir Sinha", "Sneha Barman", "Dhruv Shah"])], 1)
     write("rehearsal.csv", [row(name, 3000+i, i) for i, name in enumerate(

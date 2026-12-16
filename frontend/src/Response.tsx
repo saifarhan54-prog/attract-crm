@@ -29,6 +29,7 @@ const duration = (seconds: number) =>
 export function Indicator({ lead }: { lead: Lead }) {
   if (lead.first_contact)
     return <span className="available">Responded · {duration(lead.response_seconds!)}</span>
+  if (["lost", "booked"].includes(lead.stage)) return <small>Closed</small>
   if (!lead.alert_due) return <small>Legacy · no timer</small>
   const overdue = Date.parse(lead.alert_due) <= Date.now()
   return (
@@ -60,7 +61,7 @@ export function ContactCard({ lead, changed }: { lead: Lead; changed: (l: Lead) 
           </p>
           <p>{lead.contact_note}</p>
         </>
-      ) : (
+      ) : ["lost", "booked"].includes(lead.stage) ? null : (
         <>
           {lead.alert_due && lead.replace_due ? (
             <>
@@ -82,7 +83,10 @@ export function ContactCard({ lead, changed }: { lead: Lead; changed: (l: Lead) 
                 setError("")
                 const data = Object.fromEntries(new FormData(e.currentTarget))
                 try {
-                  await post("leads/" + lead.id + "/contacts", data)
+                  await post("leads/" + lead.id + "/contacts", {
+                    ...data,
+                    stage_version: lead.stage_version,
+                  })
                   changed(await request("leads/" + lead.id))
                 } catch (err) {
                   setError((err as Error).message)
@@ -102,8 +106,8 @@ export function ContactCard({ lead, changed }: { lead: Lead; changed: (l: Lead) 
                 </select>
               </label>
               <label>
-                Contact note
-                <input required name="note" maxLength={500} />
+                Contact note and stage reason
+                <input required minLength={5} name="note" maxLength={500} />
               </label>
               <div className="actions">
                 <button className="primary" disabled={busy}>

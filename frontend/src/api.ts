@@ -24,6 +24,7 @@ export type Lead = Enquiry & {
   escalation: string | null
   contact_channel: string | null
   contact_note: string | null
+  stage_version: number
   stage: string
   created: string
   latest: string

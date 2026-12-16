@@ -89,7 +89,11 @@ def visible_leads(
     if response == "contacted":
         stmt = stmt.where(Lead.first_contact.is_not(None))
     elif response in ("unanswered", "overdue", "blocked"):
-        stmt = stmt.where(Lead.first_contact.is_(None), Lead.alert_due.is_not(None))
+        stmt = stmt.where(
+            Lead.first_contact.is_(None),
+            Lead.alert_due.is_not(None),
+            Lead.stage.not_in(["booked", "lost"]),
+        )
         if response == "overdue":
             stmt = stmt.where(Lead.alert_due <= func.now())
         if response == "blocked":
@@ -157,6 +161,7 @@ def summaries(db, stmt):
         Lead.created,
         Lead.latest,
         Lead.stage,
+        Lead.stage_version,
         Lead.owner_id,
         Lead.version,
         Lead.first_contact,

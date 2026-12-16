@@ -23,6 +23,13 @@ Nullable leads.alert_due and replace_due are indexed UTC instants. Migration lea
 
 Leads store alerted_at, escalation (null, reassigned, blocked or resolved), first_contact, response_seconds, contact_channel, contact_note and contact_rep_id (owner at contact). Notices reference the buyer, manager and representative at the event and store reason, elapsed whole seconds, sent and optional seen timestamps. Unique (lead_id, manager_id, kind) prevents duplicate alert and outcome notices. No browser job or in-memory queue is required.
 
+## Pipeline migration 004
+
+- leads.stage_version starts at zero independently of the assignment version. Existing stages and response fields are untouched.
+- transitions records previous and next stage, actor user ID, reason and UTC instant. Unique (lead_id, version) provides order and a stable event ID for a future webhook outbox. No synthetic rows for historical buyers.
+- tasks links a lead to title, description, due instant, state, version, nullable closed_at and closed_owner_id. Pending rows have no closure time. Indexes cover lead_id and (state, due).
+- task_events links task, version, action, owner and due instant at each event time. Unique (task_id, version). Writes lock the buyer before the task. Terminal changes and task cancellation commit together.
+
 ## Future schema proposal
 
 This design reference includes later fields. The migration above governs current storage.

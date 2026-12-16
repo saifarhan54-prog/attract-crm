@@ -1,4 +1,5 @@
 import { ContactCard, Indicator } from "./Response"
+import { BuyerFlow, stages } from "./Pipeline"
 import { Ownership, type Rep } from "./Routing"
 import { useEffect, useState, useRef, type ReactNode } from "react"
 import {
@@ -142,7 +143,7 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
   if (!lead) return <p>{error || "Loading profile…"}</p>
   return (
     <>
-      <span className="stage">{lead.stage}</span>
+      <span className="stage">{stages[lead.stage]}</span>
       <h2>{lead.name}</h2>
       <p>{lead.project_id} · The Imperial Reserve, Guwahati</p>
       <div className="summary">
@@ -157,6 +158,13 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
       <p>
         Created {date(lead.created)} · Latest {date(lead.latest)} IST
       </p>
+      <BuyerFlow
+        lead={lead}
+        changed={(next) => {
+          setLead(next)
+          refresh()
+        }}
+      />
       <ContactCard
         lead={lead}
         changed={(next) => {
@@ -370,7 +378,7 @@ export function Workspace() {
         ["legacy", "Legacy"],
       ],
     ],
-    ["stage", "stages", [["new", "New"]]],
+    ["stage", "stages", Object.entries(stages)],
   ] as const
   return (
     <main className="workspace">
@@ -514,7 +522,7 @@ export function Workspace() {
                     )}
                   </td>
                   <td>
-                    <span className="stage">{l.stage}</span>
+                    <span className="stage">{stages[l.stage]}</span>
                     <div>
                       <Indicator lead={l} />
                     </div>

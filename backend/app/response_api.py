@@ -42,6 +42,8 @@ def save(data: Thresholds, db: Session = Depends(database)):
 class ContactInput(BaseModel):
     channel: Literal["Phone", "Email", "In person", "WhatsApp"]
     note: str = Field(max_length=500)
+    reason: str | None = None
+    stage_version: StrictInt = 0
 
 
 @router.post("/leads/{lead_id}/contacts")
@@ -49,7 +51,14 @@ def record(lead_id: int, data: ContactInput, db: Session = Depends(database)):
     if not data.note.strip() or "\0" in data.note:
         raise HTTPException(422, "Enter a contact note")
     with db.begin():
-        lead = contact(db, lead_id, data.channel, data.note.strip())
+        lead = contact(
+            db,
+            lead_id,
+            data.channel,
+            data.note.strip(),
+            reason=data.reason,
+            stage_version=data.stage_version,
+        )
         if not lead:
             raise HTTPException(404, "Unknown buyer")
         return dict(

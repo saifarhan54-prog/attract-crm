@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Lead, Notice, User
 from app.routing import locked_policy, rotate
+from app.pipeline import transition, PipelineError
 
 
 def utcnow():
@@ -45,10 +46,12 @@ def alert(db, lead, now):
         lead.alerted_at = now
 
 
-def contact(db, lead_id, channel, note, clock=utcnow):
+def contact(db, lead_id, channel, note, clock=utcnow, *, reason=None, stage_version=0):
     lead = db.get(Lead, lead_id, with_for_update=True, populate_existing=True)
     if not lead or lead.first_contact:
         return lead
+    if lead.stage != "new":
+        raise PipelineError("Contact requires an open new buyer")
     now = clock()
     if lead.alert_due and now > lead.alert_due and lead.stage not in ("lost", "booked"):
         alert(db, lead, now)
@@ -57,6 +60,9 @@ def contact(db, lead_id, channel, note, clock=utcnow):
     lead.contact_rep_id = lead.owner_id
     lead.contact_channel = channel
     lead.contact_note = note
+    transition(
+        db, lead, "contacted", note if reason is None else reason, stage_version, now
+    )
     return lead
 
 
