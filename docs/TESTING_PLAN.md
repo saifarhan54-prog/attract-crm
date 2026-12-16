@@ -1,3 +1,13 @@
+# Verification record for M1
+
+16 December 2026. Run the [README verification commands](../README.md). Each intake test uses its own randomly named PostgreSQL schema. The suite creates and removes only those test schemas.
+
+- 23 tests passed including the five foundation tests. One upstream Starlette/AnyIO warning. Six simultaneous enquiries yielded one buyer and five returns. Database uniqueness, identifier aliases, two-profile conflict, review, rollback, mixed CSV counts, replay, malformed files, hierarchy validation, filtering, formula escaping and public privacy passed.
+- Applied 001_intake and ran alembic check. TypeScript and Vite production build passed.
+- On empty buyer tables the seed CSV produced 480 new, 20 merged, zero invalid and zero conflicting rows. Confirm five sources. The seed command replay preserved total rows.
+- Edge at 1440px. Submit Priya Sharma via default page and property portal link, then enter Rohan Das manually as Private Preview / Referral / Resident network. Upload demo.csv once. Observed 4 new, 1 merged, 0 invalid and 0 conflicts. Search Priya by email, inspect two chronological records with Website first, then Property Portal. SQL confirmed both on buyer 481. Filtered CSV contained only Priya, full CSV had 486 unique IDs. Pagination worked. At 390px width the lead list, enquiry and status pages had no horizontal overflow.
+- These counts depend on starting state. Use rehearsal.csv once on the current local instance for another 4/1 split. Future test scenarios below remain plans unless covered above.
+
 # Testing plan
 
 Planned checks only. Use Pytest with isolated migrated PostgreSQL, API clients per role, injected UTC clock, independent racing sessions and a local recording webhook receiver. Assert persisted rows and responses after commits. Run actual worker separately for restart and wall-clock checks. Use focused frontend tests for forms, scope, stale edits and accessibility. Repeat with fresh fixtures. All expected outcomes in a row must hold to pass.
@@ -7,7 +17,7 @@ Planned checks only. Use Pytest with isolated migrated PostgreSQL, API clients p
 |T1|Web, manual and CSV intake with valid channel, one malformed phone, unknown triple and bad headers. Export and parse CSV.|Valid rows persist with matching fields. Invalid rows have numbers, bad header writes nothing. Export counts and escaped values match scope.|
 |T2|Submit +919000000001 and local equivalent concurrently, then same email with changed case and new phone. Try phone of A and email of B. Replay request.|One lead, three distinct valid submissions, aliases and unchanged first source. Conflict 409 changes neither buyer. Replay adds nothing. Force rollback after assignment and verify no partial rows or events.|
 |T3|Four active ordered reps, five unique leads, repeat first, then sixth. Race two fresh submissions.|Owners 1,2,3,4,1,1,2. Next two consume positions 3 and 4 once in either commit order.|
-|T4|Temporary projects P1/P2 with disjoint pools. Disable a rep, exhaust pool, try blank reason, two edits at same version and return after manual change.|Only eligible project reps selected. Empty pool visible to manager. Blank rejected. One edit wins and one conflicts. Return retains replacement and history.|
+|T4|Temporary projects TIR-GHY and an isolated second fixture with disjoint pools. Disable a rep, exhaust pool, try blank reason, two edits at same version and return after manual change.|Only eligible project reps selected. Empty pool visible to manager. Blank rejected. One edit wins and one conflicts. Return retains replacement and history.|
 |T5|A=5 B=10. Contact at 4, 5, 6 minutes or never. Advance to 10 and run two workers.|First two on time. Late and unanswered alert once each. Only unanswered changes owner once with reason. No alternative produces exception.|
 |T5b|Demo clock at 29, 30, 59 and 60 seconds from creation with worker ticks.|No action, alert, no further action, one reassignment respectively. Verify standard configuration remains 300/600 seconds.|
 |T6|Close browsers, halt worker across both deadlines, restart twice. Race contact with replacement. Repeat with browser closed and worker running normally.|Durable alert then one eligible replacement, no duplicate rows. Committed contact blocks later replacement. Normal run within one poll of due time.|

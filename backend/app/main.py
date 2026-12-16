@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 from app.config import WEB_PORT
 from app.database import engine
 from app.routes import router
+from app.leads import public, internal
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 logging.basicConfig(level=logging.INFO)
 
@@ -23,9 +25,15 @@ app = FastAPI(title="Attract CRM", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[f"http://{host}:{WEB_PORT}" for host in ("localhost", "127.0.0.1")],
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["X-Workspace", "Idempotency-Key"],
+)
+app.add_middleware(
+    TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
 )
 app.include_router(router)
+app.include_router(public)
+app.include_router(internal)
 
 
 @app.exception_handler(Exception)

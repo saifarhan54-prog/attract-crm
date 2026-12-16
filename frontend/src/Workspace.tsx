@@ -1,0 +1,502 @@
+import { useEffect, useState, useRef, type ReactNode } from "react"
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Search,
+  X,
+} from "lucide-react"
+import {
+  date,
+  download,
+  post,
+  request,
+  unique,
+  type Activity,
+  type Channel,
+  type Conflict,
+  type Lead,
+  type Report,
+} from "./api"
+import { EnquiryForm } from "./Enquiry"
+
+function Panel({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  return (
+    <dialog ref={ref} onCancel={close} aria-label={title}>
+      <div className="bar">
+        <h2>{title}</h2>
+        <button aria-label="Close" onClick={close}>
+          <X size={19} />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+
+function Importer({ refresh }: { refresh: () => void }) {
+  const [report, setReport] = useState<Report>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const key = useRef(crypto.randomUUID())
+  return (
+    <>
+      <p>
+        Upload a UTF-8 CSV with up to 1,000 rows (2 MiB). Each upload records new enquiries, including
+        returns.
+      </p>
+      <button
+        className="link"
+        onClick={() => download("imports/leads/template", "template").catch((e) => setError(e.message))}
+      >
+        Download template
+      </button>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault()
+          const file = new FormData(e.currentTarget).get("file") as File
+          setBusy(true)
+          setError("")
+          setReport(undefined)
+          try {
+            const result = await request("imports/leads?batch_id=" + key.current, {
+              method: "POST",
+              body: file,
+            })
+            setReport(result)
+            refresh()
+          } catch (err) {
+            setError((err as Error).message)
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        <input
+          type="file"
+          aria-label="Lead CSV"
+          required
+          accept=".csv"
+          name="file"
+          disabled={busy}
+          onChange={() => {
+            key.current = crypto.randomUUID()
+            setReport(undefined)
+          }}
+        />
+        <button className="primary" disabled={busy || !!report}>
+          {busy ? "Importing…" : "Import enquiries"}
+        </button>
+      </form>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {report && (
+        <section className="summary" role="status">
+          <strong>
+            {report.total} processed · {report.new} new · {report.merged} merged · {report.invalid}{" "}
+            invalid · {report.conflict} conflicts
+          </strong>
+          {report.errors.map((e) => (
+            <p key={e.row}>
+              Row {e.row} · {e.message || "Identity conflict — see Review"}
+            </p>
+          ))}
+        </section>
+      )}
+    </>
+  )
+}
+
+function Profile({ id }: { id: number }) {
+  const [lead, setLead] = useState<Lead>()
+  const [events, setEvents] = useState<Activity[]>([])
+  const [error, setError] = useState("")
+  useEffect(() => {
+    Promise.all([request("leads/" + id), request("leads/" + id + "/events")])
+      .then(([data, history]) => {
+        setLead(data)
+        setEvents(history)
+      })
+      .catch((e) => setError(e.message))
+  }, [id])
+  if (!lead) return <p>{error || "Loading profile…"}</p>
+  return (
+    <>
+      <span className="stage">{lead.stage}</span>
+      <h2>{lead.name}</h2>
+      <p>{lead.project_id} · The Imperial Reserve, Guwahati</p>
+      <div className="summary">
+        {lead.contacts.map((c) => (
+          <p key={c.value}>{c.value}</p>
+        ))}
+        <small>Provided on enquiries · Ownership unverified</small>
+      </div>
+      <p>
+        First source <strong>{lead.source}</strong> · {lead.duplicates} repeat enquiries
+      </p>
+      <p>
+        Created {date(lead.created)} · Latest {date(lead.latest)} IST
+      </p>
+      <h3>Enquiry history</h3>
+      <ol>
+        {events.map(({ id, received, fields: f, result, origin }) => (
+          <li key={id} className="entry">
+            <small>
+              {date(received)} IST · {origin}
+            </small>
+            <h4>
+              {result === "new" ? "Buyer created" : "Enquiry merged"} · {f.source}
+            </h4>
+            <p>
+              {f.campaign} / {f.source} / {f.sub_source}
+            </p>
+            <p>{[f.name, f.phone, f.email].filter(Boolean).join(" · ")}</p>
+            <p>{[f.project_id, f.configuration, f.budget, f.timeline].filter(Boolean).join(" · ")}</p>
+            <p className="whitespace-pre-wrap">{f.notes}</p>
+          </li>
+        ))}
+      </ol>
+    </>
+  )
+}
+
+function Review({ open }: { open: (id: number) => void }) {
+  const [items, setItems] = useState<Conflict[]>()
+  const [error, setError] = useState("")
+  const reload = () =>
+    request("conflicts")
+      .then(setItems)
+      .catch((e) => setError(e.message))
+  useEffect(() => {
+    void reload()
+  }, [])
+  return (
+    <>
+      <p>
+        Phone and email point to different buyers. Inspect both profiles, record your decision and submit
+        corrected details separately. Review never merges buyers.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      {items?.length === 0 && <div className="summary">No open conflicts</div>}
+      {items?.map((c) => (
+        <form
+          key={c.id}
+          className="entry"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            try {
+              await post("conflicts/" + c.id + "/review", {
+                note: new FormData(e.currentTarget).get("note"),
+              })
+              await reload()
+            } catch (err) {
+              setError((err as Error).message)
+            }
+          }}
+        >
+          <h4>
+            {c.fields.name} · {date(c.received)}
+          </h4>
+          <p>
+            {[
+              c.fields.campaign,
+              c.fields.source,
+              c.fields.sub_source,
+              c.fields.configuration,
+              c.fields.budget,
+              c.fields.timeline,
+              c.fields.notes,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <button type="button" className="link" onClick={() => open(c.phone_match)}>
+            #{c.phone_match} · {c.fields.phone}
+          </button>
+          <button type="button" className="link" onClick={() => open(c.email_match)}>
+            #{c.email_match} · {c.fields.email}
+          </button>
+          <input
+            name="note"
+            aria-label="Review note"
+            placeholder="Review note"
+            maxLength={500}
+            required
+          />
+          <button className="secondary">Mark reviewed</button>
+        </form>
+      ))}
+    </>
+  )
+}
+
+const initial = { q: "", project_id: "", campaign: "", source: "", stage: "" }
+
+export function Workspace() {
+  const [channels, setChannels] = useState<Channel[]>([])
+  const [projects, setProjects] = useState<{ id: string; name: string }[]>([])
+  const [filters, setFilters] = useState(initial)
+  const [page, setPage] = useState(1)
+  const [revision, setRevision] = useState(0)
+  const [result, setResult] = useState<{ items: Lead[]; total: number }>()
+  const [panel, setPanel] = useState("")
+  const [id, setId] = useState(0)
+  const [notice, setNotice] = useState("")
+  const [error, setError] = useState("")
+  const [catalogError, setCatalogError] = useState("")
+  const params = new URLSearchParams(filters).toString()
+  function open(id: number) {
+    setId(id)
+    setPanel("Buyer profile")
+  }
+  function refresh() {
+    setRevision((n) => n + 1)
+  }
+  function reset() {
+    setFilters(initial)
+    setPage(1)
+  }
+  useEffect(() => {
+    Promise.all([request("channels"), request("projects")])
+      .then(([c, p]) => {
+        if (!p.length || !c.length) throw Error("Load the project catalogue before intake.")
+        setChannels(c)
+        setProjects(p)
+        setCatalogError("")
+      })
+      .catch((e) => setCatalogError(e.message))
+  }, [revision])
+  useEffect(() => {
+    let active = true
+    setResult(undefined)
+    setError("")
+    const timer = setTimeout(
+      () =>
+        request("leads?" + params + "&page=" + page)
+          .then((r) => {
+            if (active) {
+              if (page > 1 && !r.items.length) setPage(1)
+              else setResult(r)
+            }
+          })
+          .catch((e) => {
+            if (active) setError(e.message)
+          }),
+      180,
+    )
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [params, page, revision])
+  const options = [
+    ["project_id", "projects", projects.map((p) => [p.id, p.name])],
+    ["campaign", "campaigns", unique(channels.map((c) => c.campaign)).map((v) => [v, v])],
+    ["source", "sources", unique(channels.map((c) => c.source)).map((v) => [v, v])],
+    ["stage", "stages", [["new", "New"]]],
+  ] as const
+  return (
+    <main className="workspace">
+      <div className="bar">
+        <div>
+          <h1>Leads</h1>
+          <p>Buyer profiles and enquiry history</p>
+        </div>
+        <div className="actions">
+          <button className="secondary" onClick={() => setPanel("Import CSV")}>
+            <ArrowUpFromLine />
+            Import CSV
+          </button>
+          <button
+            className="secondary"
+            onClick={() =>
+              download("exports/leads?" + params, "leads").catch((e) => setError(e.message))
+            }
+          >
+            <ArrowDownToLine />
+            Export
+          </button>
+          <button className="primary" disabled={!channels.length} onClick={() => setPanel("Add lead")}>
+            <Plus />
+            Add lead
+          </button>
+        </div>
+      </div>
+      {notice && (
+        <div role="status" className="summary">
+          {notice}
+          {id > 0 && (
+            <button className="link" onClick={() => open(id)}>
+              View profile
+            </button>
+          )}
+        </div>
+      )}
+      {(error || catalogError) && (
+        <p className="error" role="alert">
+          {error || catalogError} <button onClick={refresh}>Retry</button>
+        </p>
+      )}
+      <section className="panel">
+        <div className="tools">
+          <label>
+            <Search size={17} />
+            <input
+              type="search"
+              aria-label="Search leads"
+              placeholder="Search name, phone or email"
+              value={filters.q}
+              onChange={(e) => {
+                setFilters({ ...filters, q: e.target.value })
+                setPage(1)
+              }}
+            />
+          </label>
+          <button className="link" onClick={() => setPanel("Review conflicts")}>
+            Review conflicts
+          </button>
+        </div>
+        <div className="filters">
+          {options.map(([key, label, values]) => (
+            <select
+              key={key}
+              aria-label={label}
+              value={filters[key]}
+              onChange={(e) => {
+                setFilters({ ...filters, [key]: e.target.value })
+                setPage(1)
+              }}
+            >
+              <option value="">All {label}</option>
+              {values.map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          ))}
+          <button className="link" onClick={reset}>
+            Reset
+          </button>
+        </div>
+        {result?.items.length ? (
+          <table>
+            <thead>
+              <tr>
+                {["Buyer", "Project", "First source", "Stage", "Repeats", "Latest enquiry · IST"].map(
+                  (t) => (
+                    <th key={t}>{t}</th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {result.items.map((l) => (
+                <tr key={l.id}>
+                  <td>
+                    <button
+                      className="buyer"
+                      onClick={() => {
+                        setNotice("")
+                        open(l.id)
+                      }}
+                    >
+                      <span className="avatar">
+                        {l.name
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((n) => n[0])
+                          .join("")}
+                      </span>
+                      <span>
+                        {l.name}
+                        <small>{l.phone}</small>
+                      </span>
+                    </button>
+                  </td>
+                  <td>
+                    {l.project_id}
+                    <small>{l.configuration}</small>
+                  </td>
+                  <td>
+                    {l.source}
+                    <small>{l.campaign}</small>
+                  </td>
+                  <td>
+                    <span className="stage">{l.stage}</span>
+                  </td>
+                  <td>
+                    {l.duplicates}
+                    <span className="mobile-only"> repeats</span>
+                  </td>
+                  <td>{date(l.latest)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="empty">
+            {error
+              ? "Unable to load leads"
+              : result
+                ? "No buyers found. Add a lead or adjust the filters."
+                : "Loading leads…"}
+          </p>
+        )}
+        <div className="pager">
+          {result && (
+            <>
+              {result.total} {result.total === 1 ? "buyer" : "buyers"} · Page {page} of{" "}
+              {Math.max(1, Math.ceil(result.total / 20))}
+            </>
+          )}
+          <button aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}>
+            <ChevronLeft />
+          </button>
+          <button
+            aria-label="Next page"
+            disabled={!result || page * 20 >= result.total}
+            onClick={() => setPage(page + 1)}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+      </section>
+      {panel && (
+        <Panel title={panel} close={() => setPanel("")}>
+          {panel === "Import CSV" && <Importer refresh={refresh} />}
+          {panel === "Review conflicts" && <Review open={open} />}
+          {panel === "Buyer profile" && <Profile id={id} />}
+          {panel === "Add lead" && (
+            <EnquiryForm
+              projects={projects}
+              channels={channels}
+              saved={(outcome, id) => {
+                setPanel("")
+                setId(id || 0)
+                reset()
+                refresh()
+                setNotice(
+                  outcome === "new"
+                    ? "Buyer created"
+                    : outcome === "merged"
+                      ? "Enquiry merged into existing profile"
+                      : "Identity conflict. Open Review conflicts to inspect both profiles.",
+                )
+              }}
+            />
+          )}
+        </Panel>
+      )}
+    </main>
+  )
+}

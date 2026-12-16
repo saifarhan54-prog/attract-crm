@@ -1,6 +1,6 @@
 # Product requirements and traceability
 
-Authority: Namaskar AI assessment (local PDF excluded from Git), pp. 1-3. P0 means compulsory. Each row links an observable acceptance criterion to test IDs in [Testing plan](TESTING_PLAN.md). M numbers follow section 03 exactly. The owner approved the blueprint with Milestone 0 refinements. See [approved defaults](BUSINESS_RULES.md) and [research](MARKET_RESEARCH.md). Separate product choices from PDF requirements. Foundation verified. No business module is implemented.
+Authority: Namaskar AI assessment (local PDF excluded from Git), pp. 1-3. P0 means compulsory. Each row links an observable acceptance criterion to test IDs in [Testing plan](TESTING_PLAN.md). M numbers follow section 03 exactly. The owner approved the blueprint with Milestone 0 refinements. See [approved defaults](BUSINESS_RULES.md) and [research](MARKET_RESEARCH.md). Separate product choices from PDF requirements. Foundation verified. M1 is implemented for the local prototype.
 
 ## Core user stories and acceptance matrix
 
@@ -38,11 +38,16 @@ Stack is free subject to section 04. Payments, production hosting and security b
 
 The [guided exercise](MARKET_RESEARCH.md) informs the dashboard and buyer profile. The action-first dashboard, unified buyer identity, complete interaction history, proactive opportunity recovery, explainable next-action recommendations and combined marketing and sales intelligence are owner preferences. Pulse Action Centre is optional and must never delay M1-M8 in assessment order.
 
+The Imperial Reserve, Guwahati (TIR-GHY) is a fictional ultra-luxury residential development in Guwahati, Assam. Its tagline is "A residence beyond the ordinary."
+
+- Tower 1 Windsor, Tower 2 Sovereign and Tower 3 Regent. Retain unit codes such as T1-0504.
+- 3 BHK ₹1.2–1.6 crore, 4 BHK ₹1.8–2.5 crore, penthouses ₹3.2–4.5 crore.
+
 Use this fictional reference across seed data, UI demos, documentation and explanations. Reuse the same identifiers and scenario whenever these people appear. Extend the roster with realistic fictional Indian identities and property requirements. Avoid generic labels and never use actual customer data. Use +9190000XXXXX and example.com for fictional contacts.
 
 |Buyer|Phone and email|Project and requirement|Enquiry scenario|
 |---|---|---|---|
-|Priya Sharma|+919000000017, priya.sharma@example.com|P1, Kopou Grove, Guwahati. Two-bedroom flat near schools, INR 68 lakh ceiling.|Portal enquiry followed by website form. Rep Arjun Mehta records a missed visit and arranges a replacement that Priya attends.|
-|Rohan Das|+919000000018, rohan.das@example.com|P1, Kopou Grove, Guwahati. Three-bedroom flat with parking, INR 92 lakh ceiling.|Website enquiry requesting a weekend visit with rep Ananya Baruah.|
+|Priya Sharma|+919000000017, priya.sharma@example.com|TIR-GHY, The Imperial Reserve, Guwahati. Windsor 3 BHK near schools, INR 1.50 crore ceiling.|Website enquiry followed by property portal. Rep Arjun Mehta records a missed visit and arranges a replacement that Priya attends.|
+|Rohan Das|+919000000018, rohan.das@example.com|TIR-GHY, The Imperial Reserve, Guwahati. Sovereign 4 BHK with two parking spaces, INR 2.2 crore ceiling.|Manual referral requesting a weekend visit with rep Ananya Baruah.|
 
 These scenarios are illustrative. Derive displayed outcomes and metrics only from actual fixture or application records.

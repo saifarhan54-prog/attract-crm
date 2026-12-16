@@ -1,6 +1,6 @@
 # Attract CRM
 
-Milestone 0 provides a local connectivity screen, FastAPI, PostgreSQL, Alembic and an independent APScheduler worker. Business modules and the future seed command are pending.
+Local real estate intake prototype for **The Imperial Reserve, Guwahati** (TIR-GHY). Use only fictional details. The internal workspace has no login yet. Keep both ports bound to loopback and never publish or tunnel the development stack.
 
 ## Start on Windows
 
@@ -10,13 +10,30 @@ Start Docker Desktop with Linux containers. From PowerShell in this directory ru
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1
 docker compose build api web
 docker compose run --rm api alembic upgrade head
+docker compose run --rm api python -m app.seed
 docker compose up -d --wait
 docker compose ps
 ```
 
 Setup creates a local .env with a random database password only if absent. Keep it private and retain it alongside the existing database volume. The worker shares the API image, so build api before starting the worker. Rebuild and repeat migrations and startup after code changes. Dependencies install inside Docker from requirements.txt and package-lock.json.
 
-Open [the status page](http://127.0.0.1:5173) and press **Check again** to refresh both results. [Interactive API docs](http://127.0.0.1:8001/docs) describe the two checks.
+## Try lead capture
+
+- [Leads](http://127.0.0.1:5173/) supports manual capture, search, first-source filters, CSV transfer and conflict review. Select a buyer's name to open their complete enquiry history.
+- [Public enquiry](http://127.0.0.1:5173/enquire) uses the Website channel by default. [Property portal link](http://127.0.0.1:5173/enquire?campaign=Imperial+Launch&source=Property+Portal&sub_source=99acres) records another channel for the same project. See [API examples](docs/API_SPECIFICATION.md).
+- The startup command loads the catalogue only. For the fictional 500-row fixture run this one PowerShell command after startup.
+
+```powershell
+Get-Content seed_data/leads.csv | docker compose exec -T api python -m app.seed --leads
+```
+
+On an empty catalogue of buyers expect 480 new and 20 merged from five sources. Rerunning the command replays stored outcomes without adding history. Regenerate all CSVs with `python seed_data/generate.py`. Keep the v1 seed unchanged when reusing its keys.
+
+Upload [demo.csv](seed_data/demo.csv) from Import CSV for four new buyers and one return. This file has already been exercised locally. [rehearsal.csv](seed_data/rehearsal.csv) gives the same split with fresh contacts. A subsequent manual upload of either file records five returns. Use the downloaded template for imports. The export is a spreadsheet report with extra columns and formula escaping.
+
+## Connectivity
+
+Open [the status page](http://127.0.0.1:5173/status) and press **Check again** to refresh both results. [Interactive API docs](http://127.0.0.1:8001/docs) describe the two checks.
 
 |GET endpoint|Successful response|Meaning|
 |---|---|---|

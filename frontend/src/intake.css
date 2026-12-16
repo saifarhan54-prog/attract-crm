@@ -1,0 +1,503 @@
+.workspace {
+  max-width: 1440px;
+  margin: auto;
+  padding: 36px 3.5%;
+  color: #1a2440;
+}
+.bar,
+.actions,
+.primary,
+.secondary,
+.tools,
+.filters,
+.pager,
+.buyer,
+.tools label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar,
+.tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.actions,
+.filters,
+.pager {
+  flex-wrap: wrap;
+}
+.workspace h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+  font-weight: 650;
+}
+.workspace p,
+.workspace small,
+dialog small {
+  color: #55647b;
+}
+.workspace .panel {
+  margin-top: 26px;
+}
+.workspace svg,
+dialog button svg {
+  width: 16px;
+  height: 16px;
+}
+.primary,
+.secondary {
+  background: white;
+  border: 1px solid #dae0eb;
+  padding: 10px 15px;
+  justify-content: center;
+  font-weight: 600;
+}
+.primary,
+.primary:hover {
+  background: #4a43cd;
+  color: white;
+  border-color: transparent;
+}
+.primary:hover {
+  filter: brightness(1.12);
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.link {
+  font-weight: 600;
+  color: #4943bb;
+}
+.tools,
+.filters,
+.pager {
+  padding: 16px 20px;
+}
+.filters {
+  padding-top: 0;
+}
+.tools label {
+  width: min(360px, 100%);
+  position: relative;
+}
+.tools svg {
+  position: absolute;
+  left: 12px;
+  color: #67728a;
+}
+.tools input {
+  padding-left: 38px;
+}
+input,
+select,
+textarea {
+  display: block;
+  border: 1px solid #d6dce7;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  color: #18253b;
+  background: white;
+  border-radius: 7px;
+  padding: 10px 12px;
+  font:
+    400 14px/1.4 "Segoe UI",
+    sans-serif;
+}
+select {
+  cursor: pointer;
+}
+.filters select {
+  width: auto;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+.workspace table {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+th {
+  font-size: 12px;
+  color: #57667c;
+  font-weight: 600;
+  background: #f7f9fc;
+}
+th,
+td {
+  padding: 13px;
+  border-block: 1px solid #eaf0f5;
+  overflow-wrap: anywhere;
+}
+th:first-child,
+td:first-child {
+  padding-left: 20px;
+}
+tbody tr:hover {
+  background: #fafaff;
+}
+.buyer {
+  text-align: left;
+  padding: 0;
+  font-weight: 600;
+}
+.buyer:hover {
+  color: #4943bb;
+  background: none;
+}
+.avatar,
+.stage {
+  background: #efedff;
+  color: #534ab3;
+  font-weight: 600;
+  border-radius: 50%;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  flex: none;
+  font-size: 12px;
+}
+tr:nth-child(3n + 2) .avatar {
+  background: #dcf5f2;
+  color: #136758;
+}
+tr:nth-child(3n) .avatar {
+  background: #ffefd9;
+  color: #914913;
+}
+.stage {
+  display: inline-block;
+  border-radius: 20px;
+  font-size: 12px;
+  color: #2158ac;
+  background: #e9f2ff;
+  padding: 3px 10px;
+  text-transform: capitalize;
+}
+td small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.pager {
+  justify-content: flex-end;
+  font-size: 13px;
+  color: #55647b;
+}
+.empty {
+  padding: 72px 20px;
+  text-align: center;
+}
+.mobile-only {
+  display: none;
+}
+dialog {
+  margin: auto;
+  width: min(610px, 96vw);
+  max-height: 92dvh;
+  border-radius: 16px;
+  padding: 26px;
+  background: white;
+  color: #18253b;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #0e163759;
+  backdrop-filter: blur(3px);
+}
+dialog h2,
+dialog h3 {
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+dialog h3 {
+  margin-top: 24px;
+  font-size: 16px;
+}
+dialog .bar {
+  border-bottom: 1px solid #e3e7ef;
+  padding-bottom: 15px;
+  margin-bottom: 20px;
+}
+dialog input[type="file"],
+dialog form.entry input {
+  margin: 14px 0;
+}
+input::file-selector-button {
+  margin-right: 12px;
+  color: #4943bb;
+  cursor: pointer;
+  font-weight: 600;
+}
+.entry {
+  margin: 18px 0 0 6px;
+  border-left: 2px solid #dddffa;
+  padding: 0 0 8px 18px;
+  position: relative;
+}
+.entry:before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  position: absolute;
+  left: -6px;
+  top: 6px;
+  background: #5148da;
+  border-radius: 50%;
+}
+.entry h4 {
+  font-weight: 600;
+  font-size: 15px;
+  margin: 4px 0;
+}
+.entry p {
+  margin-top: 3px;
+}
+.summary {
+  margin: 16px 0;
+  background: #eef3fc;
+  padding: 14px 18px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.fields label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.fields :is(input, select, textarea) {
+  margin-top: 6px;
+}
+.wide {
+  grid-column: 1/-1;
+}
+.error,
+.workspace .error {
+  color: #992b17;
+  background: #fff1e8;
+  padding: 10px;
+  border-radius: 6px;
+}
+.estate {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+  background: #faf8f0;
+  color: #113e34;
+}
+.identity,
+.invitation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 54px 7%;
+}
+.identity {
+  background: radial-gradient(ellipse at 55% 46%, #15483c, #062d28 80%);
+  color: #faf5e6;
+  text-align: center;
+  outline: 1px solid #d9bf824d;
+  outline-offset: -17px;
+  font-family: Georgia, serif;
+}
+.seal {
+  border: 1px solid #d9bd84;
+  color: #e4c890;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  transform: rotate(45deg);
+  margin: 6px auto 34px;
+  outline: 1px solid #d9bd8470;
+  outline-offset: 4px;
+}
+.seal span {
+  transform: rotate(-45deg);
+  font-size: 26px;
+  letter-spacing: -3px;
+  padding-right: 3px;
+}
+.estate-label {
+  text-transform: uppercase;
+  font:
+    600 10px/1.7 "Segoe UI",
+    sans-serif;
+  letter-spacing: 0.24em;
+  color: #82612f;
+}
+.identity .estate-label,
+.identity dt {
+  color: #dfc58f;
+}
+.identity h1 {
+  font-size: clamp(48px, 5.7vw, 96px);
+  letter-spacing: -0.047em;
+  line-height: 0.99;
+  margin: 20px 0;
+}
+.identity em {
+  color: #ecd4a3;
+}
+.tagline {
+  font-size: clamp(16px, 1.4vw, 22px);
+  font-style: italic;
+}
+.skyline {
+  color: #d9be87;
+  width: min(100%, 540px);
+  margin: 30px 0 12px;
+  border-bottom: 1px solid;
+}
+.identity dl {
+  width: min(100%, 510px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 30px;
+}
+.identity dl div + div {
+  border-left: 1px solid #dfc58f55;
+}
+.identity dd {
+  font:
+    14px "Segoe UI",
+    sans-serif;
+  margin-top: 5px;
+}
+.invitation > div {
+  width: min(100%, 500px);
+}
+.invitation h2 {
+  font:
+    clamp(34px, 3.3vw, 58px) / 1.15 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 12px 0;
+}
+.hint {
+  color: #646c61;
+  font-size: 13px;
+  margin-bottom: 27px;
+}
+.estate :is(input, select, textarea) {
+  background: #fffef9;
+  border-color: #d8d6c6;
+  border-radius: 4px;
+  color: #14392e;
+  padding: 12px;
+  outline-color: #18684f;
+}
+.estate .primary,
+.thanks button {
+  background: #0b4438;
+  color: #fff8e7;
+  border-radius: 4px;
+  padding: 15px;
+}
+.estate .primary {
+  margin-top: 5px;
+  gap: 22px;
+}
+.thanks button {
+  margin-top: 24px;
+}
+@media (max-width: 1080px) {
+  .workspace table,
+  .workspace tbody {
+    display: block;
+  }
+  .workspace thead {
+    display: none;
+  }
+  .workspace tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-block: 1px solid #edf0f7;
+    padding: 15px;
+    gap: 9px;
+  }
+  .workspace td,
+  .workspace td:first-child {
+    border: none;
+    padding: 0;
+  }
+  .workspace td:nth-child(even) {
+    text-align: right;
+  }
+  .mobile-only {
+    display: inline;
+  }
+}
+@media (max-width: 850px) {
+  .estate {
+    grid-template-columns: 100%;
+  }
+  .skyline {
+    width: 65%;
+    margin-top: 16px;
+  }
+  .identity dl {
+    margin-top: 16px;
+  }
+  .identity dd,
+  .identity dt {
+    font-size: 12px;
+  }
+  .identity .estate-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+  }
+  .invitation {
+    padding: 34px 6%;
+  }
+  .workspace {
+    padding: 20px 12px;
+  }
+  .tools,
+  .filters {
+    padding: 12px;
+  }
+  .tools,
+  .filters,
+  .actions {
+    gap: 6px;
+  }
+  .tools {
+    flex-wrap: wrap;
+  }
+  .actions button {
+    font-size: 12px;
+    padding: 9px;
+    gap: 4px;
+  }
+}
+@media (max-width: 550px) {
+  .fields {
+    grid-template-columns: 100%;
+  }
+  dialog {
+    padding: 18px;
+  }
+  .filters select {
+    max-width: 46%;
+  }
+  .identity {
+    padding: 46px 6%;
+  }
+  .seal {
+    width: 40px;
+    height: 40px;
+  }
+}

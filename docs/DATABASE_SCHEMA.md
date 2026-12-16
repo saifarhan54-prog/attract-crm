@@ -1,4 +1,15 @@
-# PostgreSQL schema proposal
+# Implemented PostgreSQL schema
+
+Revision `001_intake` creates seven tables. See [migration](../backend/migrations/versions/001_intake_buyer_identity_and_intake.py) for exact DDL. Integer serial keys except catalogue text keys. All recorded times use timestamptz.
+
+- projects(id, name), campaigns(name), sources(name) and channels(id, campaign, source, sub_source) use foreign keys and a unique channel triple. Project and channel rows are loaded by app.seed. No tower or unit schema is needed for branding.
+- leads(id, name, project_id, channel_id, stage, created, latest) retains first attribution. Contacts use unique (kind, value) and indexed lead_id. Earliest ID per kind is the display contact.
+- submissions stores the normalized input JSONB, project, channel, origin, result, UTC receipt, unique request key and matched buyer IDs. Its (lead_id, id) index supports the activity timeline. A conflict has no attached lead and keeps both references plus optional review note and time. Review does not rewrite enquiry data.
+- No routing, user, inventory, Pulse or webhook tables yet.
+
+## Future schema proposal
+
+This design reference includes later fields. The migration above governs current storage.
 
 Each row is a table. Unless overridden every table has id bigint generated identity PK. i = bigint, s = text, t = timestamptz, d = date, b = boolean, j = jsonb, n = numeric(14,2). ? nullable, > references target PK, U unique, I index. Other columns required. Index all referencing columns unless already leading an index. PK and U create indexes. Restrict deletion of referenced history. Trim and reject blank required text. Enforce enumerated values by checks per business rules. Small fixed roles need no lookup table.
 

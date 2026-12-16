@@ -1,4 +1,33 @@
-# REST contract proposal
+# Module 1 REST API
+
+Base URL http://127.0.0.1:8001/api/v1. The public route accepts JSON without a workspace header. All other routes below require `X-Workspace: local`. Loopback binding, host allowlisting and browser origin checks limit development access. This header is not a secret or authentication. Do not expose the prototype. Partner keys and login remain future work.
+
+Example fictional request to POST /public/enquiries or POST /leads
+
+```json
+{"name":"Priya Sharma","phone":"+919000000017","email":"priya.sharma@example.com","project_id":"TIR-GHY","campaign":"Imperial Launch","source":"Website","sub_source":"Project page","configuration":"3 BHK","budget":"1.50 crore","timeline":"Within 6 months","notes":"Interested in Windsor near schools."}
+```
+
+For public intake omit project and acquisition fields to use the above defaults. The form accepts campaign, source and sub_source query parameters matching the catalogue. Internal intake requires name, phone, project_id and all three acquisition fields. All other fields are optional strings. Examples below abbreviate records and use illustrative local IDs.
+
+|Request|Example response and behavior|
+|---|---|
+|POST /public/enquiries with example|200 `{"result":"received"}` for new, merged and conflicting identities alike|
+|POST /leads with example, optional UUID Idempotency-Key|201 `{"result":"new","id":481,"submission_id":501}` or 200 merged. A conflict returns 409 with null id. Validation returns 422 `{"result":"invalid","message":"..."}`.|
+|GET /projects|[{"id":"TIR-GHY","name":"The Imperial Reserve, Guwahati"}]|
+|GET /channels|[{"id":1,"campaign":"Imperial Launch","source":"Website","sub_source":"Project page"}, ...]|
+|GET /leads?q=Priya&stage=new&page=1&limit=20|{"total":1,"items":[{"id":481,"name":"Priya Sharma","duplicates":1,...}]}. Latest first. Page starts at 1, limit 1-100. Search name and contact aliases. Filter original project_id, campaign, source and current stage.|
+|GET /leads/481|{"id":481,"contacts":[{"kind":"phone","value":"+919000000017"},...],...} includes earliest contacts, latest qualification and timestamps|
+|GET /leads/481/events|[{"origin":"web","result":"new","fields":{...},"received":"2026-12-16T17:23:50Z",...},...] in recorded order|
+|GET /conflicts|[] or up to 100 unresolved submissions with fields, phone_match and email_match IDs|
+|POST /conflicts/503/review with {"note":"Kept separate"}|{"result":"reviewed"}. Inspect both buyers first. Resubmit corrected details separately if appropriate.|
+|GET /imports/leads/template|Header-only CSV using the example input keys|
+|POST /imports/leads?batch_id=cc7b2649-e755-4330-a00b-f6bc5e339a47 with raw UTF-8 CSV bytes from demo.csv|{"total":5,"new":4,"merged":1,"invalid":0,"conflict":0,"errors":[]}. Each error includes row and result. First data record is row 2. Use a fresh UUID per intentional upload.|
+|GET /exports/leads?source=Website|CSV with input columns plus id,stage,created,latest,duplicates. Same filters as list across all pages. Formula-sensitive values including +91 phones are prefixed with an apostrophe.|
+
+## Future contract proposal
+
+The remainder describes planned interfaces. The implemented M1 contract above takes precedence, including raw CSV uploads, local access and page numbers.
 
 All paths relative to /api/v1. JSON unless marked CSV. Each row defines request -> success body and specific checks. GET has no body. A admin, M manager, R current owner only, K partner via X-API-Key with named scope. Browser uses expiring HttpOnly SameSite session cookie and CSRF token for mutations. External REST requires a valid active key, compare digest, revoke immediately, never log or return stored secrets. No key in browser code. Provision keys out of band through environment and register only digests. Scope integration reads to approved fields.
 
@@ -58,7 +87,7 @@ CSV UTF-8 header matches lead input (email column may be blank) or source,date,a
 POST JSON to each enabled URL after commit. lead.created only on new, lead.assigned on every new owner, lead.stage_changed on actual transition, visit.booked on reservation and lead.booked on property booking. Emit both applicable stage and booking events. Include owner_id on assignment, old/new on stage changes, visit_id and start on reservation. Include canonical buyer phone only for authorized booking handoff. Example fictional payload:
 
 ```json
-{"event_id":92,"type":"lead.booked","at":"2026-12-18T06:00:00Z","data":{"lead_id":17,"project_id":"P1","unit_code":"T1-0504","phone":"+919000000017"}}
+{"event_id":92,"type":"lead.booked","at":"2026-12-18T06:00:00Z","data":{"lead_id":17,"project_id":"TIR-GHY","unit_code":"T1-0504","phone":"+919000000017"}}
 ```
 
 Sign timestamp and raw body using HMAC-SHA256 with per-hook environment secret. Send event ID and signature in headers. Proposed 5s timeout, success any 2xx, retry network errors, 408, 429 and 5xx after 1, 5 and 30 minutes. Stop on other errors or exhaustion. Keep same event ID, record every attempt, expose failed state. Disable redirects. Use isolated mock receiver in tests.

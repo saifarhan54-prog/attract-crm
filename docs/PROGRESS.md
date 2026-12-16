@@ -13,4 +13,8 @@ The owner confirmed that Codex-assisted development is permitted for this assess
 - Alembic upgrade and schema check succeeded. No business tables. Five backend tests passed with one Starlette/AnyIO deprecation warning. TypeScript and Vite production build passed. npm registry connection reset resolved by generating the lockfile inside Docker.
 - [Startup and verification](../README.md). The assessment PDF and generated .env remain local.
 
-Stopped before M1 lead capture and duplicate management. Separate owner approval required. No CRM functionality, seeds or Pulse features implemented.
+## Module 1 | 16 December 2026
+
+Implemented web, manual and CSV intake for The Imperial Reserve, Guwahati (TIR-GHY), searchable profiles, acquisition history, conflict review and filtered export. Migration 001_intake added seven tables. Completed [verification](TESTING_PLAN.md) including 23 passing tests, production build and browser checks. Local state after verification contains 486 buyers and 508 enquiries. The rehearsal CSV remains unused. No changes to the original assessment.
+
+Local-only access until authentication is implemented. No ownership or routing yet. Stop before M2 pending approval. Pulse remains optional.

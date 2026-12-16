@@ -1,18 +1,43 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { Activity, ArrowUpRight, Building2, ChevronRight, CircleCheck, CircleAlert,
-  Database, FileCode2, Laptop, LoaderCircle, PanelLeft, RefreshCw, Server } from "lucide-react"
+import {
+  Activity,
+  ArrowUpRight,
+  Building2,
+  ChevronRight,
+  CircleCheck,
+  CircleAlert,
+  Database,
+  FileCode2,
+  Laptop,
+  LoaderCircle,
+  PanelLeft,
+  RefreshCw,
+  Server,
+} from "lucide-react"
+import { Users, ExternalLink } from "lucide-react"
+import { api } from "./api"
+import { Workspace } from "./Workspace"
+import { Imperial } from "./Enquiry"
 import "./style.css"
+import "./intake.css"
 
-const api = "http://" + location.hostname + ":" + (import.meta.env.VITE_API_PORT || "8001")
+const statusPage = location.pathname === "/status"
+const publicPage = location.pathname === "/enquire"
+document.title = publicPage
+  ? "The Imperial Reserve | Guwahati"
+  : (statusPage ? "System status" : "Leads") + " | Attract CRM"
 const services = [
   { label: "Backend API", icon: Server, path: "/api/health", expected: "ok", detail: "FastAPI" },
   { label: "Database", icon: Database, path: "/api/ready", expected: "ready", detail: "PostgreSQL" },
 ]
 
-async function check(service: typeof services[number]) {
+async function check(service: (typeof services)[number]) {
   try {
-    const response = await fetch(api + service.path, { signal: AbortSignal.timeout(6000), cache: "no-store" })
+    const response = await fetch(api + service.path, {
+      signal: AbortSignal.timeout(6000),
+      cache: "no-store",
+    })
     if (response.ok && (await response.json()).status === service.expected) return "Connected"
     if (response.status === 503) return "Unavailable"
   } catch {
@@ -32,59 +57,128 @@ function App() {
     setChecked(new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }))
     setBusy(false)
   }
-  useEffect(() => { void refresh() }, [])
-  const healthy = states.every(state => state === "Connected")
+  useEffect(() => {
+    if (statusPage) void refresh()
+  }, [])
+  const healthy = states.every((state) => state === "Connected")
   const Status = busy ? LoaderCircle : healthy ? CircleCheck : CircleAlert
 
-  return <div className="flex min-h-screen">
-    <aside id="sidebar" className={collapsed ? "compact" : ""}>
-      <div className="brand"><span className="logo"><Building2 size={21}/></span>
-        {!collapsed && <strong>Attract <span className="text-indigo-600">CRM</span></strong>}
-      </div>
-      <div className="flex-1 px-3 pt-8">
-        {!collapsed && <div className="eyebrow px-3 pb-3">Workspace</div>}
-        <a className="nav active" href="#status" aria-current="page" title="System status">
-          <Activity size={18}/>{!collapsed && "System status"}</a>
-        <a className="nav" href={api + "/docs"} target="_blank" rel="noreferrer" title="API documentation">
-          <FileCode2 size={18}/>{!collapsed && <>API reference <ArrowUpRight className="ml-auto" size={15}/></>}</a>
-      </div>
-      <div className="nav m-3 border-t border-slate-100 py-5" title="Local development">
-        <Laptop size={18}/>{!collapsed && "Local development"}</div>
-    </aside>
-    <div className="min-w-0 flex-1">
-      <header className="flex items-center gap-3 bg-white px-5 sm:px-8">
-        <button onClick={() => setCollapsed(!collapsed)} aria-controls="sidebar"
-          aria-expanded={!collapsed} aria-label="Toggle sidebar"><PanelLeft size={19}/></button>
-        <span className="text-slate-500">Attract CRM</span><ChevronRight size={14}/>
-        <span>System status</span>
-      </header>
-      <main id="status" className="mx-auto max-w-5xl px-5 py-10 sm:px-12 sm:py-16">
-        <div className="eyebrow text-indigo-700">Local workspace</div>
-        <div className="my-3 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-semibold tracking-tight">System status</h1>
-          <button className="refresh" onClick={refresh} disabled={busy}>
-            <RefreshCw size={16} className={busy ? "animate-spin" : ""}/>Check again</button>
+  return (
+    <div className="flex min-h-screen">
+      <aside id="sidebar" className={collapsed ? "compact" : ""}>
+        <div className="brand">
+          <span className="logo">
+            <Building2 size={21} />
+          </span>
+          {!collapsed && (
+            <strong>
+              Attract <span className="text-indigo-600">CRM</span>
+            </strong>
+          )}
         </div>
-        <p className="text-slate-600">Check the connection between this browser, the API and PostgreSQL.</p>
-        <section aria-live="polite" className="panel mt-8">
-          <div className="flex flex-wrap items-center gap-3 bg-slate-50/70 p-6">
-            <Status className={busy ? "animate-spin" : healthy ? "text-emerald-700" : "text-amber-700"}/>
-            <h2 className="font-semibold text-base">{busy ? "Checking services" : healthy ? "Both connections verified" : "Check service connections"}</h2>
-            {!busy && <span className="ml-auto text-xs text-slate-600">Checked at {checked} IST</span>}
-          </div>
-          {services.map(({label, icon: Icon, detail, path}, i) =>
-            <div className="row" key={path}>
-              <span className="tile"><Icon size={21}/></span>
-              <div><h3 className="font-semibold">{label}</h3><p className="text-slate-500">{detail}</p></div>
-              <code className="ml-auto hidden text-xs text-slate-500 lg:block">GET {path}</code>
-              <span className="badge" data-ok={!busy && states[i] === "Connected"}>
-                {busy ? "Checking" : states[i]}</span>
-            </div>)}
-        </section>
-        {!busy && !healthy && <p className="mt-5">Verify the API is running before checking database readiness.</p>}
-      </main>
+        <div className="flex-1 px-3 pt-8">
+          {!collapsed && <div className="eyebrow px-3 pb-3">Workspace</div>}
+          <a className={statusPage ? "nav" : "nav active"} href="/" title="Leads">
+            <Users size={18} />
+            {!collapsed && "Leads"}
+          </a>
+          <a className="nav" href="/enquire" target="_blank" rel="noreferrer" title="Public enquiry">
+            <ExternalLink size={18} />
+            {!collapsed && "Public enquiry"}
+          </a>
+          <a className={statusPage ? "nav active" : "nav"} href="/status" title="System status">
+            <Activity size={18} />
+            {!collapsed && "System status"}
+          </a>
+          <a
+            className="nav"
+            href={api + "/docs"}
+            target="_blank"
+            rel="noreferrer"
+            title="API documentation"
+          >
+            <FileCode2 size={18} />
+            {!collapsed && (
+              <>
+                API reference <ArrowUpRight className="ml-auto" size={15} />
+              </>
+            )}
+          </a>
+        </div>
+        <div className="nav m-3 border-t border-slate-100 py-5" title="Local development">
+          <Laptop size={18} />
+          {!collapsed && "Local development"}
+        </div>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <header className="flex items-center gap-3 bg-white px-5 sm:px-8">
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            aria-controls="sidebar"
+            aria-expanded={!collapsed}
+            aria-label="Toggle sidebar"
+          >
+            <PanelLeft size={19} />
+          </button>
+          <span className="text-slate-500">Attract CRM</span>
+          <ChevronRight size={14} />
+          <span>{statusPage ? "System status" : "Leads"}</span>
+        </header>
+        {!statusPage ? (
+          <Workspace />
+        ) : (
+          <main id="status" className="mx-auto max-w-5xl px-5 py-10 sm:px-12 sm:py-16">
+            <div className="eyebrow text-indigo-700">Local workspace</div>
+            <div className="my-3 flex flex-wrap items-center justify-between gap-4">
+              <h1 className="text-3xl font-semibold tracking-tight">System status</h1>
+              <button className="refresh" onClick={refresh} disabled={busy}>
+                <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
+                Check again
+              </button>
+            </div>
+            <p className="text-slate-600">
+              Check the connection between this browser, the API and PostgreSQL.
+            </p>
+            <section aria-live="polite" className="panel mt-8">
+              <div className="flex flex-wrap items-center gap-3 bg-slate-50/70 p-6">
+                <Status
+                  className={busy ? "animate-spin" : healthy ? "text-emerald-700" : "text-amber-700"}
+                />
+                <h2 className="font-semibold text-base">
+                  {busy
+                    ? "Checking services"
+                    : healthy
+                      ? "Both connections verified"
+                      : "Check service connections"}
+                </h2>
+                {!busy && (
+                  <span className="ml-auto text-xs text-slate-600">Checked at {checked} IST</span>
+                )}
+              </div>
+              {services.map(({ label, icon: Icon, detail, path }, i) => (
+                <div className="row" key={path}>
+                  <span className="tile">
+                    <Icon size={21} />
+                  </span>
+                  <div>
+                    <h3 className="font-semibold">{label}</h3>
+                    <p className="text-slate-500">{detail}</p>
+                  </div>
+                  <code className="ml-auto hidden text-xs text-slate-500 lg:block">GET {path}</code>
+                  <span className="badge" data-ok={!busy && states[i] === "Connected"}>
+                    {busy ? "Checking" : states[i]}
+                  </span>
+                </div>
+              ))}
+            </section>
+            {!busy && !healthy && (
+              <p className="mt-5">Verify the API is running before checking database readiness.</p>
+            )}
+          </main>
+        )}
+      </div>
     </div>
-  </div>
+  )
 }
 
-createRoot(document.getElementById("root")!).render(<App />)
+createRoot(document.getElementById("root")!).render(publicPage ? <Imperial /> : <App />)
