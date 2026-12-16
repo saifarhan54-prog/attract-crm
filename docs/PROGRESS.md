@@ -37,3 +37,7 @@ Applied 004, verified 75 passing tests and the TypeScript/Vite build. Existing d
 Applied additive migration 005 and seeded nine fictional units. The calendar, appointment history, background reminders and unit allocation use the shared pipeline and team inbox. [Verification](TESTING_PLAN.md) covers 86 passing tests, the production build, desktop and phone layouts, browser-closed reminders, a completed sale and linked no-show recovery. Original buyer and history checksums matched. The two new demo buyers remain for inspection. Reminder default restored to 900 seconds.
 
 Recorded the approved [Module 8 workspace direction](UI_DESIGN.md). Authentication and role enforcement remain future work. Stopped before Module 6 and Pulse.
+
+## Module 6 | Marketing
+
+Migration 006 applied with no schema drift. Two targeted PostgreSQL tests and TypeScript passed. Edge imported 155 fictional December totals for INR 336,925 and replayed all unchanged. Website filter returned INR 25,905 and 113 of the 502 buyers.

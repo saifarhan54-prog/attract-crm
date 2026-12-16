@@ -1,4 +1,6 @@
-from datetime import datetime
+from datetime import datetime, date
+from decimal import Decimal
+from sqlalchemy import Numeric
 
 from sqlalchemy import (
     CheckConstraint,
@@ -28,6 +30,14 @@ class Campaign(Base):
 class Source(Base):
     __tablename__ = "sources"
     name: Mapped[str] = mapped_column(primary_key=True)
+
+
+class Spend(Base):
+    __tablename__ = "spend"
+    __table_args__ = (CheckConstraint("amount >= 0"),)
+    source: Mapped[str] = mapped_column(ForeignKey("sources.name"), primary_key=True)
+    day: Mapped[date] = mapped_column(primary_key=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
 
 
 class Channel(Base):

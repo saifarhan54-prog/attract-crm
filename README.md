@@ -87,3 +87,7 @@ docker compose logs --tail 30 worker api
 The worker checks PostgreSQL every two seconds without calling the API. Docker checks the freshness of its heartbeat. Follow-up deadlines are tracked in the CRM. PostgreSQL uses the private Compose network on port 5432. If a web or API port is busy, edit WEB_PORT or API_PORT in .env and repeat startup. Use localhost or 127.0.0.1 for the development UI.
 
 Run `docker compose stop` to stop only this project's services and `docker compose up -d --wait` to restart. The attract-crm_data volume persists. Avoid volume deletion and global Docker cleanup.
+
+## Marketing
+
+After upgrading to migration 006, open [Marketing](http://127.0.0.1:5173/marketing). Import seed_data/spend.csv for the five fictional sources. Select 1–31 December 2026 to reproduce the complete month. The initial range is month to date in IST. Reimporting the file preserves existing totals.

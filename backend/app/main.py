@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import WEB_PORT
+from app.analytics import router as analytics_router
 from app.visit_api import router as visit_router
 from app.pipeline_api import router as pipeline_router
 from app.pipeline import PipelineError
@@ -43,6 +44,7 @@ app.include_router(routing_router)
 app.include_router(response_router)
 app.include_router(pipeline_router)
 app.include_router(visit_router)
+app.include_router(analytics_router)
 
 
 @app.exception_handler(PipelineError)

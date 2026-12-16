@@ -159,3 +159,12 @@ POST JSON to each enabled URL after commit. lead.created only on new, lead.assig
 Sign timestamp and raw body using HMAC-SHA256 with per-hook environment secret. Send event ID and signature in headers. Proposed 5s timeout, success any 2xx, retry network errors, 408, 429 and 5xx after 1, 5 and 30 minutes. Stop on other errors or exhaustion. Keep same event ID, record every attempt, expose failed state. Disable redirects. Use isolated mock receiver in tests.
 
 Submission gate: replace planning shorthand with verified request and response examples for every route including CSV, errors and webhook before handoff.
+
+## Implemented Marketing API
+
+Use /api/v1 and X-Workspace local. GET /templates/spend downloads the header. POST /imports/spend takes raw UTF-8 CSV like the existing lead importer, up to 2 MiB and 10,000 rows. Example file follows.
+
+    source,date,amount
+    Website,2026-12-01,600.00
+
+Valid daily totals insert once. Matching replays count as unchanged. Different amounts for the same key are rejected without overwriting. Inspect inserted, unchanged, rejected and errors with row numbers. GET /reports/spend?from=2026-12-01&to=2026-12-31&source=Website returns totals, source rows and daily history. Coverage counts recorded source days. Partial costs include only recorded INR divided by all qualifying cohort buyers. Missing spend and undefined rates return null.

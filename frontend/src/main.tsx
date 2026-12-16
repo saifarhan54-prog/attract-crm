@@ -22,6 +22,8 @@ import { Escalations, Notifications, useInbox } from "./Response"
 import { Pipeline, Tasks } from "./Pipeline"
 import "./pipeline.css"
 import { CalendarDays } from "lucide-react"
+import { Marketing } from "./Marketing"
+import { Wallet } from "lucide-react"
 import { Visits } from "./Visits"
 import { Bell, Clock3, Columns3, ListChecks } from "lucide-react"
 import { Workspace } from "./Workspace"
@@ -38,23 +40,26 @@ const notifications = location.pathname === "/notifications"
 const pipeline = location.pathname === "/pipeline"
 const tasks = location.pathname === "/tasks"
 const visits = location.pathname === "/visits"
-const section = visits
-  ? "Site visits"
-  : pipeline
-    ? "Sales pipeline"
-    : tasks
-      ? "Follow-ups"
-      : escalations
-        ? "Escalations"
-        : notifications
-          ? "Notifications"
-          : teamPage
-            ? "Sales team"
-            : settingsPage
-              ? "Routing settings"
-              : statusPage
-                ? "System status"
-                : "Leads"
+const marketing = location.pathname === "/marketing"
+const section = marketing
+  ? "Marketing"
+  : visits
+    ? "Site visits"
+    : pipeline
+      ? "Sales pipeline"
+      : tasks
+        ? "Follow-ups"
+        : escalations
+          ? "Escalations"
+          : notifications
+            ? "Notifications"
+            : teamPage
+              ? "Sales team"
+              : settingsPage
+                ? "Routing settings"
+                : statusPage
+                  ? "System status"
+                  : "Leads"
 document.title = publicPage ? "The Imperial Reserve | Guwahati" : section + " | Attract CRM"
 const services = [
   { label: "Backend API", icon: Server, path: "/api/health", expected: "ok", detail: "FastAPI" },
@@ -117,6 +122,10 @@ function App() {
           <a className={section === "Leads" ? "nav active" : "nav"} href="/" title="Leads">
             <Users size={18} />
             {!collapsed && "Leads"}
+          </a>
+          <a href="/marketing" title="Marketing" className={marketing ? "nav active" : "nav"}>
+            <Wallet />
+            {!collapsed && "Marketing"}
           </a>
           <a className={visits ? "nav active" : "nav"} href="/visits" title="Site visits">
             <CalendarDays />
@@ -194,7 +203,9 @@ function App() {
           <ChevronRight size={14} />
           <span>{section}</span>
         </header>
-        {visits ? (
+        {marketing ? (
+          <Marketing />
+        ) : visits ? (
           <Visits />
         ) : pipeline ? (
           <Pipeline />

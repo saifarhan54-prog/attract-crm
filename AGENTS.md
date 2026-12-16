@@ -20,3 +20,19 @@
 - Use environment configuration, Docker Compose and Pytest with real database integration tests. Check frontend behavior where relevant.
 - Keep Pulse and stretch work behind completion and testing of all compulsory work. Treat pending defaults in docs as proposals until approved.
 - Keep the assessment PDF and .env local. Use the dedicated attract-crm Compose project, API 8001 and UI 5173. Follow the fictional identity register in docs/PRODUCT_REQUIREMENTS.md.
+
+## Development efficiency
+
+Apply these rules to all subsequent development tasks alongside the requirements above.
+
+- Minimize token use and unnecessary tool calls. Read only files relevant to the current task.
+- Reuse existing architecture, services, components and documentation.
+- Do not repeat completed research, planning or environment checks.
+- Make routine implementation decisions independently within the approved scope. Ask questions only for genuine blockers or consequential business decisions.
+- Avoid unnecessary dependencies, overengineering and speculative features.
+- Run targeted tests during development and the full regression suite at milestone checkpoints.
+- Keep intermediate commentary minimal.
+- Report completion in at most 10 concise bullets. Include actual test results, limitations and the commit hash. State explicitly when tests were skipped or no commit was created.
+- Preserve all working functionality and data. Prioritize compulsory assessment requirements before optional enhancements.
+- Never compromise authentication, data integrity or verification to reduce usage. Never fabricate results.
+- Never compromise correctness, permissions or data integrity to save usage. Apply the efficiency rules above at every module checkpoint.

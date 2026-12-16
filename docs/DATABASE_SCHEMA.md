@@ -121,3 +121,7 @@ erDiagram
  leads ||--o{ objections : explains
 ```
 Credentials are independent service identities. Use UTC for t, IST business dates for d. Store current lead fields as transactionally maintained summaries of history.
+
+## Migration 006
+
+spend stores one daily INR amount (numeric 14,2, nonnegative) per composite primary key of source and IST day. Source references sources.name. No buyer or history backfill.
