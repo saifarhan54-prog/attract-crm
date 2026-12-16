@@ -12,7 +12,7 @@ from app.config import WEB_PORT
 from app.database import engine
 from app.intake import intake, invalid
 from app.lead_csv import COLUMNS, MAX_BYTES, import_rows, render_csv
-from app.models import Channel, Contact, Lead, Project, Submission
+from app.models import Channel, Contact, Lead, Project, Submission, User
 
 
 def database():
@@ -81,9 +81,18 @@ def visible_leads(
     campaign: str = "",
     source: str = "",
     stage: str = "",
+    owner_id: str = "",
 ):
     """Shared list/export scope. Add ownership predicate here when roles exist."""
-    stmt = select(Lead).join(Channel)
+    stmt = select(Lead).join(Channel).outerjoin(User, User.id == Lead.owner_id)
+    if owner_id == "unassigned":
+        stmt = stmt.where(Lead.owner_id.is_(None))
+    elif owner_id == "review":
+        stmt = stmt.where(or_(Lead.owner_id.is_(None), User.active.is_(False)))
+    elif owner_id:
+        if not owner_id.isascii() or not owner_id.isdigit() or len(owner_id) > 9:
+            raise HTTPException(422, "Invalid representative filter")
+        stmt = stmt.where(Lead.owner_id == int(owner_id))
     for column, value in [
         (Lead.project_id, project_id),
         (Lead.stage, stage),
@@ -137,6 +146,10 @@ def summaries(db, stmt):
         Lead.created,
         Lead.latest,
         Lead.stage,
+        Lead.owner_id,
+        Lead.version,
+        User.name.label("owner"),
+        User.active.label("owner_active"),
         Channel.campaign,
         Channel.source,
         Channel.sub_source,

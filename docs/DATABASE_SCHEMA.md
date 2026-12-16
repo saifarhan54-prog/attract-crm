@@ -7,6 +7,16 @@ Revision `001_intake` creates seven tables. See [migration](../backend/migration
 - submissions stores the normalized input JSONB, project, channel, origin, result, UTC receipt, unique request key and matched buyer IDs. Its (lead_id, id) index supports the activity timeline. A conflict has no attached lead and keeps both references plus optional review note and time. Review does not rewrite enquiry data.
 - No routing, user, inventory, Pulse or webhook tables yet.
 
+## Routing migration 002_routing
+
+Existing leads gain nullable owner_id referencing users (indexed) and version starting at zero. No M1 tables are replaced. Added tables use integer primary keys except the membership pair.
+
+- users stores name, unique email, role checked against admin/manager/rep, and active flag. No credentials yet.
+- routing_policy has one row (ID 1), a checked mode and an edit version. Timer policy is future work.
+- pools has nullable project_id referencing projects, unique with nulls treated as equal for a single global pool, and nullable cursor referencing the last selected user.
+- members uses (pool_id, rep_id) as a composite primary key and foreign keys. Stable user ID order avoids renumbering when membership changes.
+- assignments has foreign keys to lead, previous and new representative and optional actor. Unique (lead_id, version) indexes history. Check constraints require a distinct replacement, method, minimum reason length and actor only for manual changes. The mode and actual timestamptz are captured on each event. Application services append events and update current ownership together. A future webhook outbox can use the assignment ID.
+
 ## Future schema proposal
 
 This design reference includes later fields. The migration above governs current storage.

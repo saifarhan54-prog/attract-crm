@@ -17,4 +17,9 @@ The owner confirmed that Codex-assisted development is permitted for this assess
 
 Implemented web, manual and CSV intake for The Imperial Reserve, Guwahati (TIR-GHY), searchable profiles, acquisition history, conflict review and filtered export. Migration 001_intake added seven tables. Completed [verification](TESTING_PLAN.md) including 23 passing tests, production build and browser checks. Local state after verification contains 486 buyers and 508 enquiries. The rehearsal CSV remains unused. No changes to the original assessment.
 
-Local-only access until authentication is implemented. No ownership or routing yet. Stop before M2 pending approval. Pulse remains optional.
+## Module 2 | Local verification
+
+- Added 002_routing and populated the six fictional staff records. The first backfill assigned 486 buyers in creation order. The second assigned zero. All 508 existing submissions matched the original checksum.
+- All intake paths now share global or project-based rotation. Profiles support audited manual assignment. The team page links to ownership filters and manager exceptions. Settings control mode, pool membership and availability.
+- [Verification](TESTING_PLAN.md) passed for all 42 tests, the production build, Alembic and desktop/mobile browser checks. After live demonstrations, 497 buyers and 522 enquiries remain, including fictional test submissions. Global round-robin is active and all four reps are enabled in both pools. Ishita is next if configuration remains unchanged.
+- Local-only access until M8. Recorded manual actors are self-reported. No timer, webhook delivery or Pulse implementation. Stop before M3 pending approval.

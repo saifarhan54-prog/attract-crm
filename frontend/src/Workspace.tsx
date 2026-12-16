@@ -1,3 +1,4 @@
+import { Ownership, type Rep } from "./Routing"
 import { useEffect, useState, useRef, type ReactNode } from "react"
 import {
   ArrowDownToLine,
@@ -116,7 +117,7 @@ function Importer({ refresh }: { refresh: () => void }) {
   )
 }
 
-function Profile({ id }: { id: number }) {
+function Profile({ id, refresh }: { id: number; refresh: () => void }) {
   const [lead, setLead] = useState<Lead>()
   const [events, setEvents] = useState<Activity[]>([])
   const [error, setError] = useState("")
@@ -138,7 +139,7 @@ function Profile({ id }: { id: number }) {
         {lead.contacts.map((c) => (
           <p key={c.value}>{c.value}</p>
         ))}
-        <small>Provided on enquiries · Ownership unverified</small>
+        <small>Contact details supplied by buyer · Unverified</small>
       </div>
       <p>
         First source <strong>{lead.source}</strong> · {lead.duplicates} repeat enquiries
@@ -146,6 +147,13 @@ function Profile({ id }: { id: number }) {
       <p>
         Created {date(lead.created)} · Latest {date(lead.latest)} IST
       </p>
+      <Ownership
+        lead={lead}
+        changed={(next) => {
+          setLead(next)
+          refresh()
+        }}
+      />
       <h3>Enquiry history</h3>
       <ol>
         {events.map(({ id, received, fields: f, result, origin }) => (
@@ -239,12 +247,16 @@ function Review({ open }: { open: (id: number) => void }) {
   )
 }
 
-const initial = { q: "", project_id: "", campaign: "", source: "", stage: "" }
+const initial = { owner_id: "", q: "", project_id: "", campaign: "", source: "", stage: "" }
 
 export function Workspace() {
+  const [reps, setReps] = useState<Rep[]>([])
   const [channels, setChannels] = useState<Channel[]>([])
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([])
-  const [filters, setFilters] = useState(initial)
+  const [filters, setFilters] = useState({
+    ...initial,
+    owner_id: new URLSearchParams(location.search).get("owner_id") || "",
+  })
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState<{ items: Lead[]; total: number }>()
@@ -266,8 +278,9 @@ export function Workspace() {
     setPage(1)
   }
   useEffect(() => {
-    Promise.all([request("channels"), request("projects")])
-      .then(([c, p]) => {
+    Promise.all([request("channels"), request("projects"), request("representatives")])
+      .then(([c, p, team]) => {
+        setReps(team)
         if (!p.length || !c.length) throw Error("Load the project catalogue before intake.")
         setChannels(c)
         setProjects(p)
@@ -302,6 +315,15 @@ export function Workspace() {
     ["project_id", "projects", projects.map((p) => [p.id, p.name])],
     ["campaign", "campaigns", unique(channels.map((c) => c.campaign)).map((v) => [v, v])],
     ["source", "sources", unique(channels.map((c) => c.source)).map((v) => [v, v])],
+    [
+      "owner_id",
+      "representatives",
+      [
+        ["unassigned", "Unassigned"],
+        ["review", "Manager review"],
+        ...reps.map((r) => [String(r.id), r.name]),
+      ],
+    ],
     ["stage", "stages", [["new", "New"]]],
   ] as const
   return (
@@ -392,11 +414,17 @@ export function Workspace() {
           <table>
             <thead>
               <tr>
-                {["Buyer", "Project", "First source", "Stage", "Repeats", "Latest enquiry · IST"].map(
-                  (t) => (
-                    <th key={t}>{t}</th>
-                  ),
-                )}
+                {[
+                  "Buyer",
+                  "Project",
+                  "First source",
+                  "Representative",
+                  "Stage",
+                  "Repeats",
+                  "Latest enquiry · IST",
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -430,6 +458,14 @@ export function Workspace() {
                   <td>
                     {l.source}
                     <small>{l.campaign}</small>
+                  </td>
+                  <td>
+                    {l.owner || "Unassigned"}
+                    {!l.owner_active && (
+                      <small className="attention">
+                        {l.owner ? "Inactive · review" : "Manager review"}
+                      </small>
+                    )}
                   </td>
                   <td>
                     <span className="stage">{l.stage}</span>
@@ -475,7 +511,7 @@ export function Workspace() {
         <Panel title={panel} close={() => setPanel("")}>
           {panel === "Import CSV" && <Importer refresh={refresh} />}
           {panel === "Review conflicts" && <Review open={open} />}
-          {panel === "Buyer profile" && <Profile id={id} />}
+          {panel === "Buyer profile" && <Profile id={id} refresh={refresh} />}
           {panel === "Add lead" && (
             <EnquiryForm
               projects={projects}

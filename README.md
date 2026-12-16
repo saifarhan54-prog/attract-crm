@@ -1,6 +1,6 @@
 # Attract CRM
 
-Local real estate intake prototype for **The Imperial Reserve, Guwahati** (TIR-GHY). Use only fictional details. The internal workspace has no login yet. Keep both ports bound to loopback and never publish or tunnel the development stack.
+Local real estate intake and routing prototype for **The Imperial Reserve, Guwahati** (TIR-GHY). Use only fictional details. The internal workspace has no login yet. Keep both ports bound to loopback and never publish or tunnel the development stack.
 
 ## Start on Windows
 
@@ -10,7 +10,7 @@ Start Docker Desktop with Linux containers. From PowerShell in this directory ru
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1
 docker compose build api web
 docker compose run --rm api alembic upgrade head
-docker compose run --rm api python -m app.seed
+docker compose run --rm api python -m app.seed --backfill
 docker compose up -d --wait
 docker compose ps
 ```
@@ -21,7 +21,7 @@ Setup creates a local .env with a random database password only if absent. Keep 
 
 - [Leads](http://127.0.0.1:5173/) supports manual capture, search, first-source filters, CSV transfer and conflict review. Select a buyer's name to open their complete enquiry history.
 - [Public enquiry](http://127.0.0.1:5173/enquire) uses the Website channel by default. [Property portal link](http://127.0.0.1:5173/enquire?campaign=Imperial+Launch&source=Property+Portal&sub_source=99acres) records another channel for the same project. See [API examples](docs/API_SPECIFICATION.md).
-- The startup command loads the catalogue only. For the fictional 500-row fixture run this one PowerShell command after startup.
+- The startup command loads the catalogue and team, then routes only unassigned buyers. For the fictional 500-row fixture run this one PowerShell command after startup.
 
 ```powershell
 Get-Content seed_data/leads.csv | docker compose exec -T api python -m app.seed --leads
@@ -30,6 +30,17 @@ Get-Content seed_data/leads.csv | docker compose exec -T api python -m app.seed 
 On an empty catalogue of buyers expect 480 new and 20 merged from five sources. Rerunning the command replays stored outcomes without adding history. Regenerate all CSVs with `python seed_data/generate.py`. Keep the v1 seed unchanged when reusing its keys.
 
 Upload [demo.csv](seed_data/demo.csv) from Import CSV for four new buyers and one return. This file has already been exercised locally. [rehearsal.csv](seed_data/rehearsal.csv) gives the same split with fresh contacts. A subsequent manual upload of either file records five returns. Use the downloaded template for imports. The export is a spreadsheet report with extra columns and formula escaping.
+
+## Try routing
+
+Use the startup sequence above when upgrading Module 1. Alembic adds routing to the existing database. The repeatable backfill uses the current configuration and real assignment times. It leaves owned buyers and all enquiry history alone.
+
+1. [Sales team](http://127.0.0.1:5173/team) shows counts and links to the relevant lead lists. Manager review shows unassigned buyers and buyers whose owners are inactive.
+2. [Routing settings](http://127.0.0.1:5173/routing) controls team availability, global membership and membership per project. Save changes before submitting a new enquiry. Both rotations remember their last turn. An empty pool intentionally leaves new leads unassigned.
+3. Open a profile and select Assign or Reassign. Pick an active eligible rep, record the manager or administrator and explain the change. Check the assignment timeline. The actor is self-reported until login is built.
+4. Submit the same buyer again. The current owner stays and the cursor does not move. Use a new fictional phone and email to exercise the next rotation turn.
+
+The seed creates Rajiv Khanna (admin), Nandita Sharma (manager) and four reps in order, Vikram Malhotra, Ishita Sen, Aditya Bora and Meera Kapoor. Repeating seed setup preserves edited pools and availability. For the final assessment keep the rehearsal CSV fresh. See [routing rules](docs/BUSINESS_RULES.md).
 
 ## Connectivity
 

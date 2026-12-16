@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from sqlalchemy import func, select, tuple_
 from sqlalchemy.orm import Session
 
+from app.routing import rotate
 from app.models import Channel, Contact, Lead, Project, Submission
 
 
@@ -140,6 +141,7 @@ def intake(db: Session, payload: dict, origin: str, key: str | None = None):
         )
         db.add(lead)
         db.flush()
+        rotate(db, lead)
     if lead:
         lead.latest = now
         for kind, value in identifiers:

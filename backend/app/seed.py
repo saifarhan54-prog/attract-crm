@@ -5,6 +5,8 @@ import sys
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.team import seed_team
+from app.routing import backfill
 from app.catalog import CHANNELS, NAME, PROJECT
 from app.database import engine
 from app.lead_csv import import_rows
@@ -21,11 +23,15 @@ def catalogue(db):
             .values(campaign=campaign, source=source, sub_source=sub_source)
             .on_conflict_do_nothing()
         )
+    seed_team(db)
 
 
 if __name__ == "__main__":
     with Session(engine) as db:
         with db.begin():
             catalogue(db)
+        if "--backfill" in sys.argv:
+            with db.begin():
+                print(backfill(db))
         if "--leads" in sys.argv:
             print(import_rows(db, sys.stdin.buffer.read(), "seed-v1"))

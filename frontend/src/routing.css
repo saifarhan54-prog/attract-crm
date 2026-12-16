@@ -1,0 +1,189 @@
+.routing {
+  max-width: 1180px;
+}
+.routing h2,
+.routing legend {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.35px;
+  margin-top: 26px;
+}
+.routing .primary,
+.routing .secondary {
+  border-radius: 8px;
+}
+.routing fieldset {
+  min-width: 0;
+  margin-top: 28px;
+}
+.routing small,
+.ownership small {
+  font-size: 12px;
+  color: #596681;
+}
+.routing strong,
+.routing h3,
+.ownership h4 {
+  font-weight: 600;
+}
+.overview,
+.rep-grid,
+.policy-options,
+.rep-checks {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.overview {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 26px;
+}
+.overview > * {
+  background: #fff;
+  border: 1px solid #dfe4ef;
+  padding: 20px;
+  border-radius: 12px;
+}
+.overview strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 19px;
+  margin-top: 6px;
+}
+.overview a:hover,
+.rep-grid a:hover {
+  color: #4438ba;
+  border-color: #aba4fc;
+}
+.rep-grid {
+  margin-top: 20px;
+}
+.rep-grid .panel {
+  margin: 0;
+  padding: 22px;
+}
+.rep-head,
+.policy-options label,
+.rep-checks label,
+.save-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rep-head {
+  overflow-wrap: anywhere;
+}
+.rep-head .avatar {
+  width: 44px;
+  height: 44px;
+}
+.rep-head h3 {
+  font-size: 16px;
+}
+.rep-grid .bar {
+  margin: 18px 0;
+}
+.rep-grid a.bar {
+  border-top: 1px solid #e4e8f1;
+  padding-top: 15px;
+  margin-bottom: 0;
+  color: #4d42bb;
+  font-weight: 600;
+}
+.available,
+.attention {
+  color: #10614a;
+  background: #e0f6ed;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 7px;
+  display: inline-block;
+}
+.workspace .attention,
+.attention {
+  background: #fff2dc;
+  color: #83450d;
+}
+.policy-options {
+  margin-top: 10px;
+}
+.policy-options label,
+.routing-pool,
+.rep-checks label {
+  background: white;
+  border: 1px solid #dfe4ef;
+  border-radius: 12px;
+  padding: 18px;
+}
+.routing input {
+  width: 17px;
+  height: 17px;
+  accent-color: #4a43cd;
+  cursor: pointer;
+  flex: none;
+}
+.routing label {
+  cursor: pointer;
+}
+.policy-options input {
+  margin-left: auto;
+}
+.policy-options .selected {
+  background: #f0efff;
+  color: #362b97;
+  border-color: #6c62dd;
+}
+.rep-checks {
+  margin: 12px 0;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+}
+.rep-checks label {
+  padding: 11px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.routing-pool {
+  margin-top: 14px;
+}
+.routing-pool .stage {
+  margin-left: 6px;
+}
+.save-bar {
+  flex-wrap: wrap;
+  padding: 16px 0;
+  background: #f7f8fc;
+  position: sticky;
+  bottom: 0;
+}
+.ownership {
+  border-block: 1px solid #e6e8f2;
+  margin-top: 16px;
+  padding: 18px 0;
+}
+.ownership label {
+  display: block;
+  margin: 12px 0;
+}
+.ownership form {
+  background: #f6f8fc;
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 10px;
+}
+.ownership form button {
+  display: inline-flex;
+  margin-right: 8px;
+}
+@media (max-width: 950px) {
+  .overview,
+  .policy-options,
+  .rep-grid {
+    grid-template-columns: 1fr;
+  }
+  .overview > * {
+    padding: 14px;
+  }
+}

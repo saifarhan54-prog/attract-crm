@@ -12,7 +12,16 @@ CSV limit is 2 MiB and 1,000 records. Check UTF-8, quoting, headers and limits b
 
 ## M2 Ownership
 
-Admin selects global round-robin or per-project rotation. Sort eligible active reps by configured position. Take the next position after cursor, wrapping once. Advance only for successful new assignments or automatic replacements. A return uses current owner including a manual replacement without consuming a turn. Inactive owner or empty pool creates a manager exception, retain history and require reasoned resolution. Leave new leads unassigned if necessary so intake survives. Manager/admin may change to a different active rep with a trimmed nonempty reason. Record from/to, actor, time and reason including system actions. Never silently reset timers.
+
+Admin selects global round-robin or per-project rotation. Order eligible active representatives by ascending user ID. Take the next position after cursor, wrapping once. Advance only for successful new assignments or automatic replacements. A return uses current owner including a manual replacement without consuming a turn. Inactive owner or empty pool creates a manager exception, retain history and require reasoned resolution. Leave new leads unassigned if necessary so intake survives. Manager/admin may change to a different active rep with a trimmed nonempty reason. Record from/to, actor, time and reason including system actions. Never silently reset timers.
+
+### Implemented routing details
+
+- Global mode uses only active global members. Project mode uses only active members of the lead's project. There is no fallback across pools. Each pool remembers the last selected ID even across mode changes and restarts. Choose the next greater eligible ID or wrap to the lowest.
+- A new buyer and its assignment commit together. Lock the policy for shared reading and the chosen pool exclusively before reading the cursor. Configuration saves lock the policy exclusively. Concurrent requests take turns in lock acquisition order. Failed transactions roll back the cursor too.
+- New buyers with no candidate remain unassigned. A return always appends history only, even after reassignment, a new source or a mode change. No automatic transfer occurs. Manager review is computed from missing ownership or inactive owners. Recover unassigned buyers explicitly in the profile or via the idempotent backfill command. Backfill processes unassigned leads by creation timestamp then ID and consumes one turn per successful allocation.
+- Manual transfers require an active eligible target, current ownership version, active manager or admin as recorded actor, and a specific reason of 5-500 characters. An empty reason or 'Other' alone is rejected. The current rep cannot replace themselves. Manual assignment never advances a cursor.
+- Invalid and conflicting submissions consume no turns. Automatic replacement is an internal service option only. It excludes the current rep and preserves ownership if no alternative exists. No timers or deliveries run in this module.
 
 ## M3 Response
 

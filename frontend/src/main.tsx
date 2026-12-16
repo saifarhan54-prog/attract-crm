@@ -15,7 +15,8 @@ import {
   RefreshCw,
   Server,
 } from "lucide-react"
-import { Users, ExternalLink } from "lucide-react"
+import { Routing } from "./Routing"
+import { Users, ExternalLink, UsersRound, Settings2 } from "lucide-react"
 import { api } from "./api"
 import { Workspace } from "./Workspace"
 import { Imperial } from "./Enquiry"
@@ -24,9 +25,16 @@ import "./intake.css"
 
 const statusPage = location.pathname === "/status"
 const publicPage = location.pathname === "/enquire"
-document.title = publicPage
-  ? "The Imperial Reserve | Guwahati"
-  : (statusPage ? "System status" : "Leads") + " | Attract CRM"
+const teamPage = location.pathname === "/team"
+const settingsPage = location.pathname === "/routing"
+const section = teamPage
+  ? "Sales team"
+  : settingsPage
+    ? "Routing settings"
+    : statusPage
+      ? "System status"
+      : "Leads"
+document.title = publicPage ? "The Imperial Reserve | Guwahati" : section + " | Attract CRM"
 const services = [
   { label: "Backend API", icon: Server, path: "/api/health", expected: "ok", detail: "FastAPI" },
   { label: "Database", icon: Database, path: "/api/ready", expected: "ready", detail: "PostgreSQL" },
@@ -78,9 +86,17 @@ function App() {
         </div>
         <div className="flex-1 px-3 pt-8">
           {!collapsed && <div className="eyebrow px-3 pb-3">Workspace</div>}
-          <a className={statusPage ? "nav" : "nav active"} href="/" title="Leads">
+          <a className={section === "Leads" ? "nav active" : "nav"} href="/" title="Leads">
             <Users size={18} />
             {!collapsed && "Leads"}
+          </a>
+          <a className={teamPage ? "nav active" : "nav"} href="/team" title="Sales team">
+            <UsersRound size={18} />
+            {!collapsed && "Sales team"}
+          </a>
+          <a className={settingsPage ? "nav active" : "nav"} href="/routing" title="Routing settings">
+            <Settings2 size={18} />
+            {!collapsed && "Routing settings"}
           </a>
           <a className="nav" href="/enquire" target="_blank" rel="noreferrer" title="Public enquiry">
             <ExternalLink size={18} />
@@ -122,9 +138,11 @@ function App() {
           </button>
           <span className="text-slate-500">Attract CRM</span>
           <ChevronRight size={14} />
-          <span>{statusPage ? "System status" : "Leads"}</span>
+          <span>{section}</span>
         </header>
-        {!statusPage ? (
+        {teamPage || settingsPage ? (
+          <Routing settings={settingsPage} />
+        ) : !statusPage ? (
           <Workspace />
         ) : (
           <main id="status" className="mx-auto max-w-5xl px-5 py-10 sm:px-12 sm:py-16">

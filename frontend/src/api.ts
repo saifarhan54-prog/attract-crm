@@ -13,6 +13,10 @@ export type Enquiry = Channel & {
 }
 export type Lead = Enquiry & {
   id: number
+  owner: string | null
+  owner_id: number | null
+  owner_active: boolean | null
+  version: number
   stage: string
   created: string
   latest: string

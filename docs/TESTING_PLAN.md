@@ -1,3 +1,21 @@
+# Verification record for M2
+
+- Ran 42 tests against PostgreSQL including all 23 earlier tests and 19 routing cases. The isolated tests cover two projects, empty pools, stale edits, rollback, idempotent backfill, duplicate ownership, invalid or conflicting submissions and eight simultaneous buyers over two full cycles. No demonstration tables were reset. One upstream Starlette/AnyIO deprecation warning remains. Alembic check and the frontend production build passed.
+- Existing data before and after backfill matched for 486 buyers and 508 enquiries. Submission checksum 7f46168821c4393955e3304a58aaee07 was unchanged. The first pass distributed 122/122/121/121 in seed order. Repeating the pass added zero records.
+
+|Live scenario|Observed result|
+|---|---|
+|A. Five new buyers after backfill|Aditya, Meera, Vikram, Ishita, Aditya. Rotation started after Ishita.|
+|B. Avni Bhat returned via public enquiry with a different source|Aditya remained owner and both cursors stayed unchanged.|
+|C. Reassign Avni in Edge|Recorded Nandita Sharma, buyer-requested change, Aditya to Vikram. Two history entries. Another enquiry retained Vikram.|
+|D. Send blank reason to API|422 and no change.|
+|E. Set project rotation with only Ishita and Meera|Ishita, Meera, Ishita.|
+|F. Disable Meera|Next buyer went to Ishita. The review filter flagged Meera's 123 existing buyers during the test.|
+|G. Restore global mode and upload two rows in Edge|Arun Pal was new, Aarav Sethi returned. Both belonged to Meera. One new, one merged, zero invalid or conflicting rows.|
+|H. Restart Attract database, API, web and worker|Project and global cursors persisted. Suhani Gupta went to Vikram after Meera. All four services healthy.|
+
+Edge also verified the sales team link and owner filter. Leads, team, settings and status pages fit a 390px viewport. Final database totals were 497 buyers, 522 submissions and 498 assignment events (486 backfill, 11 initial, 1 manual). Default policy restored. These are historical results, not static UI counts.
+
 # Verification record for M1
 
 16 December 2026. Run the [README verification commands](../README.md). Each intake test uses its own randomly named PostgreSQL schema. The suite creates and removes only those test schemas.

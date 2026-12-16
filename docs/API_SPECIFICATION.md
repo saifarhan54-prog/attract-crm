@@ -25,9 +25,28 @@ For public intake omit project and acquisition fields to use the above defaults.
 |POST /imports/leads?batch_id=cc7b2649-e755-4330-a00b-f6bc5e339a47 with raw UTF-8 CSV bytes from demo.csv|{"total":5,"new":4,"merged":1,"invalid":0,"conflict":0,"errors":[]}. Each error includes row and result. First data record is row 2. Use a fresh UUID per intentional upload.|
 |GET /exports/leads?source=Website|CSV with input columns plus id,stage,created,latest,duplicates. Same filters as list across all pages. Formula-sensitive values including +91 phones are prefixed with an apostrophe.|
 
+## Implemented M2 endpoints
+
+Use the same loopback API base and X-Workspace header as M1. These are internal routes. The local client can configure routing and attribute changes to an enabled manager or admin. Role checks on the recorded actor do not authenticate the caller. Bind the actor to a trusted session and enforce authorization in M8. No routing data appears on the public endpoint.
+
+|Request|Result (illustrative IDs)|
+|---|---|
+|GET /representatives|[{"id":3,"name":"Vikram Malhotra","email":"vikram.malhotra.staff@example.com","active":true,"buyers":122}, ...] including inactive reps|
+|GET /routing|{"mode":"round_robin","version":1,"global_ids":[3,4,5,6],"projects":{"TIR-GHY":[3,4,5,6]},"cursors":[{"project_id":null,"last_rep_id":4},...],"representatives":[...],"actors":[...],"unassigned":0}|
+|PUT /routing|Submit full settings below. Returns the saved GET shape with incremented version. 409 on stale settings, 422 on duplicate or unknown reps or omitted projects. No cursor reset.|
+|GET /leads?owner_id=3|List by owner. Use unassigned or review for exceptions. Same filtering applies to /exports/leads. List and detail add owner_id, owner, owner_active and version.|
+|POST /leads/487/assignments|Body {"rep_id":3,"reason":"Buyer requested another representative","actor_id":2,"version":1}. Returns 201 {"id":492,"owner_id":3,"version":2}. Invalid reasons, actors and targets return 422. Stale ownership returns 409.|
+|GET /leads/487/assignments|Chronological array, e.g. [{"id":487,"version":1,"lead_id":487,"previous_id":null,"rep_id":5,"method":"initial","actor_id":null,"mode":"round_robin","reason":"New buyer","assigned_at":"2026-12-16T17:41:56Z"},...]. Unknown buyer returns 404.|
+
+PUT /routing example. Read current IDs and version before saving. Here Meera remains a project member but is inactive. Only Ishita receives new project enquiries.
+
+```json
+{"mode":"project","version":1,"active_ids":[3,4,5],"global_ids":[3,4,5,6],"projects":{"TIR-GHY":[4,6]}}
+```
+
 ## Future contract proposal
 
-The remainder describes planned interfaces. The implemented M1 contract above takes precedence, including raw CSV uploads, local access and page numbers.
+The remainder describes planned interfaces. The implemented M1 and M2 contract above takes precedence, including raw CSV uploads, local access and page numbers.
 
 All paths relative to /api/v1. JSON unless marked CSV. Each row defines request -> success body and specific checks. GET has no body. A admin, M manager, R current owner only, K partner via X-API-Key with named scope. Browser uses expiring HttpOnly SameSite session cookie and CSRF token for mutations. External REST requires a valid active key, compare digest, revoke immediately, never log or return stored secrets. No key in browser code. Provision keys out of band through environment and register only digests. Scope integration reads to approved fields.
 

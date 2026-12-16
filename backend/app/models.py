@@ -6,7 +6,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     UniqueConstraint,
-    func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -48,6 +47,63 @@ class Lead(Base):
     stage: Mapped[str] = mapped_column(default="new")
     created: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     latest: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    version: Mapped[int] = mapped_column(server_default="0")
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (CheckConstraint("role in ('admin','manager','rep')"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    email: Mapped[str] = mapped_column(unique=True)
+    role: Mapped[str]
+    active: Mapped[bool] = mapped_column(default=True)
+
+
+class Policy(Base):
+    __tablename__ = "routing_policy"
+    __table_args__ = (CheckConstraint("id=1 and mode in ('round_robin','project')"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    mode: Mapped[str]
+    version: Mapped[int] = mapped_column(default=1)
+
+
+class Pool(Base):
+    __tablename__ = "pools"
+    __table_args__ = (
+        UniqueConstraint("project_id", postgresql_nulls_not_distinct=True),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[str | None] = mapped_column(ForeignKey("projects.id"))
+    cursor: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+class Member(Base):
+    __tablename__ = "members"
+    pool_id: Mapped[int] = mapped_column(ForeignKey("pools.id"), primary_key=True)
+    rep_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+
+
+class Assignment(Base):
+    __tablename__ = "assignments"
+    __table_args__ = (
+        CheckConstraint("method in ('initial','backfill','manual','automatic')"),
+        CheckConstraint("previous_id IS DISTINCT FROM rep_id"),
+        CheckConstraint("length(trim(reason)) >= 5"),
+        CheckConstraint("(method='manual') = (actor_id IS NOT NULL)"),
+        UniqueConstraint("lead_id", "version"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"))
+    version: Mapped[int]
+    previous_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    rep_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    method: Mapped[str]
+    mode: Mapped[str]
+    reason: Mapped[str]
+    assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Contact(Base):
