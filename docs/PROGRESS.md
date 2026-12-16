@@ -30,4 +30,10 @@ Migration 003 preserves the original 497 buyers, 522 enquiries and 498 assignmen
 
 ## Module 4 | Pipeline and follow-up management
 
-Applied 004, verified 75 passing tests and the TypeScript/Vite build. Existing data checksums matched. Verified Rhea Kashyap's Contacted and Qualified history and one completed follow-up in Edge. No customer communication or automatic historical updates. Visit and unit-driven moves remain protected. No Module 5 or Pulse work started.
+Applied 004, verified 75 passing tests and the TypeScript/Vite build. Existing data checksums matched. Verified Rhea Kashyap's Contacted and Qualified history and one completed follow-up in Edge. No customer communication or automatic historical updates. Visit and unit-driven moves remain protected. Module 5 follows below.
+
+## Module 5 | Site visits, reminders and property booking
+
+Applied additive migration 005 and seeded nine fictional units. The calendar, appointment history, background reminders and unit allocation use the shared pipeline and team inbox. [Verification](TESTING_PLAN.md) covers 86 passing tests, the production build, desktop and phone layouts, browser-closed reminders, a completed sale and linked no-show recovery. Original buyer and history checksums matched. The two new demo buyers remain for inspection. Reminder default restored to 900 seconds.
+
+Recorded the approved [Module 8 workspace direction](UI_DESIGN.md). Authentication and role enforcement remain future work. Stopped before Module 6 and Pulse.

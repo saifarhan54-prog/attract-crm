@@ -44,7 +44,15 @@ The seed creates Rajiv Khanna (admin), Nandita Sharma (manager) and four reps in
 
 ## Pipeline and follow-ups
 
-Upgrade with the startup sequence above, including Alembic revision 004. No stage or task backfill is needed. [Pipeline](http://127.0.0.1:5173/pipeline) loads eight cards per stage. Search or filter by representative and use stage shortcuts to scroll across the board. Record successful contact with a specific note before qualifying. Change stage always requires a reason. Visit and booking stages are reserved until their required records can be verified.
+Upgrade with the startup sequence above, through Alembic revision 005. No stage or task backfill is needed. [Pipeline](http://127.0.0.1:5173/pipeline) loads eight cards per stage. Search or filter by representative and use stage shortcuts to scroll across the board. Record successful contact with a specific note before qualifying. Change stage always requires a reason. Use the visit and unit actions to advance beyond Qualified.
+
+## Schedule a visit and book a unit
+
+1. Open [Site visits](http://127.0.0.1:5173/visits). Choose a project, then add a future slot in IST. Use the slot menu to pause reservations or change capacity.
+2. Choose an available slot and search for a qualified buyer. You can also start from Reserve visit on a pipeline card. Enter a reason and confirm. Check [Notifications](http://127.0.0.1:5173/notifications) for the confirmation.
+3. Keep Docker running. The worker sends an in-app reminder even with the browser closed. Reminders accepts seconds for new reservations. Reset to 900 after demonstrations.
+4. Open the appointment to reschedule, cancel, record completion from the start or record a no-show after the end. Use History to reschedule a missed visit.
+5. After completion, open the buyer profile, select an available unit and give a booking reason. Startup seeds nine fictional units without replacing allocations. Booking closes pending tasks. No payments or external messages are involved.
 
 Open a buyer to add a follow-up with title, description and IST deadline. [Follow-ups](http://127.0.0.1:5173/tasks) groups open tasks by deadline, with separate completed and cancelled views. Pending work follows current ownership. No customer messages are sent.
 

@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     CheckConstraint,
+    text,
     DateTime,
     ForeignKey,
     Index,
@@ -112,6 +113,70 @@ class TaskEvent(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
 
+class Slot(Base):
+    __tablename__ = "slots"
+    __table_args__ = (
+        UniqueConstraint("project_id", "starts"),
+        CheckConstraint("ends > starts AND capacity > 0"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"))
+    starts: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    capacity: Mapped[int] = mapped_column(default=1)
+    enabled: Mapped[bool] = mapped_column(default=True)
+
+
+class Visit(Base):
+    __tablename__ = "visits"
+    __table_args__ = (
+        Index(
+            "one_active_visit",
+            "lead_id",
+            unique=True,
+            postgresql_where=text("state = 'confirmed'"),
+        ),
+        CheckConstraint("state in ('confirmed','completed','no_show','cancelled')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slot_id: Mapped[int] = mapped_column(ForeignKey("slots.id"), index=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    rep_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    prior_id: Mapped[int | None] = mapped_column(ForeignKey("visits.id"), unique=True)
+    reserved: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    notes: Mapped[str]
+    state: Mapped[str]
+    reminder_due: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    reminder_state: Mapped[str]
+
+
+class VisitEvent(Base):
+    __tablename__ = "visit_events"
+    __table_args__ = (UniqueConstraint("visit_id", "action"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    visit_id: Mapped[int] = mapped_column(ForeignKey("visits.id"))
+    action: Mapped[str]
+    reason: Mapped[str]
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Unit(Base):
+    __tablename__ = "units"
+    __table_args__ = (
+        UniqueConstraint("project_id", "code"),
+        CheckConstraint("code ~ '^T[1-9][0-9]*-[0-9]{4}$'"),
+        CheckConstraint("(lead_id IS NULL) = (allocated_at IS NULL)"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"))
+    code: Mapped[str]
+    tower: Mapped[str]
+    configuration: Mapped[str]
+    lead_id: Mapped[int | None] = mapped_column(ForeignKey("leads.id"), unique=True)
+    allocated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Notice(Base):
     __tablename__ = "notices"
     __table_args__ = (UniqueConstraint("lead_id", "manager_id", "kind"),)
@@ -145,6 +210,7 @@ class Policy(Base):
         ),
     )
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    reminder_seconds: Mapped[int] = mapped_column(server_default="900")
     alert_seconds: Mapped[int] = mapped_column(server_default="300")
     replace_seconds: Mapped[int] = mapped_column(server_default="600")
     mode: Mapped[str]

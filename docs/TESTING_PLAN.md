@@ -1,3 +1,10 @@
+# M5 verification
+
+- PostgreSQL regression suite passed all 86 tests, including 11 new cases. One Starlette/AnyIO deprecation warning remains. Coverage includes project isolation, slot validation, races for one place, shared capacity, duplicate active visits, reminders after reconnect, missed windows, replacement, cancellation, lost opportunities, no-show recovery, concurrent unit allocation and safe reseeding. Alembic found no schema drift. TypeScript and the Vite production build passed.
+- On 17 December 2026 IST, qualified fictional buyers Aisha Deka and Devansh Nair through the local API. In Edge, configured an 18-second reminder, created a two-place slot and confirmed both reservations. Verified Visit Booked and confirmations. Edge closed at 01:56:28. PostgreSQL showed two reminders due at 01:56:50 and exactly one notice per visit at 01:56:51. Restored 900 seconds for new reservations.
+- Reopened Edge, checked notifications, recorded Aisha's completion and verified Visit Done. Allocated Windsor T1-0504 and inspected the Booked timeline. Marked Devansh absent after the slot ended, verified Qualified and rescheduled to 18 December at 11:00 IST. Visit 3 links to no-show 2. Inspected the calendar at 1440 and 390 pixels, including mobile navigation and visit history.
+- Before and after the migration and demo, ordered row checksums matched for the original 500 buyers, 525 submissions, 502 assignments, two transitions, one task and three task events. Both previous notices remain. Only the read timestamp of alert 1 changed between checks, verified by comparing the checksum with that timestamp excluded.
+
 # M4 verification
 
 75 tests passed, including the previous 58. PostgreSQL cases cover concurrent moves, protected stages, missing reasons, transactional contact, historical duration preservation, task dates, owner changes, stale updates, cancellation on loss, rescheduling, overdue filters and completion history. Verified Alembic schema and frontend build.

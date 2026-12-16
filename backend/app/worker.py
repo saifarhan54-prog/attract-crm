@@ -8,15 +8,19 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import engine
 from app.response import sweep
+from app.visits import sweep_visits
 
 
 def heartbeat():
-    try:
-        sweep(engine)
-    except SQLAlchemyError:
-        logging.warning("Response sweep failed")
-        return
-    Path("/tmp/heartbeat").touch()
+    healthy = True
+    for job in (sweep, sweep_visits):
+        try:
+            job(engine)
+        except SQLAlchemyError:
+            logging.warning("%s failed", job.__name__)
+            healthy = False
+    if healthy:
+        Path("/tmp/heartbeat").touch()
 
 
 def main():

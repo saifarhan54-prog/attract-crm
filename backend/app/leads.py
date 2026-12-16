@@ -12,6 +12,7 @@ from app.config import WEB_PORT
 from app.database import engine
 from app.intake import intake, invalid
 from app.lead_csv import COLUMNS, MAX_BYTES, import_rows, render_csv
+from app.models import Unit
 from app.models import Channel, Contact, Lead, Project, Submission, User
 
 
@@ -162,6 +163,10 @@ def summaries(db, stmt):
         Lead.latest,
         Lead.stage,
         Lead.stage_version,
+        select(Unit.code)
+        .where(Unit.lead_id == Lead.id)
+        .scalar_subquery()
+        .label("unit_code"),
         Lead.owner_id,
         Lead.version,
         Lead.first_contact,
@@ -284,7 +289,7 @@ def download(name, body):
 
 @internal.get("/exports/leads")
 def export(stmt=Depends(visible_leads), db: Session = Depends(database)):
-    columns = COLUMNS + ["id", "stage", "created", "latest", "duplicates"]
+    columns = COLUMNS + ["id", "stage", "created", "latest", "duplicates", "unit_code"]
     return download("leads", render_csv(columns, summaries(db, stmt)))
 
 

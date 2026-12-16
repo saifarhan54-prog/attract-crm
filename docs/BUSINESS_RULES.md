@@ -39,7 +39,7 @@ Tasks require open lead, description and future due instant. Follow current owne
 
 ### Current enforcement
 
-New is the initial state, shown using the existing creation time. A successful Record Contact stores the first response and transition together. Its note doubles as the stage reason unless a separate reason is provided. Duplicate contact requests preserve the original contact. A pre-M4 buyer with existing first-contact evidence can move from New to Contacted explicitly with a current reason. No historical transition is inferred. Contacted may advance to Qualified or Lost. Any open stage may move to Lost. Other manual changes, including Visit Booked, Visit Done and Booked, are rejected. No visit data or inventory reservations are created.
+New is the initial state, shown using the existing creation time. A successful Record Contact stores the first response and transition together. Its note doubles as the stage reason unless a separate reason is provided. Duplicate contact requests preserve the original contact. A pre-M4 buyer with existing first-contact evidence can move from New to Contacted explicitly with a current reason. No historical transition is inferred. Contacted may advance to Qualified or Lost. Any open stage may move to Lost. Other manual changes, including Visit Booked, Visit Done and Booked, are rejected. Use the dedicated reservation, outcome and allocation actions for those stages.
 
 Assigned buyers only. Stage actions are attributed to the current owner under the local prototype convention. They require a specific 5-500 character reason, a row lock and matching stage version. Owner attribution is provisional until authenticated sessions. Lost cancels pending tasks and excludes the lead from open escalation lists.
 
@@ -47,7 +47,7 @@ Tasks require a title, description and future timezone-aware due instant. Pendin
 
 ## M5 Visits
 
-One reservation per project slot and one active visit per lead. Reject past, overlapping inventory, wrong project, occupied slot or ineligible stage. Confirm immediately on screen for owner. Persist an in-app reminder due a configurable 15 minutes before start. For shorter notice send immediately before visit. Resolve current owner at delivery and scope notices by current access. On cancellation suppress pending work. Mark done at or after start or no-show after end once. If worker recovers after start record missed reminder, never claim timely delivery.
+Each slot defaults to one place. Configured capacity ranges from 1 to 100. Pausing a slot preserves existing reservations. Cancellation frees a place. Allow one confirmed visit per buyer. A replacement keeps the old record, cancels any pending reminder and links to its predecessor. Replacing a confirmed visit keeps Visit Booked without a duplicate transition. A new booking after a no-show or cancellation advances from Qualified. Reject past, overlapping inventory, wrong project, full slot or ineligible stage. Confirm immediately on screen for owner. Persist an in-app reminder due a configurable 15 minutes before start. For shorter notice send immediately before visit. Resolve the current owner at delivery. The shared local inbox will require role filtering in M8. Reminder settings apply at reservation time, including rescheduling. On cancellation suppress pending work. Mark done at or after start or no-show after end once. If worker recovers after start record missed reminder, never claim timely delivery.
 
 ## M6-M7 Reporting
 

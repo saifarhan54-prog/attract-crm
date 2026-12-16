@@ -1,5 +1,23 @@
 # UI design proposal
 
+## Module 5 calendar
+
+Day and Week display project slots in IST. Today returns to the current date. Selecting a day opens its daily schedule. Use the dashed availability control to reserve a place and open an appointment to manage it. Pair Lucide icons and text with blue confirmation, green completion, amber reminder or outcome priority, red no-show and neutral cancellation. Stack days on phones. The appointment list provides a second path to open visits and history.
+
+## Approved Module 8 workspaces
+
+After authentication, route each user directly to the workspace for their role. The backend must enforce role and ownership permissions on every request, including direct links, searches, counts and exports. Limit navigation to permitted actions.
+
+|Role|Landing page|Other sections|
+|---|---|---|
+|Administrator|Business overview|Buyers, Sales performance, Marketing, Projects and units, Team, Settings and integrations|
+|Manager|Overview|Needs attention, Buyers, Pipeline, Site visits, Team performance|
+|Sales representative|My Day|My Buyers, My Pipeline, Follow-ups, My Calendar|
+
+My Calendar combines permitted site visits and follow-up tasks. Move system health and API documentation into administrator settings in Module 8. The current local development shell remains shared.
+
+## General guidance
+
 Use original layouts with Linear, Attio and Stripe as general references for legibility and restraint. White panels on soft neutral canvas, deep ink text, indigo primary action, 8px spacing grid, 16px body and clear heading levels. Use Tailwind tokens, selective shadcn/ui controls and labeled Lucide icons. Target 4.5:1 body contrast, visible focus, keyboard dialogs with focus return, accessible tables, status text alongside color, reduced motion and short transitions.
 
 Desktop navigation at left with role-filtered sections, page title and one primary action. Mobile drawer, stacked detail panels, list alternative to board and calendar. Retain filters when returning. Use server results for every number. Show loading, empty, permission, stale and retry states. Hide unfinished actions. Announce import and conflict results accessibly.

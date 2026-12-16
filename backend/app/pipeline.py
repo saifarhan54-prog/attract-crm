@@ -48,8 +48,8 @@ def valid_reason(reason):
     return clean
 
 
-def transition(db, lead, stage, reason, version, now):
-    """Caller holds the buyer lock. Visit and sale transitions require future domain actions."""
+def transition(db, lead, stage, reason, version, now, *, domain=None):
+    """Caller holds the buyer lock. Only internal domain services supply the visit or sale context."""
     if lead.stage_version != version:
         raise PipelineError("Stage changed. Refresh before trying again.", 409)
     if not lead.owner_id or lead.stage in TERMINAL:
@@ -61,6 +61,24 @@ def transition(db, lead, stage, reason, version, now):
             allowed.add("contacted")
         elif lead.stage == "contacted":
             allowed.add("qualified")
+    if domain == "visit":
+        if lead.stage in ("qualified", "visit_done"):
+            allowed.add("visit_booked")
+        elif lead.stage == "visit_booked":
+            allowed.update(["qualified", "visit_done"])
+    if domain == "sale" and lead.stage == "visit_done":
+        allowed.add("booked")
+    if stage == "lost" and lead.stage == "visit_booked":
+        from app.models import Visit
+        from app.visits import close
+
+        visit = db.scalar(
+            select(Visit)
+            .filter_by(lead_id=lead.id, state="confirmed")
+            .with_for_update()
+        )
+        if visit:
+            close(db, visit, lead, "cancelled", reason, now)
     if stage not in allowed:
         raise PipelineError(
             "Stage unavailable. Record contact first. Visits and sales require verified records."

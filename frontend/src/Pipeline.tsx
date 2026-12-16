@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { ArrowUpRight, ChevronLeft, ChevronRight, CalendarClock, Plus, Search } from "lucide-react"
 import { date, post, request, type Lead } from "./api"
+import { VisitProfile } from "./Visits"
 import { ContactCard } from "./Response"
 
 export const stages: Record<string, string> = {
@@ -141,6 +142,22 @@ function Column({ stage, filters, refresh }: { stage: string; filters: string; r
                 <ContactCard lead={l} changed={refresh} />
               )}
               <Move lead={l} changed={refresh} />
+              {l.stage === "qualified" && (
+                <a className="link" href={"/visits?buyer=" + l.id}>
+                  Reserve visit
+                </a>
+              )}
+              {l.stage === "visit_booked" && (
+                <a className="link" href={"/visits?focus=" + l.id}>
+                  Manage visit
+                </a>
+              )}
+              {l.stage === "visit_done" && (
+                <a className="link" href={profile(l.id)}>
+                  Select unit
+                </a>
+              )}
+              {l.unit_code && <strong>{l.unit_code}</strong>}
             </article>
           ))}
           {rows.total > 8 && (
@@ -408,6 +425,7 @@ export function BuyerFlow({ lead, changed }: { lead: Lead; changed: (l: Lead) =>
             .catch((e) => setError(e.message))
         }
       />
+      <VisitProfile lead={lead} changed={changed} />
       <h3>Stage history</h3>
       <p>New · {date(lead.created)} IST</p>
       {history.map((h) => (

@@ -10,6 +10,7 @@ from app.routing import backfill
 from app.catalog import CHANNELS, NAME, PROJECT
 from app.database import engine
 from app.lead_csv import import_rows
+from app.models import Unit
 from app.models import Campaign, Channel, Project, Source
 
 
@@ -24,6 +25,22 @@ def catalogue(db):
             .on_conflict_do_nothing()
         )
     seed_team(db)
+    for tower, name in enumerate(["Windsor", "Sovereign", "Regent"], 1):
+        for suffix, config in [
+            ("0504", "3 BHK"),
+            ("0902", "4 BHK"),
+            ("1801", "Penthouse"),
+        ]:
+            db.execute(
+                insert(Unit)
+                .values(
+                    project_id=PROJECT,
+                    code=f"T{tower}-{suffix}",
+                    tower=name,
+                    configuration=config,
+                )
+                .on_conflict_do_nothing()
+            )
 
 
 if __name__ == "__main__":

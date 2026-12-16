@@ -21,6 +21,8 @@ import { api } from "./api"
 import { Escalations, Notifications, useInbox } from "./Response"
 import { Pipeline, Tasks } from "./Pipeline"
 import "./pipeline.css"
+import { CalendarDays } from "lucide-react"
+import { Visits } from "./Visits"
 import { Bell, Clock3, Columns3, ListChecks } from "lucide-react"
 import { Workspace } from "./Workspace"
 import { Imperial } from "./Enquiry"
@@ -35,21 +37,24 @@ const escalations = location.pathname === "/escalations"
 const notifications = location.pathname === "/notifications"
 const pipeline = location.pathname === "/pipeline"
 const tasks = location.pathname === "/tasks"
-const section = pipeline
-  ? "Sales pipeline"
-  : tasks
-    ? "Follow-ups"
-    : escalations
-      ? "Escalations"
-      : notifications
-        ? "Notifications"
-        : teamPage
-          ? "Sales team"
-          : settingsPage
-            ? "Routing settings"
-            : statusPage
-              ? "System status"
-              : "Leads"
+const visits = location.pathname === "/visits"
+const section = visits
+  ? "Site visits"
+  : pipeline
+    ? "Sales pipeline"
+    : tasks
+      ? "Follow-ups"
+      : escalations
+        ? "Escalations"
+        : notifications
+          ? "Notifications"
+          : teamPage
+            ? "Sales team"
+            : settingsPage
+              ? "Routing settings"
+              : statusPage
+                ? "System status"
+                : "Leads"
 document.title = publicPage ? "The Imperial Reserve | Guwahati" : section + " | Attract CRM"
 const services = [
   { label: "Backend API", icon: Server, path: "/api/health", expected: "ok", detail: "FastAPI" },
@@ -73,6 +78,12 @@ async function check(service: (typeof services)[number]) {
 function App() {
   const inbox = useInbox()
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 760)
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 759px)")
+    const adapt = () => setCollapsed(narrow.matches)
+    narrow.addEventListener("change", adapt)
+    return () => narrow.removeEventListener("change", adapt)
+  }, [])
   const [busy, setBusy] = useState(true)
   const [states, setStates] = useState<string[]>([])
   const [checked, setChecked] = useState("")
@@ -106,6 +117,10 @@ function App() {
           <a className={section === "Leads" ? "nav active" : "nav"} href="/" title="Leads">
             <Users size={18} />
             {!collapsed && "Leads"}
+          </a>
+          <a className={visits ? "nav active" : "nav"} href="/visits" title="Site visits">
+            <CalendarDays />
+            {!collapsed && "Site visits"}
           </a>
           <a className={pipeline ? "nav active" : "nav"} href="/pipeline" title="Sales pipeline">
             <Columns3 size={18} />
@@ -179,7 +194,9 @@ function App() {
           <ChevronRight size={14} />
           <span>{section}</span>
         </header>
-        {pipeline ? (
+        {visits ? (
+          <Visits />
+        ) : pipeline ? (
           <Pipeline />
         ) : tasks ? (
           <Tasks />

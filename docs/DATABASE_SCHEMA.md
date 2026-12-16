@@ -30,6 +30,14 @@ Leads store alerted_at, escalation (null, reassigned, blocked or resolved), firs
 - tasks links a lead to title, description, due instant, state, version, nullable closed_at and closed_owner_id. Pending rows have no closure time. Indexes cover lead_id and (state, due).
 - task_events links task, version, action, owner and due instant at each event time. Unique (task_id, version). Writes lock the buyer before the task. Terminal changes and task cancellation commit together.
 
+## Visit migration 005
+
+- slots stores project, UTC start and end instants, capacity and enabled flag. Lock the project before checking for overlap. Adjacent intervals are valid.
+- visits records the slot, buyer, representative at reservation, notes, state, booking instant, reminder deadline and state. Lock the buyer then the target slot before counting occupied places. A partial unique index limits each buyer to one confirmed visit. A unique prior_id links each replacement to its predecessor.
+- visit_events records action, reason, time and actor where applicable. Each visit/action pair is unique. The worker locks due reservations and buyers, skips locked rows and commits the notice, reminder state and event together. Existing notices.manager_id stores the recipient ID. Visit notice kinds include the visit ID.
+- routing_policy.reminder_seconds defaults to 900. No historical reservations or notifications are generated.
+- units stores a project-unique code, tower, configuration, unique nullable lead_id and allocation timestamp. Both allocation fields must be set together. A locked free unit and buyer transition commit together.
+
 ## Future schema proposal
 
 This design reference includes later fields. The migration above governs current storage.
@@ -56,7 +64,7 @@ Each row is a table. Unless overridden every table has id bigint generated ident
 |events, activity and escalation journal|lead i>leads, kind s, actor i?>users, at t, detail j, dedup s|U dedup, I(lead,at,id), validated immutable snapshot or related record ID|
 |tasks, follow-ups|lead i>leads, title s, due t, state s, closed t?|partial I due where open, closed iff done/cancelled|
 |slots, calendar|project s>projects, starts t, ends t|U(project,starts), ends > starts, check overlap under project lock|
-|visits, reservations|slot i>slots, lead i>leads, state s, reserved t, reminder_due t, outcome_at t?|partial U slot unless cancelled, partial U lead where reserved, I reminder_due, valid project/time and outcome|
+|visits, reservations|slot i>slots, lead i>leads, state s, reserved t, reminder_due t, outcome_at t?|locked capacity check, partial U lead where confirmed, I reminder_due, valid project/time and outcome|
 |notices, in-app inbox|event i>events, recipient i>users, sent t, seen t?|U(event,recipient), I(recipient,seen), seen >= sent|
 |spend, daily totals|source i>sources, day d, amount n|U(source,day), I day, amount >=0|
 |credentials, API access|label s, digest s, scopes text[], revoked t?|U digest, approved scopes only|
@@ -71,7 +79,7 @@ Each row is a table. Unless overridden every table has id bigint generated ident
 - M0 only migration tooling and connectivity, no CRM tables.
 - M1 projects, acquisition dimensions, leads, contacts, submissions and intake integration records as needed. Add columns and foreign keys only when their target exists.
 - M2 minimal staff identities, pools, members and assignments. M3 policies, deadlines and notices. Introduce events at first recorded action.
-- M4 units, transitions and tasks. M5 slots and visits. M6 spend. M7 reuse existing data. M8 finish user authentication fields and sessions.
+- M4 transitions and tasks. M5 slots, visits, visit events and units. M6 spend. M7 reuse existing data. M8 finish user authentication fields and sessions.
 - Add credentials, hooks and deliveries as their first protected route or event requires. Defer objections to P1.
 
 ## Atomic writes

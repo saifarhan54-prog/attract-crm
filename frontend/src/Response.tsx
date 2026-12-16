@@ -155,7 +155,7 @@ export function Notifications({ inbox }: { inbox: ReturnType<typeof useInbox> })
       <div className="bar">
         <div>
           <h1>Notifications</h1>
-          <p>Manager inbox · {box ? box.unread + " unread" : "Loading…"}</p>
+          <p>Team inbox · {box ? box.unread + " unread" : "Loading…"}</p>
         </div>
         <button className="secondary" onClick={() => setOnlyUnread(!onlyUnread)}>
           {onlyUnread ? "Show all" : "Unread only"}
@@ -175,7 +175,8 @@ export function Notifications({ inbox }: { inbox: ReturnType<typeof useInbox> })
               <a href={"/?buyer=" + n.lead_id}>{n.buyer}</a>
               <p>{n.reason}</p>
               <small>
-                {n.representative || "Unassigned"} · {duration(n.elapsed)} elapsed · {stamp(n.sent)}
+                {n.representative || "Unassigned"} ·{" "}
+                {!n.kind.startsWith("visit_") && duration(n.elapsed) + " elapsed · "} {stamp(n.sent)}
               </small>
             </div>
             <button

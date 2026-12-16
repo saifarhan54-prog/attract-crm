@@ -73,6 +73,24 @@ Use the same local /api/v1 header convention. The assigned rep is the recorded a
 |GET /tasks?lead_id=500|Same envelope with all buyer tasks and history entries including action, at, due and owner.|
 |PATCH /tasks/1|{"action":"rescheduled","version":1,"due":"2026-12-20T14:30:00+05:30"} returns {"id":1,"version":2,"state":"pending","closed_at":null}. Then {"action":"completed","version":2} closes with a timestamp. Use cancelled to cancel. Stale updates return 409.|
 
+## Implemented M5 endpoints
+
+Use /api/v1 with X-Workspace set to local. Substitute real returned IDs and a future date. Collection responses below are arrays. Times require an offset. Calendar days use IST.
+
+|Request|Example or result|
+|---|---|
+|POST /projects/TIR-GHY/slots|{"starts":"2027-01-12T11:00:00+05:30","ends":"2027-01-12T11:45:00+05:30","capacity":2} returns the slot ID and times|
+|GET /projects/TIR-GHY/slots?day=2027-01-12&days=7|One to seven days with capacity, enabled, reserved and available counts|
+|PATCH /slots/4|{"capacity":2,"enabled":false} pauses new reservations|
+|GET or PUT /visit-settings|{"reminder_seconds":900} accepts 1 to 86400 seconds|
+|POST /visits|{"lead_id":502,"slot_id":4,"reason":"Buyer confirmed a morning tour","notes":"Show Windsor","prior_id":3} returns id, state and reminder_due. Omit prior_id for an initial reservation.|
+|GET /visits?project_id=TIR-GHY&lead_id=502|Optional filters. Rows include appointment, representative, reminder and history.|
+|PATCH /visits/4|{"state":"completed","reason":"Buyer toured the model flat"} also accepts no_show or cancelled with a reason|
+|GET /projects/TIR-GHY/units|Rows include code, tower, configuration, status, lead_id and allocated_at|
+|POST /leads/502/booking|{"unit_code":"T1-0902","stage_version":7,"reason":"Buyer selected the ninth floor"} uses the current lead version and returns stage, unit_code and allocated_at|
+
+Invalid inputs return 422. Capacity, duplicate reservations, unavailable units and stale version conflicts can return 409. Reload before retrying. The confirmed visit event and Booked stage transition supply stable IDs for future visit.booked and lead.booked hooks. No outbound delivery is active.
+
 ## Future contract proposal
 
 The remainder describes planned interfaces. The implemented M1 through M4 contract above takes precedence, including raw CSV uploads, local access and page numbers.
