@@ -271,3 +271,26 @@ All paths below are under `/api/v1`, require the existing authenticated session 
 |POST `/pulse/recover/42/reschedule`|`{"visit_id":8,"slot_id":9,"reason":"Buyer requested a Saturday visit","notes":"Windsor tour"}`|Reschedule through existing visit rules for project, capacity, stage and ownership.|
 
 Example recommendation excerpt: `{"key":"unanswered:42","capability":"Guard","priority":1,"buyer":"Arjun Mehta","reason":"No first response is recorded","status":"open","resolution_history":[]}`. Missing cohort cost returns `amount: null` with an explanation. Objection analytics distinguishes `total_objections` from `unique_buyers`. Empty audit denominators are null/N/A. Recovery conversion is completed replacement visits linked to a no-show ÷ all eligible recorded no-show visits. The API separately reports rescheduled visits and recovery task completion; these are distinct recorded outcomes. See `PULSE_INNOVATIONS.md` for formulas and limitations.
+
+## Optional Pulse AI endpoints (10-B/C)
+
+These routes use the authenticated browser session and CSRF protections. Administrators alone can read/change global AI settings, provider status and usage. Employees can read/change only their own preference. `POST /api/v1/pulse/ai/assist` supports `trace`, `guard`, `recover`, `insight`, `audit` and `ask`. The four buyer-specific capabilities require an accessible `lead_id`; Ask requires a question. Audit accepts an optional question.
+
+Example request:
+
+```http
+POST /api/v1/pulse/ai/assist
+X-Workspace: local
+X-CSRF-Token: <session token>
+Content-Type: application/json
+
+{"capability":"trace","lead_id":503}
+```
+
+Example response:
+
+```json
+{"available":true,"cached":false,"result":{"summary":"A recorded enquiry is available for review.","findings":[{"statement":"Review the latest recorded response.","evidence_ids":["event:0"]}],"evidence_ids":["event:0"],"draft":null,"objection_category":null,"buyer_quote":null,"limitations":[]},"usage":{"latency_ms":1200,"prompt_tokens":90,"completion_tokens":25,"recorded_provider_cost_inr":0}}
+```
+
+`GET/PUT /api/v1/pulse/ai/settings`, `GET /api/v1/pulse/ai/status` and `GET /api/v1/pulse/ai/usage` are administrator-only. `GET/PUT /api/v1/pulse/ai/preference` apply to the current employee; example body: `{"enabled":false}`. Disabled/no-evidence responses use `available:false` and a state such as `disabled`, `capability_disabled`, `employee_disabled` or `insufficient_data`. Provider failures return 503 without raw model output. Configuration accepts only credential-free local Ollama hosts on port 11434. Local provider charges are zero; tokens, latency and direct fees are reported only when actually recorded.

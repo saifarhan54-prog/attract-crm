@@ -32,3 +32,9 @@ The default stage-stall threshold is seven days since the latest recorded transi
 Estimated acquisition expenditure uses distinct flagged buyers and source-cohort spend per buyer for the same rolling 30 IST dates. Missing spend or a zero cohort denominator is unavailable. This is allocated acquisition expenditure, never lost revenue. Representatives do not receive company-wide spend. Audit thresholds, periods and samples accompany findings. Empty denominators are N/A; observed association is not causation.
 
 Running `python seed_data/generate.py` also writes `pulse_scenarios.csv`, five new fictional enquiry rows only. It includes no fabricated contact, visit, stage, objection or booking history. For a local walkthrough, import it and record actual actions: log an interaction; add and resolve an objection; book a real visit and record no-show after its end; create and complete or cancel a linked follow-up; inspect Audit samples. Repeating recovery creation for the same visit returns 409. Rescheduling uses the existing visit service.
+
+## Optional AI assistance (10-B/C)
+
+The provider-independent server gateway currently implements only local Ollama. It can offer structured, permission-scoped assistance for Trace, Guard, Recover, Insight, Audit and Ask Pulse. AI is off by default; deterministic Pulse remains the baseline. Extraction is a human-reviewed candidate, communication is an editable draft, and model output does not alter records or message buyers.
+
+Live inference requires a separately installed local Ollama runtime and model. Neither is bundled or installed by this repository. Test doubles validate controls and schemas only; they do not establish real-model accuracy, extraction quality or latency. No live benchmark was performed while the runtime was unavailable.

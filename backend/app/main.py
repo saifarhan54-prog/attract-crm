@@ -12,6 +12,7 @@ from app.integrations import admin,partner
 from app.auth import router as auth_router
 from app.analytics import router as analytics_router
 from app.pulse import router as pulse_router
+from app.ai_gateway import router as ai_router
 from app.visit_api import router as visit_router
 from app.pipeline_api import router as pipeline_router
 from app.pipeline import PipelineError
@@ -70,6 +71,7 @@ app.include_router(pipeline_router)
 app.include_router(visit_router)
 app.include_router(analytics_router)
 app.include_router(pulse_router)
+app.include_router(ai_router)
 
 
 @app.exception_handler(RequestValidationError)

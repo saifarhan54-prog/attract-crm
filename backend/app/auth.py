@@ -20,13 +20,13 @@ ORIGINS = {f"http://{host}:{WEB_PORT}" for host in ("127.0.0.1", "localhost")}
 # Explicit allowlists. Unlisted internal operations require an administrator.
 STAFF = {
     "GET": set(
-        "session projects channels representatives leads leads/{lead_id} leads/{lead_id}/events leads/{lead_id}/assignments leads/{lead_id}/stages stages tasks notifications visits projects/{project_id}/slots projects/{project_id}/units reports/funnel pulse pulse/buyers pulse/objections pulse/objections/analytics pulse/timeline/{lead_id} pulse/audit".split()
+        "session projects channels representatives leads leads/{lead_id} leads/{lead_id}/events leads/{lead_id}/assignments leads/{lead_id}/stages stages tasks notifications visits projects/{project_id}/slots projects/{project_id}/units reports/funnel pulse pulse/buyers pulse/objections pulse/objections/analytics pulse/timeline/{lead_id} pulse/audit pulse/ai/preference".split()
     ),
     "POST": set(
-        "logout leads/{lead_id}/contacts leads/{lead_id}/stages leads/{lead_id}/tasks leads/{lead_id}/booking visits pulse/objections/{lead_id} pulse/recover/{lead_id} pulse/recover/{lead_id}/reschedule pulse/interactions/{lead_id}".split()
+        "logout leads/{lead_id}/contacts leads/{lead_id}/stages leads/{lead_id}/tasks leads/{lead_id}/booking visits pulse/objections/{lead_id} pulse/recover/{lead_id} pulse/recover/{lead_id}/reschedule pulse/interactions/{lead_id} pulse/ai/assist".split()
     ),
     "PATCH": set("notifications/{notice_id} tasks/{task_id} visits/{visit_id} pulse/objections/{objection_id}".split()),
-    "PUT": set("pulse/recommendations/{key}".split()),
+    "PUT": set("pulse/recommendations/{key} pulse/ai/preference".split()),
 }
 SUPERVISION = {
     "GET": {"routing", "exports/leads", "conflicts", "reports/spend"},

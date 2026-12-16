@@ -411,3 +411,55 @@ class PulseResolution(Base):
     status: Mapped[str]
     note: Mapped[str]
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AiPolicy(Base):
+    __tablename__ = "ai_policy"
+    __table_args__ = (CheckConstraint("id = 1 and daily_request_limit > 0", name="ai_policy_singleton_and_limit"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    enabled: Mapped[bool] = mapped_column(default=False)
+    provider: Mapped[str] = mapped_column(default="ollama")
+    base_url: Mapped[str] = mapped_column(default="http://host.docker.internal:11434")
+    model: Mapped[str] = mapped_column(default="qwen3:1.7b")
+    capabilities: Mapped[dict] = mapped_column(JSONB)
+    daily_request_limit: Mapped[int] = mapped_column(default=100)
+    monthly_cost_limit_inr: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    changed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+class AiPreference(Base):
+    __tablename__ = "ai_preferences"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AiUsage(Base):
+    __tablename__ = "ai_usage"
+    __table_args__ = (Index("ai_usage_created", "created_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    capability: Mapped[str]
+    provider: Mapped[str]
+    model: Mapped[str]
+    status: Mapped[str]
+    cached: Mapped[bool] = mapped_column(default=False)
+    latency_ms: Mapped[int]
+    prompt_tokens: Mapped[int | None]
+    completion_tokens: Mapped[int | None]
+    estimated_cost_inr: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AiCache(Base):
+    __tablename__ = "ai_cache"
+    __table_args__ = (
+        UniqueConstraint("user_id", "capability", "context_hash", name="uq_ai_cache_scope_version"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    capability: Mapped[str]
+    context_hash: Mapped[str]
+    result: Mapped[dict] = mapped_column(JSONB)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

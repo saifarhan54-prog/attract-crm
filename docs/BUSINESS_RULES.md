@@ -84,3 +84,14 @@ Slot availability and unit status are shared for scheduling. Other buyers' alloc
 Pulse Guard uses stable issue keys and deterministic checks on current open records. The default stall threshold is seven days after the latest recorded transition or enquiry creation; administrators may configure 1–365 days. Overdue means a pending task whose UTC due instant passed. Missed visit requires a stored no-show outcome. A no-show recommendation ends when a recovery task is created for that visit. Duplicate creation conflicts; a later no-show is a separate case. Booked/lost buyers cannot be reopened.
 
 The expenditure estimate uses unique flagged buyers and source-level spend per buyer for the same rolling 30 IST date cohort. Missing spend or cohort denominators produce unavailable data. This estimates allocated acquisition expenditure, never lost revenue. Representatives do not receive company spend. Audit findings are descriptive, carry windows, thresholds and samples, and do not imply causation. Objection and interaction actors come from the authenticated session.
+
+## Modules 10-B/C | Optional AI rules
+
+- Core deterministic Pulse works when AI is disabled, unconfigured or unavailable.
+- AI is opt-in globally and separately gated per capability and signed-in employee. Only administrators change global settings; an employee may change only their own persistent preference.
+- The only implemented live provider is local Ollama. No paid or hosted provider calls are made.
+- Check buyer access before retrieving context or using a cache. Representatives can use only assigned-buyer records.
+- Treat buyer notes and questions as untrusted data. Redact direct contact details before provider submission; validate structured output and reject evidence IDs or proposed quotations absent from retrieved records.
+- Trace summaries, Guard explanations, Recover communication drafts, Insight objection candidates, Audit briefings and Ask Pulse answers are suggestions only. Objections require human confirmation; drafts are never sent automatically; AI never updates CRM records.
+- Record actual request status, latency and provider-reported tokens/cost. Local Ollama direct API cost is zero; hosting, hardware and electricity are not measured.
+- Provider errors, timeouts, employee opt-out, administrator disablement and usage limits must not disable baseline Pulse.

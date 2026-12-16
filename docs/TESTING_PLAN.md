@@ -108,3 +108,11 @@ TypeScript and Vite passed. Headless Edge checked the public form, sign-in gate,
 - Verify objection category validation, actor attribution, resolution history, total versus unique counts and source/project/stage/representative groups.
 - Verify same-period cost arithmetic, missing spend and zero denominators, representative spend privacy, audit windows and insufficient samples.
 - Browser walkthrough imports optional fictional `pulse_scenarios.csv`, then records interaction/objection/visit outcome through the UI. Outcomes are created live, never pre-seeded.
+
+## Modules 10-B/C | AI verification
+
+- Check administrator-only settings/status/usage, invalid provider URLs, unavailable models and hosted-provider rejection.
+- Verify global, per-capability and employee switches; disabled calls do not invoke a provider. Verify request and recorded-expenditure limits.
+- Use clearly identified test doubles to verify Ollama request formatting, bounded retries, timeout, Pydantic output, evidence ID checks, exact quote checks and graceful fallback. These are not live inference benchmarks.
+- Verify owner-scoped context, PII redaction in notes/questions, employee-isolated cache, data-version invalidation and authorization before cache lookup.
+- Run PostgreSQL regression tests, migration drift check, production build and role-based browser walkthrough. If a local runtime/model is available, evaluate factual accuracy, extraction quality, hallucination, latency and memory separately; do not install it without approval.

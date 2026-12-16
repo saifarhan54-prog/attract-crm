@@ -136,3 +136,12 @@ partner_keys stores the digest, issuer, label, scopes and revocation flag. hooks
 ## Module 10-A additive schema
 
 Revisions `c34cafaaaa37` and `a947313e2a06` add Pulse policy, recommendation resolution state, objection records, staff interaction notes and append-only objection/resolution event history. Existing lead, enquiry, owner, response, task, visit and booking records are not rewritten. No historic interaction, objection or resolution is inferred. Pulse timeline reads existing tables and includes only actual staff-entered interactions. An absent policy row uses the documented seven-day default without a backfill.
+
+## Module 10-B/C | Optional AI tables
+
+- `ai_policy` stores the singleton global switch, local provider/model, capability switches, daily request limit, monthly direct-provider expenditure limit and last administrator actor. No row means AI is disabled.
+- `ai_preferences` stores each employee's persistent personal opt-in/out.
+- `ai_usage` records actor, capability, provider/model, result status, cache status, latency, reported tokens, recorded direct provider cost and timestamp.
+- `ai_cache` stores validated structured results by employee, capability and the hash of permission-scoped context plus provider/model. Entries expire after one hour; changed context creates a new key.
+
+The migration is additive. Existing CRM records are not rewritten or backfilled. Generated assistance is not automatically copied into buyer, pipeline, task, visit or objection history.

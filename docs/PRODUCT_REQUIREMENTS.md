@@ -54,3 +54,10 @@ These scenarios are illustrative. Derive displayed outcomes and metrics only fro
 ## Module 10-A | Pulse baseline
 
 After compulsory modules, provide deterministic Guard, Trace, Recover, Insight and Audit plus a unified role-aware Action Centre. Recommendations cite recorded evidence and a human action. Reuse first-source cohorts and existing task, visit, ownership, stage and permission services. Do not produce predictive scores, fabricated events, causal claims or automatic customer communication. The optional AI architecture is documented separately and is not required for baseline Pulse.
+
+## Modules 10-B/C | Optional Pulse AI
+
+- Preserve all deterministic Pulse features without AI. AI starts off and has administrator-global, administrator-capability and employee-preference controls.
+- Offer grounded Trace summaries, Guard explanations, Recover message drafts, Insight objection candidates, Audit briefings and a read-only Ask Pulse assistant.
+- Retrieve permission-scoped records using existing services. Models cannot execute SQL/code, mutate records or contact buyers. Every result must cite retrieved evidence; staff review is required before using drafts or extracted objections.
+- The only live provider in this checkpoint is optional local Ollama. Test doubles are never described as live AI or benchmark results.

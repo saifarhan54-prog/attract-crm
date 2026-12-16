@@ -128,3 +128,9 @@ Pulse is deterministic and reads recorded CRM activity. Open [Pulse Action Centr
 Run `python seed_data/generate.py` to create `seed_data/pulse_scenarios.csv`, five new fictional enquiry rows only. Import it for a local walk-through, then record real interactions, objections, outcomes and recovery tasks through the browser. It contains no fabricated historical events. Follow `docs/PULSE_INNOVATIONS.md` for the exercise.
 
 Pulse uses the current authenticated workspace, CSRF and role checks. API examples are in `docs/API_SPECIFICATION.md`. Recovery outcomes are linked follow-up tasks and visits. Recovery visit conversion is completed replacement visits linked to recorded no-shows divided by eligible no-show visits. The interface separately counts recovery task completion. Two additive migrations after 008 preserve existing records. Run `docker compose run --rm api alembic upgrade head`, rebuild the API/worker, then start services using the regular instructions. Admin can configure the seven-day stall threshold from 1 to 365 days. No generative AI, external provider, customer messaging or predictive score is used.
+
+## Optional Attract Pulse AI
+
+Pulse works without AI. Optional AI is off by default and currently supports only local Ollama; the runtime and model are not installed by this project. Administrators configure it in Settings → Attract Pulse AI controls. Employees use the browser while inference runs from the CRM server. Suggestions cite CRM records and require staff review. Recovery drafts are never sent; objection candidates are not saved automatically. No hosted AI calls or paid APIs are configured.
+
+Settings report recorded requests, reported tokens and direct provider fees. Local Ollama has no metered API fee in this prototype; hardware, hosting and electricity costs are not measured. See the [AI gateway architecture](docs/ARCHITECTURE.md) and [API specification](docs/API_SPECIFICATION.md).
