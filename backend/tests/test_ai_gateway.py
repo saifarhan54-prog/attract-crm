@@ -135,7 +135,7 @@ def test_grounded_assistance_redacts_personal_data_caches_per_user_and_invalidat
     assert revised.status_code == 200 and revised.json()["cached"] is False
     assert len(double.calls) == 4
     schema = ai_gateway._ollama_response_schema
-    monkeypatch.setattr(ai_gateway, "_ollama_response_schema", lambda capability: {**schema(capability), "revision": "v2"})
+    monkeypatch.setattr(ai_gateway, "_ollama_response_schema", lambda capability, evidence_ids=None: {**schema(capability, evidence_ids), "revision": "v2"})
     schema_changed = rep.post(API + "/pulse/ai/assist", json=body)
     assert schema_changed.status_code == 200 and schema_changed.json()["cached"] is False
     assert len(double.calls) == 5
@@ -187,6 +187,115 @@ def test_structured_output_rejects_fabricated_evidence_and_insight_requires_reco
         assert statuses == ["failed"]
 
 
+def test_ask_citations_and_malformed_output_are_validated():
+    evidence = [{"id": "metric:visits", "text": {"value": 0.5, "no_shows": 1, "completed": 1, "sample_size": 2}}]
+    valid = json.dumps({
+        "summary": "One no-show is recorded.", "findings": [],
+        "evidence_ids": ["metric:visits"], "limitations": [],
+    })
+    assert ai_gateway._validate_response(valid, "ask", evidence).evidence_ids == ["metric:visits"]
+    nested = json.dumps({
+        "summary": "The recorded visit outcome is available.",
+        "findings": [{"statement": "One no-show is recorded.", "evidence_ids": ["metric:visits"]}],
+        "evidence_ids": [], "limitations": [],
+    })
+    assert ai_gateway._validate_response(nested, "ask", evidence).findings[0].evidence_ids == ["metric:visits"]
+    missing = json.dumps({"summary": "A visit measure is available.", "findings": [], "evidence_ids": [], "limitations": []})
+    with pytest.raises(ai_gateway.ProviderFailure, match="did not cite"):
+        ai_gateway._validate_response(missing, "ask", evidence)
+    unsupported = valid.replace("metric:visits", "metric:invented")
+    with pytest.raises(ai_gateway.ProviderFailure, match="not supplied"):
+        ai_gateway._validate_response(unsupported, "ask", evidence)
+    with pytest.raises(ai_gateway.ProviderFailure, match="required structure"):
+        ai_gateway._validate_response("{not-json", "ask", evidence)
+
+
+def test_ask_rejects_visit_claims_that_conflict_with_recorded_counts():
+    evidence = [{"id": "metric:visits", "text": {"value": 1.0, "no_shows": 1, "completed": 0, "sample_size": 1}}]
+    false_claim = json.dumps({
+        "summary": "No recorded no-shows are present in the data.", "findings": [],
+        "evidence_ids": ["metric:visits"], "limitations": [],
+    })
+    with pytest.raises(ai_gateway.ProviderFailure, match="denied recorded no-shows"):
+        ai_gateway._validate_response(false_claim, "ask", evidence)
+    false_percentage = false_claim.replace("No recorded no-shows are present in the data.", "The no-show rate was 50%.")
+    with pytest.raises(ai_gateway.ProviderFailure, match="percentage inconsistent"):
+        ai_gateway._validate_response(false_percentage, "ask", evidence)
+    false_fraction = false_claim.replace("No recorded no-shows are present in the data.", "The no-show rate is 0.5.")
+    with pytest.raises(ai_gateway.ProviderFailure, match="rate inconsistent"):
+        ai_gateway._validate_response(false_fraction, "ask", evidence)
+    false_denominator = false_claim.replace(
+        "No recorded no-shows are present in the data.", "One no-show out of two eligible visit outcomes."
+    )
+    with pytest.raises(ai_gateway.ProviderFailure, match="count or denominator inconsistent"):
+        ai_gateway._validate_response(false_denominator, "ask", evidence)
+
+
+def test_ask_rejects_bad_live_answer_and_keeps_deterministic_pulse(client, store, monkeypatch):
+    configure(client)
+    bad_answer = json.dumps({
+        "summary": "Three no-shows are recorded.", "findings": [],
+        "evidence_ids": ["metric:visits"], "limitations": [],
+    })
+    monkeypatch.setattr(ai_gateway, "provider_factory", lambda _policy: ClearlyIdentifiedTestDouble(bad_answer))
+    response = client.post(API + "/pulse/ai/assist", json={
+        "capability": "ask", "question": "How many no-shows are recorded?",
+    })
+    assert response.status_code == 503
+    assert response.json()["detail"].startswith("Ask Pulse reported a no-show count inconsistent")
+    assert client.get(API + "/pulse").status_code == 200
+    with Session(store) as db:
+        assert list(db.scalars(select(AiUsage.status))) == ["failed"]
+
+
+def test_ask_context_retrieves_relevant_metric_and_exact_allowed_ids(client, store, monkeypatch):
+    from test_visits import END, qualify, reserve, slot
+
+    configure(client)
+    buyer = qualify(client, PRIYA)
+    missed = reserve(client, buyer["id"], slot(client)).raise_for_status().json()
+    with Session(store) as db, db.begin():
+        outcome(db, missed["id"], "no_show", "Buyer requested another time", lambda: END + timedelta(minutes=2))
+    provider = ClearlyIdentifiedTestDouble()
+    monkeypatch.setattr(ai_gateway, "provider_factory", lambda _policy: provider)
+    response = client.post(API + "/pulse/ai/assist", json={
+        "capability": "ask", "question": "How many no-shows are recorded?",
+    })
+    assert response.status_code == 200, response.text
+    context = provider.calls[0][2]
+    assert [item["id"] for item in context["evidence"]] == ["metric:visits", "recommendation:missed_visit:1"]
+    assert context["allowed_evidence_ids"] == [item["id"] for item in context["evidence"]]
+    visit = context["evidence"][0]["text"]
+    assert visit["recorded_outcomes"] == {"no_show_count": 1, "completed_visit_count": 0, "eligible_outcome_count": 1}
+    assert visit["no_show_rate"]["numerator"] == 1 and visit["no_show_rate"]["denominator"] == 1
+    assert "not the completed visit count" in visit["no_show_rate"]["denominator_definition"]
+    assert "finding" not in visit and "not completed visit count" in visit["interpretation"]
+
+
+def test_ask_visit_question_is_reproduced_with_controlled_fictional_records(client, store, monkeypatch):
+    """Same browser wording and a simpler count question share one small fixture."""
+    from test_visits import END, qualify, reserve, slot
+
+    configure(client)
+    buyer = qualify(client, PRIYA)
+    missed = reserve(client, buyer["id"], slot(client)).raise_for_status().json()
+    with Session(store) as db, db.begin():
+        outcome(db, missed["id"], "no_show", "Buyer requested a different time", lambda: END + timedelta(minutes=2))
+    provider = ClearlyIdentifiedTestDouble()
+    monkeypatch.setattr(ai_gateway, "provider_factory", lambda _policy: provider)
+    exact = client.post(API + "/pulse/ai/assist", json={
+        "capability": "ask", "question": "Summarize the recorded visit measure.",
+    })
+    simple = client.post(API + "/pulse/ai/assist", json={
+        "capability": "ask", "question": "How many no-shows are recorded?",
+    })
+    assert exact.status_code == simple.status_code == 200
+    assert provider.calls[0][2]["allowed_evidence_ids"] == [
+        "metric:visits", "recommendation:missed_visit:1",
+    ]
+    assert provider.calls[1][2]["allowed_evidence_ids"] == provider.calls[0][2]["allowed_evidence_ids"]
+
+
 def test_provider_address_and_structured_quote_validation():
     for bad in ("https://example.com", "http://10.0.0.5:11434", "http://user:pass@localhost:11434", "http://localhost:9999", "http://localhost:11434?token=secret"):
         with pytest.raises(Exception):
@@ -210,14 +319,20 @@ def test_provider_address_and_structured_quote_validation():
 
 
 def test_ollama_schema_requires_capability_specific_fields():
-    recover = ai_gateway._ollama_response_schema("recover")
-    insight = ai_gateway._ollama_response_schema("insight")
+    recover = ai_gateway._ollama_response_schema("recover", ["visit:42"])
+    insight = ai_gateway._ollama_response_schema("insight", ["objection:9"])
+    ask = ai_gateway._ollama_response_schema("ask", ["metric:visits"])
     assert "draft" in recover["required"]
     assert recover["properties"]["draft"]["type"] == "string"
     assert {"objection_category", "buyer_quote"}.issubset(set(insight["required"]))
     assert insight["properties"]["buyer_quote"]["type"] == "string"
     assert insight["properties"]["objection_category"]["enum"] == list(ai_gateway.OBJECTION_CATEGORIES)
-    assert recover["properties"]["evidence_ids"]["minItems"] == 1
+    assert recover["properties"]["evidence_ids"]["minItems"] == 0
+    assert "evidence_ids" in recover["required"]
+    assert recover["properties"]["evidence_ids"]["items"]["enum"] == ["visit:42"]
+    assert insight["$defs"]["Finding"]["properties"]["evidence_ids"]["items"]["enum"] == ["objection:9"]
+    assert ask["properties"]["evidence_ids"]["minItems"] == 1
+    assert ask["properties"]["evidence_ids"]["items"]["enum"] == ["metric:visits"]
 
 
 def test_audit_rejects_recorded_visit_denominator_mismatch():

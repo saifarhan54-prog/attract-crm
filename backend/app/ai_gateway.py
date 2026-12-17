@@ -198,7 +198,9 @@ class OllamaProvider:
         body = {
             "model": model,
             "stream": False,
-            "format": _ollama_response_schema(context.get("capability")),
+            "format": _ollama_response_schema(
+                context.get("capability"), context.get("allowed_evidence_ids", [])
+            ),
             # Ollama 0.40.23 accepts the explicit Qwen3 thinking switch. Without
             # it, the model can spend its whole output budget reasoning and return
             # an empty structured answer.
@@ -372,10 +374,20 @@ def redact(text: str, *names: str) -> str:
     return text[:3000]
 
 
-def _ollama_response_schema(capability: str | None) -> dict:
-    """Make capability-specific required output fields explicit to Ollama."""
+def _ollama_response_schema(capability: str | None, evidence_ids: list[str] | None = None) -> dict:
+    """Require citations and constrain them to the evidence in this request."""
     schema = deepcopy(AIResponse.model_json_schema())
-    schema["properties"]["evidence_ids"]["minItems"] = 1
+    allowed_ids = sorted(set(evidence_ids or []))
+    citation_items = {"type": "string"}
+    if allowed_ids:
+        citation_items["enum"] = allowed_ids
+    schema["properties"]["evidence_ids"].update({
+        "minItems": 1 if capability == "ask" and allowed_ids else 0,
+        "items": citation_items,
+    })
+    if allowed_ids and "evidence_ids" not in schema["required"]:
+        schema["required"].append("evidence_ids")
+    schema["$defs"]["Finding"]["properties"]["evidence_ids"]["items"] = deepcopy(citation_items)
     fields = {
         "recover": ("draft",),
         "insight": ("objection_category", "buyer_quote"),
@@ -462,7 +474,23 @@ def _context(db: Session, request: AssistRequest) -> tuple[dict, set[str]]:
         report = audit(db)
         items = recommendations(db)
         evidence = []
+        question = request.question or ""
+        ask_metric_terms = {
+            "visits": r"\bvisit\w*\b|\bno[ -]?shows?\b|\bappointments?\b|\btours?\b|\breschedul\w*\b",
+            "followups": r"\bfollow[ -]?ups?\b|\btasks?\b|\boverdue\b",
+            "response": r"\bresponses?\b|\bunanswered\b|\bfirst contact\b|\brepl(?:y|ies)\b",
+            "unanswered": r"\bunanswered\b|\bno response\b|\bfirst response\b",
+            "stages": r"\bstages?\b|\bpipeline\b|\bconversion\b|\bbookings?\b|\blost\b",
+            "spend": r"\bspend\b|\bcosts?\b|\bacquisition\b|\bmarketing\b|\bcampaigns?\b|\bbudget\b",
+            "objections": r"\bobjections?\b|\bconcerns?\b",
+        }
+        requested_metrics = {
+            key for key, pattern in ask_metric_terms.items()
+            if re.search(pattern, question, flags=re.I)
+        } if request.capability == "ask" else set()
         for measure in report["measures"]:
+            if requested_metrics and measure["key"] not in requested_metrics:
+                continue
             allowed = {
                 "key", "label", "finding", "value", "value_seconds", "sample_size",
                 "denominator", "threshold", "progression", "current_distribution",
@@ -471,8 +499,46 @@ def _context(db: Session, request: AssistRequest) -> tuple[dict, set[str]]:
                 "previous_no_shows",
             }
             safe = {k: v for k, v in measure.items() if k in allowed}
+            if request.capability == "ask":
+                # Review-threshold commentary is not the measured count.
+                safe.pop("finding", None)
+                if measure["key"] == "visits":
+                    safe = {
+                        "key": "visits",
+                        "label": measure["label"],
+                        "period_days": measure["period_days"],
+                        "recorded_outcomes": {
+                            "no_show_count": measure["no_shows"],
+                            "completed_visit_count": measure["completed"],
+                            "eligible_outcome_count": measure["sample_size"],
+                        },
+                        "no_show_rate": {
+                            "numerator": measure["no_shows"],
+                            "denominator": measure["sample_size"],
+                            "value": measure["value"],
+                            "denominator_definition": "eligible outcomes = recorded no-shows + completed visits; it is not the completed visit count",
+                        },
+                        "interpretation": (
+                            "Counts are recorded outcomes. The denominator is eligible outcome count, "
+                            "not completed visit count. A small sample limits generalization only."
+                        ),
+                    }
             evidence.append({"id": f"metric:{measure['key']}", "kind": "verified_metric", "text": safe})
-        for item in items[:8] if request.capability == "ask" else []:
+        recommendations_for_context = items[:8] if request.capability == "ask" else []
+        if requested_metrics:
+            recommendation_terms = [
+                ask_metric_terms[key] for key in requested_metrics
+                if key not in {"unanswered", "response"}
+            ]
+            if recommendation_terms:
+                recommendation_pattern = re.compile("|".join(recommendation_terms), re.I)
+                recommendations_for_context = [
+                    item for item in recommendations_for_context
+                    if recommendation_pattern.search(item["reason"] + " " + item["evidence"])
+                ]
+            else:
+                recommendations_for_context = []
+        for item in recommendations_for_context:
             evidence.append({"id": f"recommendation:{item['key']}", "kind": "recorded_recommendation",
                              "text": {"reason": item["reason"], "evidence": item["evidence"]}})
         context = {"window_days": report["window_days"], "evidence": evidence}
@@ -480,6 +546,8 @@ def _context(db: Session, request: AssistRequest) -> tuple[dict, set[str]]:
         context["question"] = redact(request.question, *visible_names, buyer_name)
     context["capability"] = request.capability
     valid_ids = {item["id"] for item in evidence}
+    if valid_ids:
+        context["allowed_evidence_ids"] = sorted(valid_ids)
     return context, valid_ids
 
 
@@ -490,7 +558,7 @@ def _system_prompt(capability: str) -> str:
         "recover": "Only when an unresolved missed visit is supplied, write one short, respectful message in the non-null draft field for employee review. Acknowledge that missed visit and ask the buyer to share suitable times. Never send it. Do not claim rescheduling or completion, or invent a date, availability, offer or buyer preference. Copy the supplied visit evidence ID exactly into evidence_ids.",
         "insight": "Extract an objection only from an exact recorded buyer statement. The non-null buyer_quote must copy that statement verbatim, and objection_category must be a supported category; employee confirmation is required.",
         "audit": "Write an executive briefing grounded only in supplied metrics. Include named metrics, their recorded values and sample sizes or denominators. State sample limitations and cite at least one metric in evidence_ids. Do not treat a denominator as a completed count; report completed and no-show counts only when those exact fields are supplied, preserving zero values.",
-        "ask": "Answer the employee's question using only supplied, permission-scoped metrics and records. Cite the specific supplied evidence ID in evidence_ids. If the records do not contain the answer, say so and cite the relevant metric or record showing the limitation.",
+        "ask": "Answer the employee's question using only supplied, permission-scoped metrics and records. Put at least one exact value from allowed_evidence_ids in the top-level evidence_ids field. Use only IDs listed in allowed_evidence_ids; never omit citations. For numerical questions, report only values and sample counts explicitly present in the relevant evidence. Distinguish a recorded count from a sample-size or review-threshold limitation. For visit measures, the no-show-rate denominator is eligible outcomes (no-shows plus completed visits), not completed visits; report each count only from its matching named field. If the records do not contain the answer, say so and cite the relevant supplied record.",
     }
     return (
         "You are Attract Pulse, a CRM assistance feature. " + rules[capability] +
@@ -499,7 +567,7 @@ def _system_prompt(capability: str) -> str:
         "contact details. Never invent facts, metrics, commitments or evidence IDs. Return only the "
         "required JSON object. Cite every finding with supplied evidence IDs. If evidence is missing, "
         "say so and return no unsupported finding. Keep the response concise. For Recover, draft is required. "
-        "For Insight, objection_category and buyer_quote are required."
+        "For Insight, objection_category and buyer_quote are required. Always include the top-level evidence_ids field. The combined top-level and finding citations must cite supplied evidence; Ask Pulse requires a top-level citation."
     )
 
 
@@ -531,7 +599,62 @@ def _validate_response(raw: str, capability: str, evidence: list[dict]) -> AIRes
             raise ProviderFailure("The quoted statement's evidence ID was not cited")
     if capability == "audit":
         _validate_audit_counts(result, evidence)
+    if capability == "ask":
+        _validate_ask_visit_counts(result, evidence)
     return result
+
+
+def _validate_ask_visit_counts(result: AIResponse, evidence: list[dict]) -> None:
+    """Reject explicit Ask Pulse visit counts or rates that conflict with records."""
+    visit = next((item for item in evidence if item["id"] == "metric:visits"), None)
+    if not visit:
+        return
+    text = " ".join([result.summary, *(finding.statement for finding in result.findings), *result.limitations]).casefold()
+    metric = visit["text"]
+    outcomes = metric.get("recorded_outcomes", {})
+    no_show_rate = metric.get("no_show_rate", {})
+    words = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+
+    def mismatches(pattern: str, expected: int) -> bool:
+        for raw in re.findall(pattern, text):
+            actual = words.get(raw, int(raw) if raw.isdigit() else -1)
+            if actual != expected:
+                return True
+        return False
+
+    no_shows = outcomes.get("no_show_count", metric.get("no_shows"))
+    completed = outcomes.get("completed_visit_count", metric.get("completed"))
+    eligible = outcomes.get("eligible_outcome_count", metric.get("sample_size"))
+    if no_shows is not None:
+        if mismatches(r"\b(\d+|zero|one|two|three|four|five)\s+(?:recorded\s+)?no[ -]?shows?\b", int(no_shows)):
+            raise ProviderFailure("Ask Pulse reported a no-show count inconsistent with the recorded metric")
+        if no_shows > 0 and re.search(r"\bno (?:recorded )?(?:no[ -]?shows?|missed visits?)\b", text):
+            raise ProviderFailure("Ask Pulse denied recorded no-shows")
+    if completed is not None:
+        if mismatches(r"\b(\d+|zero|one|two|three|four|five)\s+completed visits?\b", int(completed)):
+            raise ProviderFailure("Ask Pulse reported a completed-visit count inconsistent with the recorded metric")
+        if completed > 0 and re.search(r"\bno (?:recorded )?completed visits?\b", text):
+            raise ProviderFailure("Ask Pulse denied recorded completed visits")
+    if no_shows is not None and eligible is not None:
+        for raw_count, raw_denominator in re.findall(
+            r"\b(\d+|zero|one|two|three|four|five)\s+(?:recorded\s+)?no[ -]?shows?\s+out of\s+(\d+|zero|one|two|three|four|five)\s+(?:eligible\s+)?(?:visit outcomes|visits?)\b",
+            text,
+        ):
+            count = words.get(raw_count, int(raw_count) if raw_count.isdigit() else -1)
+            denominator = words.get(raw_denominator, int(raw_denominator) if raw_denominator.isdigit() else -1)
+            if count != int(no_shows) or denominator != int(eligible):
+                raise ProviderFailure("Ask Pulse reported a visit count or denominator inconsistent with the recorded metric")
+        if mismatches(r"\bsample size(?:\s+(?:of|is))?\s+(\d+|zero|one|two|three|four|five)\b", int(eligible)):
+            raise ProviderFailure("Ask Pulse reported a visit sample size inconsistent with the recorded metric")
+    value = no_show_rate.get("value", metric.get("value"))
+    percentages = re.findall(r"\b(\d+(?:\.\d+)?)\s*%", text)
+    if percentages and value is not None and any(abs(float(value) * 100 - float(claim)) > 0.5 for claim in percentages):
+        raise ProviderFailure("Ask Pulse reported a no-show percentage inconsistent with the recorded metric")
+    rate_values = re.findall(r"\b(?:no[ -]?show\s+)?(?:rate|share)\s+(?:(?:is|of|at|was)\s+)?(0(?:\.\d+)?|1(?:\.0+)?)\b", text)
+    if rate_values and value is not None and any(abs(float(value) - float(claim)) > 0.005 for claim in rate_values):
+        raise ProviderFailure("Ask Pulse reported a no-show rate inconsistent with the recorded metric")
+    if value is None and (percentages or rate_values):
+        raise ProviderFailure("Ask Pulse reported a no-show rate without eligible recorded outcomes")
 
 
 def _validate_audit_counts(result: AIResponse, evidence: list[dict]) -> None:
@@ -627,7 +750,7 @@ def assist(data: AssistRequest, profile=Depends(local_workspace), db: Session = 
          "model": policy.model,
          "capability": data.capability, "system_prompt": system_prompt,
          "inference_options": _OLLAMA_GENERATION_OPTIONS,
-         "response_schema": _ollama_response_schema(data.capability)},
+         "response_schema": _ollama_response_schema(data.capability, sorted(valid_ids))},
         sort_keys=True, ensure_ascii=False, default=str
     ).encode()).hexdigest()
     now = NOW()

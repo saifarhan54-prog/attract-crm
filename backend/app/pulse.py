@@ -75,23 +75,24 @@ def recommendations(db, now=None):
 
 
 def acquisition_risk(db, items):
-    if db.info.get('rep'):
-        return {"amount": None, "buyers": len({x['lead_id'] for x in items}), "available": False, "basis": "Business-wide acquisition expenditure is limited to administrator and manager workspaces"}
     ids = {r['lead_id'] for r in items}
-    if not ids: return {"amount": 0.0, "buyers": 0, "available": True, "basis": "No currently flagged buyers"}
     today=now_utc().astimezone(ZoneInfo('Asia/Kolkata')).date(); start=today-timedelta(days=29)
-    pairs = db.execute(select(Lead.id, Channel.source).join(Channel).where(Lead.id.in_(ids))).all()
-    sources = {s for _, s in pairs}
-    spend = dict(db.execute(select(Spend.source, func.sum(Spend.amount)).where(Spend.source.in_(sources),Spend.day.between(start,today)).group_by(Spend.source)).all())
     lower=datetime.combine(start,datetime.min.time(),ZoneInfo('Asia/Kolkata')); upper=datetime.combine(today+timedelta(days=1),datetime.min.time(),ZoneInfo('Asia/Kolkata'))
     cohort=db.execute(select(Lead.id,Channel.source).join(Channel).where(Lead.created>=lower,Lead.created<upper)).all()
+    pairs = [(lead_id,source) for lead_id,source in cohort if lead_id in ids]
+    flagged_ids={lead_id for lead_id,_ in pairs}
+    if db.info.get('rep'):
+        return {"amount": None, "buyers": len(flagged_ids), "available": False, "basis": "Business-wide acquisition expenditure is limited to administrator and manager workspaces; buyer count uses the same 30-day acquisition cohort"}
+    if not ids or not flagged_ids: return {"amount": 0.0, "buyers": 0, "available": True, "basis": f"No currently flagged buyers were acquired in the 30-day cohort ({start} to {today}, IST)"}
+    sources = {s for _, s in pairs}
+    spend = dict(db.execute(select(Spend.source, func.sum(Spend.amount)).where(Spend.source.in_(sources),Spend.day.between(start,today)).group_by(Spend.source)).all())
     counts = {s: sum(1 for _, src in cohort if src == s) for s in sources}
     missing = sources - set(spend)
     missing_cohorts={s for s in sources if counts.get(s,0)==0}
-    if missing or missing_cohorts: return {"amount": None, "buyers": len(ids), "available": False, "missing_sources": sorted(missing), "missing_cohorts": sorted(missing_cohorts), "basis": "Source expenditure or a same-period acquired-buyer denominator is unavailable"}
+    if missing or missing_cohorts: return {"amount": None, "buyers": len(flagged_ids), "available": False, "missing_sources": sorted(missing), "missing_cohorts": sorted(missing_cohorts), "basis": "Source expenditure or a same-period acquired-buyer denominator is unavailable"}
     flagged={s:len({lid for lid,source in pairs if source==s}) for s in sources}
     amount = sum(float(spend[s]) / counts[s] * flagged[s] for s in sources if counts[s])
-    return {"amount": round(amount, 2), "buyers": len(ids), "available": True, "basis": f"Source spend for the last 30 IST dates divided by unique buyers acquired in the same cohort, multiplied by distinct flagged buyers. Cohort: {start} to {today}."}
+    return {"amount": round(amount, 2), "buyers": len(flagged_ids), "available": True, "basis": f"Estimated source spend allocated to distinct flagged buyers acquired in the same 30-day cohort. Formula by source: cohort spend divided by unique cohort buyers, multiplied by flagged cohort buyers. Cohort: {start} to {today}, IST."}
 
 
 @router.get("")

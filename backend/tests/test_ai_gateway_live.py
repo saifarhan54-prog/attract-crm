@@ -1,5 +1,4 @@
 """Optional real-Ollama acceptance suite; excluded from normal deterministic runs."""
-from __future__ import annotations
 
 import json
 import os
@@ -209,3 +208,63 @@ def test_real_ollama_crm_benchmark(client, store):
         ]
 
     print("LIVE_OLLAMA_RESULTS=" + json.dumps(results, ensure_ascii=False, sort_keys=True))
+
+import json
+
+import httpx
+import pytest
+
+from app import ai_gateway
+from test_auth import accounts
+
+
+@pytest.mark.skipif(__import__('os').getenv('RUN_OLLAMA_LIVE') != '1', reason='Optional real local Ollama diagnostic')
+def test_live_ask_citation_question_comparison(client, store, accounts, monkeypatch):
+    """Reproduce the browser question against a small fictional, isolated CRM schema."""
+    configure(client, enabled=True)
+    owner = accounts(2)
+    buyer = qualify(client, _person('Meera Iyer', '+919000000041', 'meera.iyer@example.com'))
+    missed = reserve(client, buyer['id'], slot(client)).raise_for_status().json()
+    with Session(store) as db, db.begin():
+        outcome(db, missed['id'], 'no_show', 'Buyer requested another suitable time', lambda: END + timedelta(minutes=2))
+
+    sent = []
+    original_post = httpx.post
+    def record_model_io(url, **kwargs):
+        result = original_post(url, **kwargs)
+        if url.endswith('/api/chat'):
+            sent.append({
+                'model_messages': kwargs['json']['messages'],
+                'output_schema': kwargs['json']['format'],
+                'model_response': result.json().get('message', {}).get('content'),
+                'prompt_tokens': result.json().get('prompt_eval_count'),
+                'completion_tokens': result.json().get('eval_count'),
+            })
+        return result
+    monkeypatch.setattr(httpx, 'post', record_model_io)
+
+    questions = [
+        'Summarize the recorded visit measure.',
+        'How many no-shows are recorded?',
+    ]
+    results = []
+    for question in questions:
+        response = owner.post(API + '/pulse/ai/assist', json={'capability': 'ask', 'question': question})
+        results.append({
+            'question': question,
+            'status': response.status_code,
+            'response': response.json(),
+            'captured_model_io': sent[-1] if sent else None,
+        })
+    print('ASK_LIVE_DIAGNOSTIC=' + json.dumps(results, ensure_ascii=False, sort_keys=True))
+    assert all(item['status'] in (200, 503) for item in results)
+    assert 'evidence_ids' in sent[0]['output_schema']['required']
+    assert sent[0]['output_schema']['properties']['evidence_ids']['items']['enum'] == [
+        'metric:visits', 'recommendation:missed_visit:1',
+    ]
+    for item in results:
+        if item['status'] == 200:
+            assert 'metric:visits' in item['response']['result']['evidence_ids']
+            assert 'no recorded no-shows' not in item['response']['result']['summary'].casefold()
+        else:
+            assert item['response']['detail'].endswith('Deterministic Pulse remains available.')

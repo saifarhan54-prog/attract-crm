@@ -38,8 +38,8 @@ export function Pulse() {
   {view==="audit"&&<PulseAssist capability="audit" title="Audit · Optional executive briefing" />}
   {!data?<section className="panel pulse-empty"><Activity/><p>Loading recorded CRM intelligence…</p></section>:<>
    <section className="pulse-metrics">
-    <article className="panel"><span>Open priorities</span><strong>{visible.filter(i=>i.status==="open").length}</strong><small>Role-scoped buyer recommendations</small></article>
-    <article className="panel"><span>Acquisition expenditure at risk</span><strong>{data.risk.amount===null?"N/A":`₹${data.risk.amount.toLocaleString("en-IN")}`}</strong><small>{data.risk.buyers} distinct flagged buyers · {data.risk.basis}</small></article>
+    <article className="panel"><span>Open recommendations</span><strong>{data.open_count}</strong><small>Current role-scoped recommendations matching this search</small></article>
+    <article className="panel"><span>Estimated cohort spend allocated to flagged buyers</span><strong>{data.risk.amount===null?"N/A":`₹${data.risk.amount.toLocaleString("en-IN")}`}</strong><small>{data.risk.buyers} distinct buyers with a current recommendation, acquired in the 30-day cohort · {data.risk.basis}</small></article>
     <article className="panel"><span>Recovery follow-ups</span><strong>{data.recovery.open_tasks}</strong><small>{data.recovery.completed_tasks} completed of {data.recovery.open_tasks+data.recovery.completed_tasks+data.recovery.cancelled_tasks} recovery tasks</small></article>
     <article className="panel"><span>Stage stall rule</span><strong>{data.thresholds.stalled_days} days</strong><small>Current deterministic review threshold</small></article>
    </section>
@@ -68,5 +68,5 @@ export function PulseSummary(){
  useEffect(()=>{request("pulse").then(setData).catch(()=>setData(undefined))},[])
  if(!data)return null
  const open=data.items.filter(x=>x.status==="open")
- return <section className="panel pulse-summary"><div><span className="eyebrow">ATTRACT PULSE</span><h2>{data.open_count} priorities need review</h2><p>Recommendations use current, permission-scoped CRM records.</p></div><div className="pulse-actions">{open.slice(0,2).map(x=><a key={x.key} className="secondary" href={x.target==="buyers"?`/buyers?buyer=${x.lead_id}`:`/${x.target}`}>{x.buyer} · {x.action}</a>)}<a className="primary" href="/pulse">Open Action Centre</a></div></section>
+ return <section className="panel pulse-summary"><div><span className="eyebrow">ATTRACT PULSE</span><h2>{data.open_count} open recommendations need review</h2><p>Counts recommendation records, not unique buyers. Results use current, permission-scoped CRM records.</p></div><div className="pulse-actions">{open.slice(0,2).map(x=><a key={x.key} className="secondary" href={x.target==="buyers"?`/buyers?buyer=${x.lead_id}`:`/${x.target}`}>{x.buyer} · {x.action}</a>)}<a className="primary" href="/pulse">Open Action Centre</a></div></section>
 }

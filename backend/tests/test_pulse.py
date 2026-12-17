@@ -2,6 +2,7 @@
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from app.models import Objection, ObjectionEvent, Interaction, PulsePolicy, Task
+from app import pulse as pulse_engine
 from test_intake import API, PRIYA, ROHAN, client, store
 from test_routing import create
 from test_auth import accounts
@@ -101,4 +102,35 @@ def test_acquisition_risk_uses_unique_same_window_source_cohort(client,store):
     snapshot=client.get(API+"/pulse").raise_for_status().json()
     assert snapshot['risk']['buyers']==1
     assert snapshot['risk']['amount']==100.0
-    assert '30 IST dates' in snapshot['risk']['basis']
+    assert '30-day cohort' in snapshot['risk']['basis']
+
+
+def test_acquisition_risk_counts_only_flagged_buyers_in_spend_cohort(client, store):
+    from decimal import Decimal
+    from zoneinfo import ZoneInfo
+    from app.models import Lead, Spend
+
+    old_flagged=create(client,PRIYA)
+    recent_unflagged=create(client,ROHAN)
+    client.post(API+f"/leads/{recent_unflagged['id']}/contacts",json={"channel":"Phone","note":"Discussed the requested project details"}).raise_for_status()
+    today=datetime.now(timezone.utc).astimezone(ZoneInfo('Asia/Kolkata')).date()
+    with Session(store) as db, db.begin():
+        db.get(Lead,old_flagged['id']).created=datetime.now(timezone.utc)-timedelta(days=45)
+        db.add(Spend(source='Website',day=today,amount=Decimal('100.00')))
+    risk=client.get(API+"/pulse").raise_for_status().json()['risk']
+    assert risk['buyers']==0
+    assert risk['amount']==0.0
+    assert 'No currently flagged buyers were acquired in the 30-day cohort' in risk['basis']
+
+
+def test_open_recommendation_count_is_not_limited_to_current_page(client, monkeypatch):
+    lead=create(client,PRIYA)
+    def recommendation(key):
+        return {"key":key,"capability":"Guard","priority":1,"lead_id":lead['id'],"buyer":lead['name'],
+            "owner_id":lead['owner_id'],"owner":"Ishita Sen","source":"Website","reason":"Recorded issue",
+            "evidence":"Recorded fixture evidence","action":"Review","target":"buyers"}
+    monkeypatch.setattr(pulse_engine,"recommendations",lambda _db:[recommendation("flag:one"),recommendation("flag:two"),recommendation("flag:three")])
+    page=client.get(API+"/pulse?limit=1").raise_for_status().json()
+    assert page['total']==3
+    assert page['open_count']==3
+    assert len(page['items'])==1
