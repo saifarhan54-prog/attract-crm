@@ -16,8 +16,8 @@ from app.intake import intake
 from app.lead_csv import COLUMNS, read_rows
 from app.leads import database
 from app.main import app
-from app.models import Contact, Lead, Submission
-from app.seed import catalogue
+from app.models import Contact, Lead, Policy, Submission
+from app.seed import catalogue, load_demo
 
 API = "/api/v1"
 PRIYA = dict(
@@ -240,3 +240,39 @@ def test_key_and_rollback(client, store):
     assert first["result"] == "new"
     assert client.post(API + "/leads", json=PRIYA, headers=headers).json() == first
     assert client.post(API + "/leads", json=ROHAN, headers=headers).status_code == 422
+
+
+def test_complete_demo_seed_is_reproducible_and_safe(store):
+    with Session(store) as db:
+        first = load_demo(db)
+        assert first["project"] == 1
+        assert first["sources"] == 5
+        assert first["staff"] == 6
+        assert first["units"] == 9
+        assert first["buyers"] == 486
+        assert first["enquiries"] == 507
+        assert first["spend_days"] == 155
+        assert first["fixture_outcomes"]["leads.csv"]["new"] == 480
+        assert first["fixture_outcomes"]["leads.csv"]["merged"] == 20
+        earliest = db.scalar(select(Lead).order_by(Lead.id).limit(1))
+        assert (earliest.alert_due - earliest.created).total_seconds() == 3600
+
+        second = load_demo(db)
+        assert second["buyers"] == first["buyers"]
+        assert second["enquiries"] == first["enquiries"]
+        assert second["spend_days"] == first["spend_days"]
+        assert second["fixture_outcomes"]["leads.csv"] == first["fixture_outcomes"]["leads.csv"]
+        assert second["fixture_outcomes"]["spend.csv"]["inserted"] == 0
+        assert second["fixture_outcomes"]["spend.csv"]["unchanged"] == 155
+        policy = db.get(Policy, 1)
+        assert (policy.alert_seconds, policy.replace_seconds) == (300, 600)
+
+
+def test_demo_seed_refuses_nonfixture_enquiries(store):
+    with Session(store) as db:
+        with db.begin():
+            intake(db, PRIYA, "manual", "manual:owned-record")
+        with pytest.raises(ValueError, match="empty database or records created"):
+            load_demo(db)
+        assert db.scalar(select(func.count()).select_from(Lead)) == 1
+        assert db.scalar(select(func.count()).select_from(Submission)) == 1

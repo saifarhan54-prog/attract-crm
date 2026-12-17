@@ -21,7 +21,7 @@ from urllib.parse import urlparse
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import Integer, cast, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -339,7 +339,7 @@ def usage(db: Session = Depends(database)):
     rows = db.execute(
         select(AiUsage.capability, func.count(AiUsage.id), func.sum(AiUsage.prompt_tokens),
                func.sum(AiUsage.completion_tokens), func.sum(AiUsage.estimated_cost_inr),
-               func.sum(AiUsage.latency_ms), func.sum(AiUsage.cached))
+               func.sum(AiUsage.latency_ms), func.sum(cast(AiUsage.cached, Integer)))
         .where(AiUsage.created_at >= since)
         .group_by(AiUsage.capability)
     ).all()

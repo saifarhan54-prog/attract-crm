@@ -109,6 +109,14 @@ TypeScript and Vite passed. Headless Edge checked the public form, sign-in gate,
 - Verify same-period cost arithmetic, missing spend and zero denominators, representative spend privacy, audit windows and insufficient samples.
 - Browser walkthrough imports optional fictional `pulse_scenarios.csv`, then records interaction/objection/visit outcome through the UI. Outcomes are created live, never pre-seeded.
 
+## Module 12-B isolated final verification
+
+Use [`tests/browser/README.md`](../tests/browser/README.md) and `compose.verify.yaml`. This project uses database `attract_verify`, volume `attract-crm-12b_verify-data`, API `127.0.0.1:18001`, and UI `127.0.0.1:15173`, with separate image tags. The smoke script checks the Compose configuration, named volume, and API/worker/frontend database or port before running browser mutations.
+
+The single complete seed is `docker compose run --rm api python -m app.seed --demo`. It imports the existing fictional lead, pipeline, capture, and spend CSV fixtures through the established intake and spend services. Stable request keys and database uniqueness make a repeat non-destructive. It rejects unrelated submissions and orphan leads instead of blending assessment fixtures into a live customer database. Baseline seed leads receive a one-hour/two-hour response timer snapshot to avoid generating hundreds of demo escalations; the existing routing policy is restored after import.
+
+The tracked Playwright smoke suite uses the existing local `playwright-core` package and Microsoft Edge; it does not add a dependency. Its completed coverage and results are recorded in `docs/PROGRESS.md`. Mutations are confined to the explicitly named verification database. The smoke suite temporarily uses 30/60-second response thresholds and a 60-second visit reminder, verifies work after browser closure and worker restart, then restores the isolated policy. No reset or broad Docker cleanup command is part of the suite.
+
 ## Modules 10-B/C | AI verification
 
 - Check administrator-only settings/status/usage, invalid provider URLs, unavailable models and hosted-provider rejection.
@@ -116,3 +124,11 @@ TypeScript and Vite passed. Headless Edge checked the public form, sign-in gate,
 - Use clearly identified test doubles to verify Ollama request formatting, bounded retries, timeout, Pydantic output, evidence ID checks, exact quote checks and graceful fallback. These are not live inference benchmarks.
 - Verify owner-scoped context, PII redaction in notes/questions, employee-isolated cache, data-version invalidation and authorization before cache lookup.
 - Run PostgreSQL regression tests, migration drift check, production build and role-based browser walkthrough. If a local runtime/model is available, evaluate factual accuracy, extraction quality, hallucination, latency and memory separately; do not install it without approval.
+
+### Module 12-B completed results
+
+- `python -m app.seed --demo` on fresh isolated PostgreSQL: 486 buyers, 507 enquiries, five sources, six staff, nine units and 155 spend rows. Replay preserved buyer/enquiry totals and left all 155 spend rows unchanged.
+- Browser suite passed persisted capture/import/conflict, returning-buyer, stage/task/visit/unit, Pulse recovery/objection, notification read-state, AI-disabled and direct authorization scenarios.
+- With the browser closed, worker restart recovered response escalation and visit reminder; contact suppressed escalation. Temporary timer/reminder settings were restored.
+- Backend: 131 passed, 2 skipped; one upstream Starlette/AnyIO deprecation warning. Frontend production build passed (1,765 modules). Alembic: no new upgrade operations.
+- Primary counts matched baseline across leads and histories. The exact disposable `attract-crm-12b` project and `attract-crm-12b_verify-data` volume were removed; primary containers remained running.

@@ -1,14 +1,14 @@
 # Attract CRM — final technical and security audit
 
-**Checkpoint:** `4024f162b667fa515ea6600cba7ef9f5f0316f5b`
+**Checkpoint audited:** `4024f162b667fa515ea6600cba7ef9f5f0316f5b`; Module 12-B verification at `2b5a598` worktree plus documented changes.
 
-**Review type:** read-only implementation and documentation audit. No application code, database, environment file, or existing CRM record was changed. No test suite was rerun; verification claims below identify whether evidence comes from inspected tests, prior checkpoint records, or this review.
+**Review type:** implementation/security audit followed by isolated Module 12-B verification. Primary CRM data was inspected read-only; all browser mutations used the disposable verification database.
 
 ## Executive summary
 
-The repository contains implementations and automated service-level coverage for the compulsory CRM areas, authentication and role controls, integrations, analytics, and optional Pulse capabilities. This review did not confirm a Critical or High severity implementation defect in the inspected paths. That is not a penetration-test result: browser/API role isolation, several saved browser mutations, live background recovery, and the original assessment PDF remain unverified.
+The repository contains implementations and automated service-level coverage for the compulsory CRM areas, authentication and role controls, integrations, analytics, and optional Pulse capabilities. Module 12-B completed the previously outstanding isolated browser mutations, role probes and background recovery checks. No Critical or High severity implementation defect was reproduced. This is not a penetration-test result; the original assessment PDF remains unverified.
 
-Two confirmed Medium findings need attention before submission: the documented demo seed is split across separate commands and a UI spend upload, contrary to the repository's own one-command seed requirement; and Module 11-F explicitly left important persistence and role-isolation scenarios unverified. The latter is a verification gap, not evidence that the feature is broken.
+The two Medium findings identified below were addressed in Module 12-B: a safe one-command seed was added and exercised twice, and isolated saved-browser and role-isolation checks were completed. No Critical or High issue was reproduced during these checks. This verification is not a penetration test.
 
 The source assessment PDF is intentionally local and was not available for this review. Compliance below is therefore mapped to the requirements transcribed in `docs/PRODUCT_REQUIREMENTS.md` and the project documentation, not independently compared with the source PDF.
 
@@ -18,16 +18,16 @@ Status meanings: **Implemented / automated evidence** means relevant code and te
 
 | Requirement in repository traceability | Implementation and evidence reviewed | Status / gap |
 |---|---|---|
-| M1 — public, manual and CSV lead intake; normalization, duplicate merge/conflict, source and enquiry history | `backend/app/intake.py`, `backend/app/lead_csv.py`; `backend/tests/test_intake.py`; README import instructions | Implemented with automated coverage. Actual persisted browser submission/import/conflict resolution is unverified at 11-F (`docs/PROGRESS.md`, Module 11-F). |
-| M2 — fair project-aware assignment and returning-buyer ownership | `backend/app/routing.py`; `backend/tests/test_routing.py` | Service tests cover fairness, return handling, project eligibility, manual and concurrent assignment. Saved returning-buyer browser workflow remains unverified. |
-| M3 — durable response deadlines, manager notification, reassignment, restart-safe worker | `backend/app/response.py`, `backend/app/worker.py`; `backend/tests/test_response.py` | Controlled-clock/service tests cover deadlines, races, restart recovery and no-alternative behavior. Browser-closed recovery against an isolated database remains unverified in Module 11-F. |
-| M4 — seven stages, mandatory reasons/history, follow-up lifecycle | `backend/app/pipeline.py`, `backend/app/models.py`; `backend/tests/test_pipeline.py` | Automated transition, history, concurrency, task and ownership tests inspected. Saved stage/task browser mutations and reload persistence remain unverified. |
-| M5 — capacity-safe visits, reminders, outcomes and unit allocation | `backend/app/visits.py`; `backend/tests/test_visits.py` | Service tests cover capacity races, restart, reminders, cancellation/no-show and unit allocation. Browser booking/reschedule/outcome/unit-booking persistence remains unverified. |
+| M1 — public, manual and CSV lead intake; normalization, duplicate merge/conflict, source and enquiry history | `backend/app/intake.py`, `backend/app/lead_csv.py`; `backend/tests/test_intake.py`; `tests/browser/module12b-smoke.cjs` | Implemented; public/manual capture, CSV merge/conflict review and returning-buyer attribution persisted in the isolated browser suite. |
+| M2 — fair project-aware assignment and returning-buyer ownership | `backend/app/routing.py`; `backend/tests/test_routing.py` | Service tests and the saved isolated returning-buyer owner/source/history workflow passed. |
+| M3 — durable response deadlines, manager notification, reassignment, restart-safe worker | `backend/app/response.py`, `backend/app/worker.py`; `backend/tests/test_response.py` | Service tests and browser-closed isolated worker restart verified manager alert, reassignment, contact suppression and visit reminder. |
+| M4 — seven stages, mandatory reasons/history, follow-up lifecycle | `backend/app/pipeline.py`, `backend/app/models.py`; service tests and browser smoke suite | Saved reason-validated stages and task create/reschedule/complete workflows persisted after reload. |
+| M5 — capacity-safe visits, reminders, outcomes and unit allocation | `backend/app/visits.py`; `backend/tests/test_visits.py` | Service tests and isolated browser booking/reschedule/outcomes/reminder and duplicate-unit rejection passed. |
 | M6 — expenditure CSV and acquisition-cohort cost metrics | `backend/app/analytics.py`; `backend/tests/test_analytics.py`; `docs/API_SPECIFICATION.md` | Automated fixtures assert import conflicts, attribution, costs, denominators and empty values. Browser import and saved metrics were not rechecked in this audit. |
 | M7 — cumulative funnel, current distribution, source/representative breakdown, response average | `backend/app/analytics.py`; `backend/tests/test_analytics.py` | Automated tests assert stage progression/current distribution, conversion denominators, representative/source groups, average and empty cases. |
-| M8 — authentication, sessions, role authorization and scoped records | `backend/app/auth.py`; `backend/tests/test_auth.py`; role-specific frontend routes | Code uses hashed session tokens, expiry, CSRF, password PBKDF2, failed-login throttling, route allowlists and owner scoping. Direct API role-isolation probes and all-role saved browser behavior were explicitly left unverified at 11-F. |
+| M8 — authentication, sessions, role authorization and scoped records | `backend/app/auth.py`; `backend/tests/test_auth.py`; role-specific frontend routes | Code uses hashed session tokens, expiry, CSRF, password PBKDF2, failed-login throttling, route allowlists and owner scoping. The isolated browser suite verified anonymous denial and representative cross-owner read, mutation, export and capture outcomes; it was not exhaustive. |
 | M9 — scoped REST keys and signed asynchronous webhooks | `backend/app/integrations.py`, `backend/app/webhooks.py`; `backend/tests/test_integrations.py`; `docs/API_SPECIFICATION.md` | Automated coverage includes key boundaries/revocation/scopes, shared-service lead creation, retry/recovery and unsafe destinations; API/webhook contracts are documented. This audit did not repeat the controlled live receiver demonstration. |
-| Seed requirement — one reproducible command for project, ~500 fictional leads across five sources including repeats, month of spend, and six staff | `docs/PRODUCT_REQUIREMENTS.md` rows 05–06; `README.md` seed instructions; `backend/app/seed.py`; `seed_data/generate.py` | **Partial.** The documented path separately starts/seeds catalogue and team, pipes the lead fixture, and uploads spend through Marketing. See finding F-01. |
+| Seed requirement — one reproducible command for project, ~500 fictional leads across five sources including repeats, month of spend, and six staff | README, seed service/tests and fictional fixtures | **Verified in isolation:** 486 buyers, 507 enquiries, five sources, six staff, nine units, 155 spend rows; replay retained counts and spend rows. |
 | API examples, runnable tests, setup and repository hygiene | `docs/API_SPECIFICATION.md`, `README.md`, `backend/tests/`, `.gitignore`, `.env.example` | Docs, tests, fictional seed files and ignored local secret configuration exist. README-only setup under ten minutes and original PDF criteria were not independently timed/checked. |
 | Individual authorship, research participation and exact assessment scope | `docs/PROGRESS.md`, `docs/MARKET_RESEARCH.md`, source assessment PDF | Owner preferences are labeled as guided research rather than competitor testing/interviews. The source PDF was unavailable; exact assessment compliance cannot be certified from this repository audit alone. |
 
@@ -37,21 +37,13 @@ Pulse and AI are optional extensions rather than a substitute for compulsory CRM
 
 ### Medium
 
-#### F-01 — Seed/setup deliverable is not one-command reproducible
+#### F-01 — Seed/setup deliverable is not one-command reproducible — resolved
 
-**Confirmed requirement gap.** `docs/PRODUCT_REQUIREMENTS.md` requires one command that loads the project, about 500 lead rows from five sources with duplicate rows, one month of spend, and six staff. Current instructions in `README.md` instead run catalogue/backfill, pipe `seed_data/leads.csv` to `app.seed --leads`, then direct the operator to upload `seed_data/spend.csv` through the UI. `backend/app/seed.py` seeds catalogue/team and optionally consumes lead CSV from stdin; it has no combined demo-seed operation for spend. The generator creates reproducible CSV fixtures but does not load them all.
+**Resolved.** `python -m app.seed --demo` loads catalogue, staff, units, existing lead/pipeline/demo CSVs and spend through existing services. It refuses unrelated submissions/orphan leads, uses stable keys and preserves timer policy. Fresh isolated PostgreSQL seed and replay produced 486 buyers, 507 enquiries and 155 unchanged spend rows on replay.
 
-**Impact:** a reviewer cannot reproduce the complete assessment dataset through the single documented seed action. This also makes clean-install demonstrations more error-prone. It does not show that current stored data is corrupt.
+#### F-02 — Required saved browser and direct authorization checks — resolved
 
-**Correction:** add an explicit, idempotent demo-seed command that loads catalogue/team, leads and spend fixtures in a documented order; report inserted/unchanged/conflict counts; avoid deleting or replacing user data; and test it twice against a fresh isolated database, including expected source/staff/lead/spend counts. Keep fixture generation reproducible and all identities fictional.
-
-#### F-02 — Required saved browser and direct authorization checks remain outstanding
-
-**Confirmed verification gap, not a confirmed product defect.** `docs/PROGRESS.md` under Module 11-F explicitly says no isolated browser API/database pair was established. It lists public/manual capture, CSV import, duplicate resolution, returning-buyer assignment persistence, saved stage/task/visit/unit mutations, Pulse recovery/objection writes, notification read-state persistence, direct API role-isolation probes, AI-disabled behavior, and browser-based worker recovery as unverified. The inspected backend tests cover many service paths, but they do not establish browser persistence or endpoint access isolation end to end.
-
-**Impact:** critical cross-layer acceptance requirements lack direct evidence, especially that browser identity and API authorization remain effective through actual requests and that worker actions survive process restart without changing the shared dataset.
-
-**Correction:** perform the isolated Module 12-B checks listed below. Verify via reload and direct API calls with admin, manager, and two representatives; record expected status codes and ownership outcomes. Do not mutate the shared 520-buyer database.
+**Resolved verification gap.** Tracked `tests/browser/module12b-smoke.cjs` used a separate database, volume, ports and API/worker. It verified saved capture/import/conflicts, returning ownership, stages/tasks/visits/units, Pulse recovery/objection, notification read persistence, AI-off deterministic use, and worker restart recovery. Direct probes verified anonymous denial (401), representative cross-owner reads/task mutation (404), and representative export/manual capture denial (403). This is not exhaustive penetration testing.
 
 ## Potential risks and scope limits
 
@@ -67,27 +59,18 @@ These are not confirmed defects and should not be reported as such:
 | Area | Evidence observed | Remaining boundary |
 |---|---|---|
 | Passwords and sessions | `backend/app/auth.py`: PBKDF2-HMAC-SHA256 (600,000 iterations), constant-time verifier comparison, opaque random cookie with only a digest stored, eight-hour expiry, active-user check, logout/session checks, CSRF token, login throttling. | Dynamic browser/session-expiry and direct role-isolation paths are not reverified here; unit coverage exists in `test_auth.py`. |
-| Authorization | Central route/method allowlists in `auth.py`; lead scoping and 404 owner checks; manager supervision routes separated from general staff routes. API keys use separate scope checks in `integrations.py`. | Direct negative API probes for every role/resource, exports and mutations remain for Module 12-B. |
-| Intake and routing | `intake.py` normalizes/validates data, locks identity keys, handles replay and conflicting identities, preserves returning-lead records; `routing.py` locks cursor/pool and filters active eligible reps. | No confirmed defect in reviewed paths; browser persistence gap remains. |
+| Authorization | Central route/method allowlists in `auth.py`; lead scoping and 404 owner checks; manager supervision routes separated from general staff routes. | Browser suite verified anonymous denial (401), cross-representative reads/task mutation (404), export and manual-capture denial (403). Not exhaustive penetration testing. |
+| Intake and routing | `intake.py` normalizes/validates data, locks identity keys, handles replay and conflicting identities, preserves returning-lead records; `routing.py` locks cursor/pool and filters active eligible reps. | Returning-buyer ownership and enquiry history persisted in the isolated browser suite. |
 | Timers and pipeline | `response.py` derives deadlines from creation, serializes contact/escalation and stops after contact; pipeline services persist reasoned transitions and task events. | Worker recovery needs isolated end-to-end demonstration; service tests exist. |
-| Visits and booking | `visits.py` locks slots/leads, enforces capacity, records outcomes and ties unit allocation to completed visits and project ownership. | Do not infer end-to-end UI integrity solely from service tests; browser unit booking remains unverified. |
+| Visits and booking | `visits.py` locks slots/leads, enforces capacity, records outcomes and ties unit allocation to completed visits and project ownership. | Isolated browser booking, rescheduling, outcomes and duplicate unit rejection were verified. |
 | Analytics | `analytics.py` uses unique lead rows, first-source channel, IST cohort boundaries, completed visits and allocated units; undefined rates return null; funnel progression is distinct from current-stage distribution. | Browser data reconciliation and all role-scoped report API probes are outstanding. |
 | API keys and webhooks | `integrations.py` stores digests, checks active/revoked status and scopes. `webhooks.py` signs payloads, restricts configured destinations, rejects non-global IPv4, pins the validated address, verifies TLS hostname and does not follow redirects; transactional outbox uses bounded retry/lease recovery. | The code review did not constitute live security testing. Existing test and prior receiver evidence are recorded in project history. |
-| AI | `backend/app/ai_gateway.py` has user/role-scoped context, redaction, evidence IDs and validation, injection-resistance instructions, preferences, limits, and deterministic fallback; `backend/tests/test_ai_gateway.py` covers key failure/fallback cases. | AI-disabled workflow and access denial were explicitly unverified in 11-F; no new inference/benchmark was run. |
+| AI | `backend/app/ai_gateway.py` has user/role-scoped context, redaction, evidence IDs and validation, injection-resistance instructions, preferences, limits, and deterministic fallback; `backend/tests/test_ai_gateway.py` covers key failure/fallback cases. | AI-disabled UI/API behavior and deterministic Pulse were verified; no live inference/benchmark was run. |
 | Data and secrets | Fictional identities are documented in `docs/PRODUCT_REQUIREMENTS.md`; `.env.example` uses empty placeholders; `.env` and staff credentials are local/ignored per README. Git began clean at the checkpoint. | This review did not inspect secret values or run a repository-wide secret scanner; no secret was intentionally opened or printed. |
 
-## Unverified requirements and missing coverage
+## Remaining unverified requirements and coverage limits
 
-The following were not verified during this audit; several were already marked outstanding at the 11-F checkpoint:
-
-1. A fresh disposable database seeded twice from a single documented command, including month-of-spend totals and idempotence.
-2. Saved UI mutations and reload persistence for capture/import/conflicts, returning buyer, stage, task, visit, unit allocation, objection/recovery, and notification read state.
-3. Direct unauthorized API requests and cross-representative access for buyer details/history, tasks, visits, notifications, analytics, exports, and mutations.
-4. AI globally disabled and employee opted out: UI state, direct endpoint rejection, no provider request, and deterministic CRM operation remaining available.
-5. Worker restart recovery using isolated short response/reminder thresholds with browser closed; verify exactly-once state effects and restore defaults in the isolated environment.
-6. Clean install and migrations on a new database, followed by upgrade/current-schema consistency; backup/restore was not assessed.
-7. Setup time under ten minutes and exact source-PDF deliverable compliance.
-8. Full dynamic security testing (session lifecycle, CSRF/origin, API-key revocation, webhook destination/DNS behavior, injection and resource limits).
+Module 12-B acceptance checks listed in the original prompt were completed in the isolated environment. The source assessment PDF was unavailable for direct comparison; setup time was not measured; comprehensive penetration testing and a backup/restore drill were not performed. These remain outside the evidence recorded here.
 
 ## Safe isolated verification approach for Module 12-B
 
@@ -95,22 +78,17 @@ The existing PostgreSQL test fixture in `backend/tests/test_intake.py` creates a
 
 For browser and worker checks, create a dedicated disposable PostgreSQL database or dedicated Compose project with a uniquely named database/volume, distinct loopback ports (for example API `8002`, UI `5174`), and independent API/worker processes. Seed only fictional isolated records. Before any cleanup, verify the exact project/database/volume names and that they do not refer to `attract-crm`'s primary volume or FinTrack resources. Never run broad `docker compose down -v`, `docker volume prune`, or reset commands. Capture baseline primary counts and verify them unchanged after testing; remove only explicitly named isolated resources. Keep AI globally disabled for deterministic checks and use controlled worker thresholds only in the isolated configuration.
 
-## Prioritized Module 12-B checklist
+## Module 12-B completion
 
-1. **P0 — Establish isolation:** record primary buyer/history counts; create disposable DB/project/ports; prove its database identity; load synthetic fictional fixtures only.
-2. **P0 — Authorization probes:** test each role against allowed and forbidden direct API reads/mutations, history, tasks, visits, notices, analytics and exports; include two reps with different ownership.
-3. **P0 — Browser persistence:** execute the missing Module 11-F mutations, reload each page, and verify event/history state and expected validation/errors.
-4. **P0 — Background durability:** close browser, trigger reminder/escalation, restart worker mid-pending work, verify persisted single notification/reassignment and no duplicate side effects.
-5. **P1 — AI off and privacy:** globally disable AI and opt out one user; assert UI and API refusal, no outbound inference, and continued deterministic Pulse behavior.
-6. **P1 — Reproducible seed:** implement and test the one-command fixture requirement from F-01, including repeat execution and spend totals, in a fresh disposable DB.
-7. **P1 — Migration/install:** initialize empty isolated DB, upgrade through current revision, inspect Alembic head/drift and run selected/full tests only after fixes.
-8. **P2 — Submission readiness:** compare the source assessment PDF directly, time README-only setup, verify endpoint examples against live responses, and record exact remaining limitations.
-9. **P2 — Cleanup and integrity:** restore temporary settings, verify primary data counts/checksums unchanged, remove only the verified isolated resources, and retain repeatable smoke scripts in a tracked test location.
+The isolated seed, browser mutation, role-denial, AI-disabled, worker-restart, full regression, production-build, Alembic, primary-data comparison and scoped cleanup checks are complete. Evidence and exact results follow.
 
 ## Audit execution record
 
 - Confirmed starting commit: `4024f162b667fa515ea6600cba7ef9f5f0316f5b`; working tree was clean before this audit document was added.
 - Reviewed relevant requirements/business rules, progress and API docs; authentication, intake, routing, timer, worker, visits, analytics, integration/webhook and AI implementation paths; targeted test names/assertions; seed command and README instructions.
-- Used the recorded Module 11-F result of **128 passed, 2 optional live tests skipped**, frontend production build passed, Alembic no drift. These are prior checkpoint results, not tests rerun for this audit.
-- No tests, migrations, browser actions, external webhook calls, AI inference, seed commands, database mutations, or Docker cleanup were performed for this audit.
+- Full backend regression: **131 passed, 2 skipped**, one Starlette/AnyIO deprecation warning. Frontend TypeScript/Vite production build passed (1,765 modules); Alembic reported no new upgrade operations.
+- Seed command on fresh isolated PostgreSQL produced 486 buyers, 507 enquiries, five sources, six staff, nine units and 155 spend rows; replay retained totals and reported spend unchanged.
+- Tracked browser suite verified persisted capture/import/conflicts, returning ownership, stage/task/visit/unit workflows, Pulse recovery/objection, AI-disabled operation, notification read state and direct role-isolation responses. Browser-closed worker restart recovered escalation and visit reminder; contact suppressed escalation; temporary settings restored.
+- Primary table counts matched pre-test baseline: 520 leads, 545 submissions, 532 assignments, 35 transitions, 4 tasks, 9 task events, 39 notices, 9 visits, 25 visit events, 7 objections, 7 objection events, 4 interactions, 76 outbox events, 19 deliveries and 1 allocated unit.
+- Fixed PostgreSQL `SUM(boolean)` in AI usage aggregation with an integer cast; added a regression test. Isolated verification containers and named volume were removed; primary CRM containers remain running.
 - No confirmed Critical/High defects were identified in reviewed code paths. This is a bounded static review with noted dynamic verification gaps, not a security certification.

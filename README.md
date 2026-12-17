@@ -10,7 +10,7 @@ Start Docker Desktop with Linux containers. From PowerShell in this directory ru
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1
 docker compose build api web
 docker compose run --rm api alembic upgrade head
-docker compose run --rm api python -m app.seed --backfill
+docker compose run --rm api python -m app.seed --demo
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/staff.ps1
 docker compose up -d --wait
 docker compose ps
@@ -36,13 +36,13 @@ See [permissions](docs/BUSINESS_RULES.md#module-8-permissions) for access rules.
 
 - [Buyers](http://127.0.0.1:5173/buyers) supports manual capture, search, first-source filters, CSV transfer and conflict review. Select a buyer's name to open their complete enquiry history.
 - [Public enquiry](http://127.0.0.1:5173/enquire) uses the Website channel by default. [Property portal link](http://127.0.0.1:5173/enquire?campaign=Imperial+Launch&source=Property+Portal&sub_source=99acres) records another channel for the same project. See [API examples](docs/API_SPECIFICATION.md).
-- The startup command loads the catalogue and team, then routes only unassigned buyers. For the fictional 500-row fixture run this one PowerShell command after startup.
+- The single demo seed command creates the catalogue, six fictional staff accounts, nine units, five acquisition sources, the lead fixtures and one month's marketing expenditure. It also routes only unassigned buyers. It accepts an empty database or a database containing only its own stable fixture request keys; it refuses unrelated or orphaned buyer records and never resets data.
 
 ```powershell
-Get-Content seed_data/leads.csv | docker compose exec -T api python -m app.seed --leads
+docker compose run --rm api python -m app.seed --demo
 ```
 
-On an empty catalogue of buyers expect 480 new and 20 merged from five sources. Rerunning the command replays stored outcomes without adding history. Regenerate all CSVs with `python seed_data/generate.py`. Keep the v1 seed unchanged when reusing its keys.
+The output reports project/source/staff/unit totals, buyer and enquiry counts, each fixture's new/merged outcomes, expenditure rows, and the routing backfill. On a fresh database the 500-row acquisition fixture produces 480 new buyers and 20 merged enquiries; the pipeline and capture fixtures add seven more enquiries, for 486 buyers and 507 enquiry records total. The expenditure fixture contains 155 source/date rows. Repeating the command preserves those totals and reports the existing spend rows as unchanged. Seeded baseline leads snapshot one-hour/two-hour response deadlines to avoid a mass overdue alert; the normal 5/10-minute policy is restored after seeding and applies to new live enquiries. Regenerate CSVs with `python seed_data/generate.py`; keep the v1 files unchanged when reusing their stable keys.
 
 Upload [demo.csv](seed_data/demo.csv) from Import CSV for four new buyers and one return. This file has already been exercised locally. [rehearsal.csv](seed_data/rehearsal.csv) gives the same split with fresh contacts. A subsequent manual upload of either file records five returns. Use the downloaded template for imports. The export is a spreadsheet report with extra columns and formula escaping.
 
@@ -105,7 +105,7 @@ Run `docker compose stop` to stop only this project's services and `docker compo
 
 ## Marketing
 
-After upgrading to migration 006, open [Marketing](http://127.0.0.1:5173/marketing). Import seed_data/spend.csv for the five fictional sources. Select 1â€“31 December 2026 to reproduce the complete month. The initial range is month to date in IST. Reimporting the file preserves existing totals.
+After upgrading to migration 006, open [Marketing](http://127.0.0.1:5173/marketing). The demo seed imports December 2026 expenditure for the five fictional sources. Select 1â€“31 December 2026 to reproduce the complete month. The initial range is month to date in IST. Reimporting the file preserves existing totals.
 
 ## Overview
 

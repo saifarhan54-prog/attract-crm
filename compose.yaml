@@ -33,6 +33,10 @@ services:
   api:
     build: ./backend
     <<: *python
+    environment:
+      ATTRACT_SEED_DATA_DIR: /seed_data
+    volumes:
+      - ./seed_data:/seed_data:ro
     ports:
       - "127.0.0.1:${API_PORT:-8001}:8001"
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]

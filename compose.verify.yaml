@@ -1,0 +1,40 @@
+# Disposable verification stack. Always use -p attract-crm-12b with this file.
+# Its database volume, name, containers, image tags, and loopback ports are
+# separate from the primary Attract CRM stack.
+services:
+  db:
+    environment:
+      POSTGRES_DB: attract_verify
+      POSTGRES_USER: attract_verify
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Load the local ignored .env first}
+    volumes:
+      - verify-data:/var/lib/postgresql/data
+
+  api:
+    image: attract-crm-backend:verify
+    environment:
+      POSTGRES_DB: attract_verify
+      POSTGRES_USER: attract_verify
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Load the local ignored .env first}
+      POSTGRES_HOST: db
+      WEB_PORT: 15173
+
+  worker:
+    image: attract-crm-backend:verify
+    environment:
+      POSTGRES_DB: attract_verify
+      POSTGRES_USER: attract_verify
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Load the local ignored .env first}
+      POSTGRES_HOST: db
+
+  receiver:
+    image: attract-crm-backend:verify
+
+  web:
+    image: attract-crm-web:verify
+    environment:
+      VITE_API_PORT: "18001"
+
+volumes:
+  verify-data:
+    name: attract-crm-12b_verify-data

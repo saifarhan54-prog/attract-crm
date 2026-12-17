@@ -72,6 +72,28 @@ def test_ai_defaults_off_and_admin_only_controls(client, accounts, store):
         assert list(db.scalars(select(AiUsage))) == []
 
 
+def test_admin_usage_aggregates_boolean_cache_flag_on_postgres(client, accounts, store):
+    admin = accounts(1)
+    with Session(store) as db:
+        for cached in (False, True):
+            db.add(AiUsage(
+                user_id=1, capability="cache_sum_regression", provider="ollama",
+                model="test-double", status="succeeded", cached=cached,
+                latency_ms=12, prompt_tokens=3, completion_tokens=2,
+                estimated_cost_inr=0, created_at=ai_gateway.NOW(),
+            ))
+        db.commit()
+
+    response = admin.get(API + "/pulse/ai/usage")
+    assert response.status_code == 200, response.text
+    aggregate = next(item for item in response.json()["capabilities"]
+                     if item["capability"] == "cache_sum_regression")
+    assert aggregate["requests"] == 2
+    assert aggregate["cache_hits"] == 1
+    assert aggregate["prompt_tokens"] == 6
+    assert aggregate["completion_tokens"] == 4
+
+
 def test_employee_toggle_blocks_requests_before_provider_and_audits_preference(client, accounts, store, monkeypatch):
     configure(client)
     lead = create(client, PRIYA)
