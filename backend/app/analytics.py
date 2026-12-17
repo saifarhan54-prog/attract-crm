@@ -232,6 +232,16 @@ def funnel(owner_id: int | None = None, scope=Depends(cohort)):
         buyers[lead_id]["reached"].add(stage)
     people = list(buyers.values())
 
+    local_day = func.date(func.timezone("Asia/Kolkata", Lead.created))
+    daily_acquisitions = [
+        dict(day=day.isoformat(), count=count)
+        for day, count in db.execute(
+            stmt.with_only_columns(local_day, func.count(Lead.id))
+            .group_by(local_day)
+            .order_by(local_day)
+        )
+    ]
+
     def groups(field, labels):
         return [
             dict(label=label, key=k, **funnel_group(group))
@@ -244,6 +254,7 @@ def funnel(owner_id: int | None = None, scope=Depends(cohort)):
         sources=sources,
         owners=[dict(id=str(k), name=v) for k, v in owners.items()],
         buyers={k: v["name"] for k, v in buyers.items()},
+        daily_acquisitions=daily_acquisitions,
         total=funnel_group(people),
         by_source=groups("source", {s: s for s in sources}),
         by_rep=groups("owner_id", owners),

@@ -31,7 +31,8 @@ import { Tasks, Pipeline } from "./Pipeline"
 import { Routing } from "./Routing"
 import { Visits } from "./Visits"
 import { Workspace } from "./Workspace"
-import { Overview } from "./Overview"
+import { AdminOverview } from "./Overview"
+import { Overview } from "./SalesPerformance"
 import { Marketing } from "./Marketing"
 import { Imperial } from "./Enquiry"
 import { Integrations } from "./Integrations"
@@ -224,7 +225,7 @@ function Shell() {
   const nav = navigation[role]
   const title = [...nav, ...contextual].find(([path]) => path === route)?.[1]
   const pages: Record<string, ReactNode> = {
-    overview: role === "admin" ? <><PulseSummary /><Marketing home /><Overview /></> : <Priorities />,
+    overview: role === "admin" ? <AdminOverview /> : <Priorities />,
     buyers: <Workspace />,
     pipeline: <Pipeline />,
     tasks: <Tasks />,
