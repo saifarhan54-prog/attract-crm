@@ -68,5 +68,6 @@ export function PulseSummary(){
  useEffect(()=>{request("pulse").then(setData).catch(()=>setData(undefined))},[])
  if(!data)return null
  const open=data.items.filter(x=>x.status==="open")
- return <section className="panel pulse-summary"><div><span className="eyebrow">ATTRACT PULSE</span><h2>{data.open_count} open recommendations need review</h2><p>Counts recommendation records, not unique buyers. Results use current, permission-scoped CRM records.</p></div><div className="pulse-actions">{open.slice(0,2).map(x=><a key={x.key} className="secondary" href={x.target==="buyers"?`/buyers?buyer=${x.lead_id}`:`/${x.target}`}>{x.buyer} · {x.action}</a>)}<a className="primary" href="/pulse">Open Action Centre</a></div></section>
+ const label=staff.role==="admin"?"Business health":staff.role==="manager"?"Team watchlist":"My next actions"
+ return <section className="panel pulse-summary"><div><span className="eyebrow">ATTRACT PULSE · {label}</span><h2>{data.open_count} open recommendations</h2><p>Role-scoped recommendations · {data.risk.buyers} distinct buyers</p></div><div className="pulse-actions">{open.slice(0,1).map(x=><a key={x.key} className="secondary" href={x.target==="buyers"?`/buyers?buyer=${x.lead_id}`:`/${x.target}`}>{x.buyer} · {x.action}</a>)}<a className="primary" href="/pulse">Review priorities</a></div></section>
 }

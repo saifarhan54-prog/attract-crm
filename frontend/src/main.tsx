@@ -209,7 +209,7 @@ function Shell() {
   const nav = navigation[role]
   const title = [...nav, ...contextual].find(([path]) => path === route)?.[1]
   const pages: Record<string, ReactNode> = {
-    overview: role === "admin" ? <><PulseSummary /><Marketing home /></> : <><PulseSummary /><Priorities /></>,
+    overview: role === "admin" ? <><PulseSummary /><Marketing home /><Overview /></> : <Priorities />,
     buyers: <Workspace />,
     pipeline: <Pipeline />,
     tasks: <Tasks />,

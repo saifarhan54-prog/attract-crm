@@ -15,6 +15,7 @@ import { stages } from "./Pipeline"
 type Item = { id: number; buyer: string; lead_id: number }
 type Task = Item & { state: string; title: string; due: string; overdue: boolean }
 type Visit = Item & { starts: string; state: string; ends: string }
+type Priority = { key: string; priority: number; lead_id: number; buyer: string; reason: string; action: string; target: string; status: string }
 type Summary = {
   assigned: number
   recent: Lead[]
@@ -25,6 +26,7 @@ type Summary = {
   counts: Record<string, number>
   visits: Visit[]
   team: { id: number; name: string; buyers: number }[]
+  pulse: { items: Priority[]; open_count: number }
 }
 
 export function Priorities() {
@@ -36,7 +38,7 @@ export function Priorities() {
     async function refresh() {
       try {
         const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10)
-        const [all, waiting, overdue, tasks, visits, team, performance] = await Promise.all([
+        const [all, waiting, overdue, tasks, visits, team, performance, pulse] = await Promise.all([
           request("leads?limit=5"),
           request("leads?response=unanswered&limit=6"),
           request("leads?response=overdue&limit=1"),
@@ -44,6 +46,7 @@ export function Priorities() {
           request("visits"),
           manager ? request("representatives") : [],
           manager ? request("reports/funnel?from=" + today.slice(0, 8) + "01&to=" + today) : null,
+          request("pulse?limit=5"),
         ])
         if (active) {
           fail("")
@@ -55,8 +58,9 @@ export function Priorities() {
             overdue: overdue.total,
             tasks: tasks.items.filter((t: Task) => t.state === "pending"),
             counts: tasks.counts,
-            visits: visits.filter((v: Visit) => v.state === "confirmed"),
+            visits: visits.filter((v: Visit) => v.state === "confirmed" && Date.parse(v.ends) > Date.now()),
             team,
+            pulse,
           })
         }
       } catch (e) {
@@ -72,9 +76,9 @@ export function Priorities() {
   }, [manager])
   return (
     <main className="workspace reports priorities">
-      <div className="bar">
+      {manager ? <div className="bar">
         <div>
-          <h1>{manager ? "Overview" : "My Day"}</h1>
+          <h1>{manager ? "Team Operations" : "My Day"}</h1>
           <p>
             {manager ? "Team priorities" : "Welcome, " + staff.name.split(" ")[0]} ·{" "}
             {new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full" })}
@@ -92,7 +96,7 @@ export function Priorities() {
             {manager ? "Team Performance" : "My Performance"}
           </a>
         </div>
-      </div>
+      </div> : <div className="bar"><div><span className="eyebrow">MY WORKSPACE</span><h1>My Day</h1><p>Welcome, {staff.name.split(" ")[0]} · {new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full" })}</p></div><div className="actions"><a className="primary" href="/visits"><CalendarDays/>Open my calendar</a></div></div>}
       {error ? (
         <p role="alert" className="error">
           {error}
@@ -101,7 +105,7 @@ export function Priorities() {
         <p>Loading priorities…</p>
       ) : (
         <>
-          <div className="metrics">
+          {manager ? <div className="metrics">
             <a href="/buyers">
               <Card
                 icon={<Users />}
@@ -133,109 +137,30 @@ export function Priorities() {
                 hint="Confirmed · awaiting outcome"
               />
             </a>
-          </div>
-          <div className="stage-panels">
-            <section className="panel">
-              <h2>
-                <a href="/?response=unanswered">
-                  First response <ArrowUpRight />
-                </a>
-              </h2>
-              {!data.waiting.total && <p>No outstanding response timers.</p>}
-              {data.waiting.items.map((l) => (
-                <a key={l.id} href={"/?buyer=" + l.id} className="priority-row">
-                  <strong>{l.name}</strong>
-                  <span
-                    className={
-                      "v-tag " + (Date.parse(l.alert_due!) < Date.now() ? "no_show" : "priority")
-                    }
-                  >
-                    <Clock3 />
-                    {Date.parse(l.alert_due!) < Date.now() ? "Overdue" : "Alert due"} ·{" "}
-                    {date(l.alert_due!)} IST
-                  </span>
-                </a>
-              ))}
+          </div> : <div className="metrics">
+            <a href="/buyers"><Card icon={<Users/>} label="My buyers" value={data.assigned}/></a>
+            <a href="/?response=unanswered"><Card icon={<Clock3/>} label="Need first response" value={data.waiting.total} hint={data.overdue+" past alert deadline"}/></a>
+            <a href="/tasks?view=today"><Card icon={<ListChecks/>} label="Follow-ups today" value={data.counts.today}/></a>
+            <a href="/visits"><Card icon={<CalendarDays/>} label="Upcoming visits" value={data.visits.length}/></a>
+          </div>}
+          {manager ? <div className="home-manager-grid">
+            <section className="panel home-urgent"><div className="bar"><h2>Needs intervention</h2><a href="/escalations">Open queue <ArrowUpRight size={16}/></a></div>
+              {!data.waiting.items.length&&!data.counts.overdue?<p className="empty-state">No unanswered buyers or overdue response alerts.</p>:data.waiting.items.slice(0,5).map(l=><a className="priority-row" href={"/?buyer="+l.id} key={l.id}><strong>{l.name}</strong><span className="status-indicator" data-status={Date.parse(l.alert_due||"")<Date.now()?"danger":"warning"}>{Date.parse(l.alert_due||"")<Date.now()?"Response overdue":"Response due"} · {date(l.alert_due||"")} IST</span></a>)}
             </section>
-            <section className="panel">
-              <h2>
-                <a href="/tasks">
-                  Follow-ups <ArrowUpRight />
-                </a>
-              </h2>
-              {!data.tasks.length && <p>No pending follow-ups.</p>}
-              {data.tasks.slice(0, 6).map((t) => (
-                <a key={t.id} href={"/?buyer=" + t.lead_id} className="priority-row">
-                  <strong>
-                    {t.buyer} · {t.title}
-                  </strong>
-                  <small>
-                    {t.overdue ? "Overdue · " : ""}
-                    {date(t.due)} IST
-                  </small>
-                </a>
-              ))}
+            <section className="panel"><div className="bar"><h2>Team workload</h2><a href="/performance">Performance <ArrowUpRight size={16}/></a></div>{data.team.map(r=>{const g=data.performance.find(x=>x.key===r.id);return <a className="priority-row" key={r.id} href={"/?owner_id="+r.id}><strong>{r.name}</strong><span>{r.buyers} buyers</span><b>{g?.reached.booked.length||0} booked</b></a>})}</section>
+            <section className="panel"><div className="bar"><h2>Upcoming team schedule</h2><a href="/visits">Calendar <ArrowUpRight size={16}/></a></div>{data.visits.slice(0,5).map(v=><a className="priority-row" key={v.id} href={"/visits?focus="+v.lead_id}><strong>{v.buyer}</strong><span>{date(v.starts)} IST</span></a>)}{!data.visits.length&&<p className="empty-state">No confirmed upcoming visits.</p>}</section>
+            <section className="panel"><div className="bar"><h2>Pulse watchlist</h2><a href="/pulse">{data.pulse.open_count} open <ArrowUpRight size={16}/></a></div>{data.pulse.items.slice(0,3).map(i=><a className="priority-row" key={i.key} href={i.target==="buyers"?"/?buyer="+i.lead_id:"/"+i.target}><strong>{i.buyer}</strong><span>{i.reason}</span></a>)}</section>
+          </div> : <div className="home-rep-grid">
+            <section className="panel"><div className="bar"><div><h2>Next actions</h2><p>{data.pulse.open_count} open recommendations across your assigned buyers</p></div><a href="/pulse">View all <ArrowUpRight size={16}/></a></div>
+              {data.waiting.items.slice(0,2).map(l=><a className="priority-row" href={"/?buyer="+l.id} key={l.id}><span className="status-indicator" data-status="danger">First response</span><strong>{l.name}</strong><span>Review buyer history →</span></a>)}
+              {data.tasks.filter(t=>t.overdue||new Date(t.due).toDateString()===new Date().toDateString()).slice(0,2).map(t=><a className="priority-row" href={"/?buyer="+t.lead_id} key={"task"+t.id}><span className="status-indicator" data-status={t.overdue?"danger":"warning"}>{t.overdue?"Overdue":"Due today"}</span><strong>{t.buyer} · {t.title}</strong><span>Open follow-up →</span></a>)}
+              {data.pulse.items.slice(0,1).map(i=><a className="priority-row" href={i.target==="buyers"?"/?buyer="+i.lead_id:"/"+i.target} key={i.key}><span className="status-indicator" data-status={i.priority===1?"danger":"info"}>Pulse · P{i.priority}</span><strong>{i.buyer}</strong><span>{i.action} →</span></a>)}
+              {!data.waiting.items.length&&!data.tasks.length&&!data.pulse.items.length&&<p className="empty-state">You’re clear for now. Check your calendar for upcoming appointments.</p>}
             </section>
-            <section className="panel">
-              <h2>
-                <a href="/visits">
-                  Site visits <ArrowUpRight />
-                </a>
-              </h2>
-              {!data.visits.length && <p>No open appointments.</p>}
-              {data.visits.slice(0, 6).map((v) => (
-                <a key={v.id} className="priority-row" href={"/visits?focus=" + v.lead_id}>
-                  <strong>{v.buyer}</strong>
-                  <span
-                    className={"v-tag " + (Date.parse(v.ends) < Date.now() ? "priority" : "confirmed")}
-                  >
-                    {Date.parse(v.ends) < Date.now() ? "Outcome due" : "Confirmed"} · {date(v.starts)}{" "}
-                    IST
-                  </span>
-                </a>
-              ))}
-            </section>
-            {manager && (
-              <section className="panel">
-                <h2>
-                  <a href="/performance">
-                    Team performance <ArrowUpRight />
-                  </a>
-                </h2>
-                <p>Bookings from this month’s acquisitions</p>
-                {data.team.map((r) => {
-                  const group = data.performance.find((g) => g.key === r.id)
-                  return (
-                    <a key={r.name} className="priority-row" href={"/?owner_id=" + r.id}>
-                      {r.name}
-                      <b>
-                        {group?.reached.booked.length || 0} booked / {group?.reached.new.length || 0}{" "}
-                        acquired
-                      </b>
-                    </a>
-                  )
-                })}
-              </section>
-            )}
-            {!manager && (
-              <section className="panel">
-                <h2>
-                  <a href="/buyers">
-                    Recent enquiries <ArrowUpRight />
-                  </a>
-                </h2>
-                {!data.recent.length && <p>No buyers assigned.</p>}
-                {data.recent.map((l) => (
-                  <a className="priority-row" key={l.id} href={"/?buyer=" + l.id}>
-                    <strong>{l.name}</strong>
-                    <span data-stage={l.stage} className="stage">
-                      {stages[l.stage]}
-                    </span>
-                  </a>
-                ))}
-              </section>
-            )}
-          </div>
+            <section className="panel"><div className="bar"><h2>Today & next up</h2><a href="/visits">My calendar <ArrowUpRight size={16}/></a></div>{data.visits.slice(0,5).map(v=><a className="priority-row" href={"/visits?focus="+v.lead_id} key={v.id}><span className="status-indicator" data-status="info">Site visit</span><strong>{v.buyer}</strong><time>{date(v.starts)} IST</time></a>)}{data.tasks.slice(0,5).map(t=><a className="priority-row" href={"/?buyer="+t.lead_id} key={"task"+t.id}><span className="status-indicator" data-status={t.overdue?"danger":"warning"}>Follow-up</span><strong>{t.buyer} · {t.title}</strong><time>{date(t.due)} IST</time></a>)}{!data.visits.length&&!data.tasks.length&&<p className="empty-state">No scheduled visits or pending follow-ups.</p>}</section>
+            <section className="panel"><div className="bar"><h2>My pipeline</h2><a href="/pipeline">Open pipeline <ArrowUpRight size={16}/></a></div>{data.recent.slice(0,5).map(l=><a className="priority-row" key={l.id} href={"/?buyer="+l.id}><strong>{l.name}</strong><span data-stage={l.stage} className="stage">{stages[l.stage]}</span></a>)}</section>
+          </div>}
+
         </>
       )}
     </main>

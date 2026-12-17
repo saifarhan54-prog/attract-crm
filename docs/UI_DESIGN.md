@@ -53,6 +53,14 @@ The internal workspace uses a restrained indigo (`#635BFF`), ink (`#172033`), wh
 
 Use `.panel`/`.card` for neutral surfaces, `.metric-card` for compact numeric summaries, `.primary` and `.secondary` for actions, `.icon-button` for icon-only actions, `.status-indicator[data-status]` for textual status pills, `.tabs` for horizontally scrollable tabs, and `.empty-state`, `.error-state`, `.loading-state` for consistent feedback. Controls retain native semantics and keyboard behavior. All interactive controls receive a visible focus ring; motion is reduced when the user requests reduced motion.
 
+## Role-based homepage direction
+
+- Administrator overview combines the existing marketing cohort report and sales funnel report. Spend, buyer, visit, booking, source, stage and representative values come from existing authenticated report APIs. Funnel displays both cumulative stage progression and current stage distribution.
+- Manager overview prioritizes response deadlines, intervention queue, representative workload and recorded booking counts, upcoming confirmed visits, and a short Pulse watchlist. Links use existing buyer, escalation, performance, calendar and Pulse routes.
+- Representative My Day is personal: assigned workload, unanswered buyers, follow-ups due today, upcoming visits, a short next-action list, schedule and personal pipeline. Pulse count is the backend open recommendation total; the displayed list is capped while the full queue remains one click away.
+
+The role pages use separate layouts rather than one dashboard with renamed labels. They reuse existing services and do not invoke AI on navigation. Date display uses IST. Confirmed visits are labelled upcoming only while their end time is in the future. Empty queues and schedules explain when no records need attention.
+
 The shared shell continues to derive navigation from the authenticated role's existing route map. The desktop sidebar can collapse to icons; on narrow screens it begins collapsed and the existing toggle opens an overlaid, scrollable navigation panel. Notification counts continue to come from the authenticated inbox service, and the account menu shows the authenticated name, role and sign-out action. Technical routes remain accessible only where the existing role map permits them.
 
 This milestone establishes shared visual tokens and interaction primitives. Feature workspaces adopt these styles incrementally in later approved milestones; the classes above are guidance for existing or new feature markup and do not imply that every screen has already been rebuilt around them.
