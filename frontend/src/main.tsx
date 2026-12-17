@@ -48,6 +48,7 @@ import "./shell.css"
 import "./design-system.css"
 
 const roles = { admin: "Administrator", manager: "Manager", rep: "Sales representative" }
+const simulationMode = import.meta.env.VITE_SIMULATION === "true"
 type Link = [string, string, LucideIcon]
 const navigation: Record<Staff["role"], Link[]> = {
   admin: [
@@ -284,6 +285,7 @@ function Shell() {
             <PanelLeft size={18} />
           </button>
           <strong>{allowed ? title : "Access unavailable"}</strong>
+          {simulationMode && <span className="simulation-indicator" role="status">Simulation · Fictional Data</span>}
           <a className="bell" href="/notifications" aria-label="Notifications">
             <Bell size={18} />
             {!!inbox.box?.unread && <span>{inbox.box.unread}</span>}

@@ -1,0 +1,71 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: attract_simulation
+      POSTGRES_USER: ${POSTGRES_USER:-attract}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1 first}
+    volumes:
+      - simulation_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    image: attract-crm-simulation-api:local
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: attract_simulation
+      POSTGRES_USER: ${POSTGRES_USER:-attract}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1 first}
+      WEB_PORT: "5174"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8002:8001"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/api/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    image: attract-crm-simulation-api:local
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: attract_simulation
+      POSTGRES_USER: ${POSTGRES_USER:-attract}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1 first}
+      WEB_PORT: "5174"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/heartbeat').st_mtime < 25"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+
+  web:
+    build: ./frontend
+    image: attract-crm-simulation-web:local
+    environment:
+      VITE_API_PORT: "8002"
+      VITE_SIMULATION: "true"
+    ports:
+      - "127.0.0.1:5174:5173"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  simulation_data:
+    name: attract-crm-simulation-data

@@ -89,6 +89,8 @@ body { color: var(--crm-ink); background: var(--crm-canvas); }
 .crm dialog::backdrop { background: rgb(16 24 40 / 42%); }
 .crm .pulse-ai-state { color: var(--crm-muted); background: #f8f5f8; border-radius: 8px; padding: 10px 12px; }
 .workspace { max-width: 1540px; padding: 28px clamp(16px, 2.5vw, 36px); }
+.simulation-indicator { display: inline-flex; align-items: center; margin-left: 10px; padding: 4px 8px; border: 1px solid var(--crm-border); border-radius: 999px; color: var(--crm-plum-dark); background: var(--crm-selected); font-size: 11px; font-weight: 650; white-space: nowrap; }
+@media (max-width: 640px) { .simulation-indicator { margin-left: 4px; padding: 3px 6px; font-size: 10px; } }
 .workspace h1 { font-size: clamp(23px, 2vw, 29px); letter-spacing: -.8px; line-height: 1.2; font-weight: 680; }
 .workspace h2 { letter-spacing: -.25px; }
 button, .primary, .secondary { border-radius: 8px; transition: background-color .14s ease, border-color .14s ease, transform .14s ease; }
