@@ -55,7 +55,9 @@ def test_recovery_queue_creates_one_task_for_recorded_no_show(client, store):
     reserve(client,lead['id'],place).raise_for_status()
     with Session(store) as db, db.begin():
         outcome(db,1,"no_show","Buyer could not attend",lambda:END+timedelta(minutes=2))
-    items=client.get(API+"/pulse").json()["items"]
+    snapshot=client.get(API+"/pulse").json()
+    assert snapshot["missed_visit_recovery_count"]==1
+    items=snapshot["items"]
     case=next(x for x in items if x["capability"]=="Recover" and x["lead_id"]==lead["id"])
     future=(datetime.now(timezone.utc)+timedelta(days=2)).isoformat()
     payload={"visit_id":case["visit_id"],"due":future,"description":"Call buyer and agree a new visit date"}
@@ -65,8 +67,10 @@ def test_recovery_queue_creates_one_task_for_recorded_no_show(client, store):
     reslot=slot(client,offset=2)
     rescheduled=client.post(API+f"/pulse/recover/{lead['id']}/reschedule",json={"visit_id":case["visit_id"],"slot_id":reslot,"reason":"Buyer requested a later Saturday tour","notes":"Rescheduled Windsor visit"})
     assert rescheduled.status_code==200 and rescheduled.json()["prior_id"]==case["visit_id"]
-    snapshot=client.get(API+"/pulse").json()["recovery"]
-    assert snapshot["eligible_no_shows"]==1 and snapshot["rescheduled_visits"]==1 and snapshot["completed_recoveries"]==0 and snapshot["conversion_rate"]==0
+    snapshot=client.get(API+"/pulse").json()
+    recovery=snapshot["recovery"]
+    assert recovery["eligible_no_shows"]==1 and recovery["rescheduled_visits"]==1 and recovery["completed_recoveries"]==0 and recovery["conversion_rate"]==0
+    assert snapshot["missed_visit_recovery_count"]==0
     with Session(store) as db:
         assert len(list(db.scalars(select(Task).where(Task.title.like("Pulse recovery%")))))==1
     timeline=client.get(API+f"/pulse/timeline/{lead['id']}").json()["items"]

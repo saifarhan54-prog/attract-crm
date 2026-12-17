@@ -92,11 +92,13 @@ def test_funnel(client, store):
     assert t["current"]["lost"] == [1] and t["current"]["new"] == [2]
     assert t["conversion"]["contacted"] == t["conversion"]["lost"] == 0.5
     assert t["conversion"]["qualified"] == 1 and t["conversion"]["booked"] is None
+    assert report["daily_acquisitions"] == [{"day": "2020-01-01", "count": 2}]
     assert len(report["by_rep"]) == 2 and len(report["by_source"]) == 1
     rep = client.get(FUNNEL + "&owner_id=" + str(first["owner_id"])).json()["total"]
     assert rep["reached"]["new"] == [1]
     empty = client.get(FUNNEL + "&source=Referral").json()["total"]
     assert empty["avg_seconds"] is None and empty["conversion"]["lost"] is None
+    assert client.get(FUNNEL + "&source=Referral").json()["daily_acquisitions"] == []
 
 
 def test_mean_includes_zero(client, store):

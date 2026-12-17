@@ -1,8 +1,8 @@
-.timers {
+﻿.timers {
   max-width: 1100px;
 }
 .timers a {
-  color: #4238ab;
+  color: var(--crm-plum-dark);
   font-weight: 600;
 }
 .timers .panel > .bar,
@@ -22,8 +22,8 @@
   min-width: 180px;
 }
 .timers article.fresh {
-  background: #f1f4ff;
-  border-left: 3px solid #5648da;
+  background: var(--crm-selected);
+  border-left: 3px solid var(--crm-plum);
 }
 .timers small {
   color: #59657e;
@@ -53,6 +53,6 @@
   margin-left: auto;
   border-radius: 16px;
   padding: 2px 8px;
-  background: #e6e8ff;
-  color: #4338a8;
+  background: var(--crm-selected);
+  color: var(--crm-plum-dark);
 }

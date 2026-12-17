@@ -1,23 +1,23 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
-body { font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color:#19243a; background:#f7f8fc }
-aside { width:240px; flex:none; display:flex; flex-direction:column; background:white; border-right:1px solid #e3e7ef }
+body { font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--crm-ink); background:var(--crm-canvas) }
+aside { width:240px; flex:none; display:flex; flex-direction:column; background:white; border-right:1px solid var(--crm-border) }
 aside.compact { width:70px }
-.brand,header { height:68px; border-bottom:1px solid #e3e7ef }
+.brand,header { height:68px; border-bottom:1px solid var(--crm-border) }
 .brand,.nav,.row,.refresh { display:flex; align-items:center; gap:12px }
 .brand { padding:0 17px; font-size:20px; letter-spacing:-.7px }
-.logo,.tile { display:grid; place-items:center; border-radius:10px; width:36px; height:36px; background:#4f46db; color:white }
-.nav { padding:12px; border-radius:8px; color:#475569; font-weight:500; margin-bottom:5px }
-.nav.active,.tile { background:#eef0ff; color:#4438ba }
+.logo,.tile { display:grid; place-items:center; border-radius:10px; width:36px; height:36px; background:var(--crm-plum); color:white }
+.nav { padding:12px; border-radius:8px; color:var(--crm-muted); font-weight:500; margin-bottom:5px }
+.nav.active,.tile { background:var(--crm-selected); color:var(--crm-plum-dark) }
 .eyebrow { font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase }
 button { cursor:pointer; padding:6px; border-radius:7px }
-button:hover,a.nav:hover { background:#f1f3fa }
-.refresh { background:#4f46db; color:white; padding:10px 16px; font-weight:600 }
-.refresh:hover { background:#3730a3 }
-.panel { background:white; border:1px solid #e1e6ef; overflow:hidden; border-radius:15px; box-shadow:0 4px 12px #202a5406 }
-.row { flex-wrap:wrap; padding:24px; border-top:1px solid #e7ebf2 }
-.badge { margin-left:auto; font-size:12px; font-weight:600; padding:5px 11px; border-radius:20px; background:#f1f5f9 }
-.badge[data-ok=true] { background:#e6f8ef; color:#096344 }
+button:hover,a.nav:hover { background:var(--crm-selected) }
+.refresh { background:var(--crm-plum); color:white; padding:10px 16px; font-weight:600 }
+.refresh:hover { background:var(--crm-plum-dark) }
+.panel { background:white; border:1px solid var(--crm-border); overflow:hidden; border-radius:15px; box-shadow:0 4px 12px #202a5406 }
+.row { flex-wrap:wrap; padding:24px; border-top:1px solid var(--crm-border) }
+.badge { margin-left:auto; font-size:12px; font-weight:600; padding:5px 11px; border-radius:20px; background:var(--crm-canvas) }
+.badge[data-ok=true] { background:#ecfdf3; color:#047857 }
 @media(max-width:759px){
   aside.compact { display:none }
   aside:not(.compact) { position:fixed; inset:68px 0 0; z-index:2; box-shadow:10px 0 30px #18234c12 }

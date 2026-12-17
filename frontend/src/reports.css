@@ -4,7 +4,7 @@
 }
 .reports label {
   font-size: 12px;
-  color: #52617a;
+  color: var(--crm-muted);
   font-weight: 600;
 }
 .reports .panel {
@@ -34,7 +34,7 @@
   font-weight: 600;
 }
 .metrics svg {
-  color: #5651cd;
+  color: var(--crm-plum);
 }
 .reports table {
   width: 100%;
@@ -51,8 +51,8 @@
 }
 .reports th {
   font-size: 12px;
-  color: #55647b;
-  background: #f8f9fc;
+  color: var(--crm-muted);
+  background: #f8f5f8;
 }
 .reports .track {
   height: 6px;
@@ -63,7 +63,7 @@
   min-width: 80px;
 }
 .track div {
-  background: #625cd9;
+  background: var(--crm-plum);
   height: 100%;
   border-radius: 5px;
 }
@@ -110,7 +110,7 @@
 }
 .current .track div,
 .stage-panels section + section .track div {
-  background: #168374;
+  background: var(--crm-success);
 }
 .stage-panels .stage-row.lost .track div {
   background: #c75563;

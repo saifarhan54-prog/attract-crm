@@ -1,5 +1,5 @@
-.crm {
-  background: #f7f8fc;
+﻿.crm {
+  background: var(--crm-canvas);
 }
 .crm aside {
   width: 228px;
@@ -15,7 +15,7 @@
   flex-shrink: 0;
 }
 .crm .brand strong span {
-  color: #5146d4;
+  color: var(--crm-rose);
 }
 .crm aside nav {
   padding: 22px 12px;
@@ -42,7 +42,7 @@
   padding: 9px;
 }
 .bell span {
-  background: #5146cd;
+  background: var(--crm-plum);
   color: white;
   font-size: 10px;
   border: 2px solid white;
@@ -68,8 +68,8 @@
 .initials {
   display: grid;
   place-items: center;
-  background: #eef0ff;
-  color: #4641b0;
+  background: var(--crm-selected);
+  color: var(--crm-plum-dark);
   font-weight: 650;
   font-size: 12px;
   border-radius: 50%;
@@ -91,24 +91,22 @@
 }
 .account small,
 .account p {
-  color: #5a677f;
+  color: var(--crm-muted);
 }
 .sign-in {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(ellipse at 15% 0%, #e4e6ff, transparent 58%),
-    radial-gradient(ellipse at 88% 100%, #e5ebfb, transparent 55%), #f7f9fe;
+  background: var(--crm-canvas);
   padding: 18px;
 }
 .sign-in section {
   width: min(432px, 100%);
   padding: clamp(24px, 5vw, 42px);
   background: white;
-  border: 1px solid #dfe3ef;
-  box-shadow: 0 18px 64px #16285a10;
-  border-radius: 22px;
+  border: 1px solid var(--crm-border);
+  box-shadow: var(--crm-shadow);
+  border-radius: var(--crm-radius);
 }
 .sign-in strong {
   font-size: 19px;
@@ -122,7 +120,7 @@
 }
 .sign-in p,
 .sign-in small {
-  color: #596983;
+  color: var(--crm-muted);
 }
 .sign-in form {
   display: grid;
@@ -148,11 +146,11 @@
   padding: 0;
   border: 0;
   border-radius: 8px;
-  color: #596983;
+  color: var(--crm-muted);
   background: transparent;
 }
 .sign-in .password-toggle:hover { background: #f1f3fa; }
-.sign-in .password-toggle:focus-visible { outline: 2px solid #635bff; outline-offset: 1px; }
+.sign-in .password-toggle:focus-visible { outline: 2px solid var(--crm-plum); outline-offset: 1px; }
 .login-spinner {
   width: 15px;
   height: 15px;
@@ -188,7 +186,7 @@
   padding: 15px 0;
 }
 .priorities a:not(.primary):hover {
-  color: #493aca;
+  color: var(--crm-plum-dark);
 }
 .crm .v-event.priority {
   display: grid;

@@ -1,4 +1,4 @@
-.workspace {
+﻿.workspace {
   max-width: 1440px;
   margin: auto;
   padding: 36px 3.5%;
@@ -55,7 +55,7 @@ dialog button svg {
 }
 .primary,
 .primary:hover {
-  background: #4a43cd;
+  background: var(--crm-plum);
   color: white;
   border-color: transparent;
 }
@@ -68,7 +68,7 @@ button:disabled {
 }
 .link {
   font-weight: 600;
-  color: #4943bb;
+  color: var(--crm-plum-dark);
 }
 .tools,
 .filters,
@@ -144,13 +144,13 @@ tbody tr:hover {
   font-weight: 600;
 }
 .buyer:hover {
-  color: #4943bb;
+  color: var(--crm-plum-dark);
   background: none;
 }
 .avatar,
 .stage {
-  background: #efedff;
-  color: #534ab3;
+  background: var(--crm-selected);
+  color: var(--crm-plum-dark);
   font-weight: 600;
   border-radius: 50%;
 }
@@ -232,7 +232,7 @@ dialog form.entry input {
 }
 input::file-selector-button {
   margin-right: 12px;
-  color: #4943bb;
+  color: var(--crm-plum-dark);
   cursor: pointer;
   font-weight: 600;
 }
@@ -249,7 +249,7 @@ input::file-selector-button {
   position: absolute;
   left: -6px;
   top: 6px;
-  background: #5148da;
+  background: var(--crm-plum);
   border-radius: 50%;
 }
 .entry h4 {

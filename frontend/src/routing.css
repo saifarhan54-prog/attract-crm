@@ -1,4 +1,4 @@
-.routing {
+﻿.routing {
   max-width: 1180px;
 }
 .routing h2,
@@ -40,7 +40,7 @@
 }
 .overview > * {
   background: #fff;
-  border: 1px solid #dfe4ef;
+  border: 1px solid var(--crm-border);
   padding: 20px;
   border-radius: 12px;
 }
@@ -53,8 +53,8 @@
 }
 .overview a:hover,
 .rep-grid a:hover {
-  color: #4438ba;
-  border-color: #aba4fc;
+  color: var(--crm-plum-dark);
+  border-color: var(--crm-orchid);
 }
 .rep-grid {
   margin-top: 20px;
@@ -88,7 +88,7 @@
   border-top: 1px solid #e4e8f1;
   padding-top: 15px;
   margin-bottom: 0;
-  color: #4d42bb;
+  color: var(--crm-plum-dark);
   font-weight: 600;
 }
 .available,
@@ -113,14 +113,14 @@
 .routing-pool,
 .rep-checks label {
   background: white;
-  border: 1px solid #dfe4ef;
+  border: 1px solid var(--crm-border);
   border-radius: 12px;
   padding: 18px;
 }
 .routing input {
   width: 17px;
   height: 17px;
-  accent-color: #4a43cd;
+  accent-color: var(--crm-plum);
   cursor: pointer;
   flex: none;
 }
@@ -131,9 +131,9 @@
   margin-left: auto;
 }
 .policy-options .selected {
-  background: #f0efff;
-  color: #362b97;
-  border-color: #6c62dd;
+  background: var(--crm-selected);
+  color: var(--crm-plum-dark);
+  border-color: var(--crm-orchid);
 }
 .rep-checks {
   margin: 12px 0;
