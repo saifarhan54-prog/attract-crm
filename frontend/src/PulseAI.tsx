@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react"
-import { Bot, CircleHelp, LockKeyhole, RefreshCw, Save, Sparkles } from "lucide-react"
+import { Bot, CircleHelp, Copy, LockKeyhole, RefreshCw, Save, Sparkles } from "lucide-react"
 import { post, request, staff } from "./api"
 
 const capabilities = ["trace", "guard", "recover", "insight", "audit", "ask"] as const
@@ -69,11 +69,9 @@ export function EmployeeAIPreference() {
   }
   return (
     <section className="panel pulse-ai-preference">
-      <label className="actions">
-        <input type="checkbox" checked={enabled} disabled={!ready} onChange={(e) => void change(e.target.checked)} />
-        Allow optional AI assistance for my account
-      </label>
-      <small>This setting is personal and does not override administrator controls.</small>
+      <div><b>Optional AI assistance</b><small> Personal setting; administrator policy still applies.</small></div>
+      <button type="button" className={`ai-switch ${enabled ? "on" : ""}`} role="switch" aria-checked={enabled} aria-label="Enable optional AI for my account" disabled={!ready} onClick={() => void change(!enabled)}><span/></button>
+      <span role="status" className="ai-preference-status">{!ready ? "Loading preference" : enabled ? "Enabled for your account · provider checked when you ask" : "Disabled for your account"}</span>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   )
@@ -94,6 +92,13 @@ export function PulseAssist({
   const [busy, setBusy] = useState(false)
   const [preferenceReady, setPreferenceReady] = useState(false)
   const [employeeEnabled, setEmployeeEnabled] = useState(false)
+  const [history, setHistory] = useState<Array<{question:string; response?:AssistResult; error?:string}>>([])
+  const [copied, setCopied] = useState(false)
+  const suggestions = staff.role === "admin"
+    ? ["Which recorded stage has the largest drop-off?", "Which acquisition sources have the highest cost per buyer?"]
+    : staff.role === "manager"
+      ? ["Which unanswered enquiries have breached their response deadline?", "Which missed visits need recovery follow-up?"]
+      : ["Which of my buyers need a first response?", "Which follow-ups are due today?"]
   useEffect(() => {
     let active = true
     loadPreference()
@@ -114,9 +119,20 @@ export function PulseAssist({
     setError("")
     setResponse(undefined)
     try {
-      setResponse(await post("pulse/ai/assist", { capability, lead_id: leadId, question: question || undefined }))
+      const result = await post("pulse/ai/assist", { capability, lead_id: leadId, question: question || undefined })
+      setResponse(result)
+      if (capability === "ask") setHistory((items) => [...items, { question, response: result }])
     } catch (e) {
-      setError((e as Error).message)
+      const message = (e as Error).message
+      const friendly = /citation|evidence|verify|validation/i.test(message)
+        ? "Pulse couldn't verify this AI answer. Your recorded CRM insights are still available."
+        : /disabled|not enabled|policy/i.test(message)
+          ? "AI assistance is disabled by administrator policy. Your recorded CRM insights are still available."
+        : /busy|timeout|temporar|provider|503/i.test(message)
+          ? "The AI provider is busy or unavailable. Your recorded CRM insights are still available; you can retry."
+          : message
+      setError(friendly)
+      if (capability === "ask") setHistory((items) => [...items, { question, error: friendly }])
     } finally {
       setBusy(false)
     }
@@ -124,13 +140,14 @@ export function PulseAssist({
   return (
     <section className="panel pulse-ai-assist">
       <div className="bar">
-        <div><h3><Sparkles size={17} /> {title}</h3><p>Optional assistance grounded in records you can access.</p></div>
+        <div><h3><Sparkles size={17} /> {title}</h3><p>Read-only and grounded in records you can access. Each question is answered independently.</p></div>
       </div>
+      {capability === "ask" && <div className="ask-suggestions" aria-label="Suggested questions">{suggestions.map((item)=><button className="secondary" key={item} type="button" onClick={()=>setQuestion(item)}>{item}</button>)}</div>}
       <form onSubmit={(e) => void submit(e)}>
         {(capability === "ask" || capability === "audit") && (
           <label>
             {capability === "ask" ? "Ask about your accessible CRM records" : "Briefing focus (optional)"}
-            <input value={question} onChange={(e) => setQuestion(e.target.value)} minLength={capability === "ask" ? 3 : undefined} maxLength={600} required={capability === "ask"} placeholder="For example, what recorded factors appear in overdue follow-ups?" />
+            {capability === "ask" ? <textarea value={question} onChange={(e) => setQuestion(e.target.value)} minLength={3} maxLength={600} required rows={3} placeholder="Ask about buyers, visits, follow-ups or pipeline measures…" /> : <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={600} placeholder="For example, what recorded factors appear in overdue follow-ups?" />}
           </label>
         )}
         <button className="secondary" disabled={busy || !preferenceReady || !employeeEnabled || (capability !== "ask" && capability !== "audit" && !leadId)}>
@@ -140,11 +157,12 @@ export function PulseAssist({
       {preferenceReady && !employeeEnabled && <p role="status" className="pulse-ai-state">AI is off for your account. You can change this in the Pulse Action Centre.</p>}
       {error && <p role="alert" className="error">{error}</p>}
       {response && !response.available && (
-        <p role="status" className="pulse-ai-state"><CircleHelp size={16} /> {response.detail || "AI assistance is currently unavailable."}</p>
+        <p role="status" className="pulse-ai-state"><CircleHelp size={16} /> {response.state === "disabled" ? "AI is disabled by administrator policy. Your recorded CRM insights remain available." : response.state === "busy" ? "Pulse AI is busy. Please wait a moment and retry." : "AI provider is unavailable or could not verify a response. Your recorded CRM insights remain available."}</p>
       )}
-      {response?.result && (
+      {response?.result && capability !== "ask" && (
         <div className="pulse-ai-result" role="status">
           <strong>{response.result.summary}</strong>
+          <button type="button" className="secondary" onClick={()=>{const text=[response.result!.summary,...response.result!.findings.map(f=>f.statement),"Evidence: "+response.result!.evidence_ids.join(", ")].join("\n");void navigator.clipboard.writeText(text).then(()=>setCopied(true))}}><Copy size={15}/>{copied?"Copied":"Copy answer"}</button>
           {response.cached && <small>Permission-scoped cached result; its source records were checked again.</small>}
           {response.result.findings.map((finding, index) => <p key={index}>{finding.statement} <small>Evidence: {finding.evidence_ids.join(", ")}</small></p>)}
           {response.result.evidence_ids.length > 0 && <small>Evidence: {response.result.evidence_ids.join(", ")}</small>}
@@ -154,6 +172,7 @@ export function PulseAssist({
           <p><LockKeyhole size={14} /> Drafts and summaries are not sent to buyers and do not change CRM records.</p>
         </div>
       )}
+      {capability === "ask" && history.length > 0 && <ol className="ask-history" aria-label="This page's Ask Pulse history">{history.map((turn,index)=><li key={`${index}-${turn.question}`}><b>You asked</b><p>{turn.question}</p>{turn.response?.result&&<div><div className="ask-answer-heading"><b>Pulse · independently grounded answer</b><button type="button" className="secondary" onClick={()=>void navigator.clipboard.writeText([turn.response!.result!.summary,...turn.response!.result!.findings.map(f=>f.statement),"Evidence: "+turn.response!.result!.evidence_ids.join(", ")].join("\n"))}><Copy size={14}/>Copy</button></div><p>{turn.response.result.summary}</p>{turn.response.result.findings.map((f,i)=><p key={i}>{f.statement}</p>)}<small>Evidence references: {turn.response.result.evidence_ids.join(", ")||turn.response.result.findings.flatMap(f=>f.evidence_ids).join(", ")}</small></div>}{turn.error&&<p role="status" className="pulse-ai-state">{turn.error}</p>}</li>)}</ol>}
     </section>
   )
 }
