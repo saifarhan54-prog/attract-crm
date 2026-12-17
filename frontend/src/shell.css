@@ -188,16 +188,17 @@
   }
 }
 
-.stage[data-stage="contacted"],
-.stage[data-stage="visit_booked"] {
+.stage[data-stage="contacted"] {
   color: #184c99;
   background: #e6efff;
 }
+.stage[data-stage="new"] { color: #475467; background: #f2f4f7; }
+.stage[data-stage="visit_booked"] { color: #854704; background: #fff3d6; }
 .stage[data-stage="qualified"] {
   color: #6440a8;
   background: #f1ebff;
 }
-.stage[data-stage="visit_done"],
+.stage[data-stage="visit_done"] { color: #086b83; background: #e1f7fb; }
 .stage[data-stage="booked"] {
   color: #10644f;
   background: #dff7ef;

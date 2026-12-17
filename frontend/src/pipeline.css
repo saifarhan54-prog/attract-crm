@@ -52,7 +52,8 @@
 .lane {
   flex: 0 0 min(292px, 95%);
   border-radius: 13px;
-  background: #edf0f6;
+  background: #f1f3f7;
+  border: 1px solid #e4e7ec;
   padding: 0 10px 10px;
   scroll-snap-align: start;
   overflow-wrap: anywhere;
@@ -64,7 +65,7 @@
   gap: 9px;
   align-items: center;
   padding: 16px 6px;
-  background: #edf0f6;
+  background: #f1f3f7;
   font-weight: 600;
   z-index: 1;
 }
@@ -97,6 +98,20 @@
 .lane-booked h2 span {
   background: #16804a;
 }
+.lane-new { background: #f5f6f8; border-color: #e4e7ec; }
+.lane-contacted { background: #f0f5ff; border-color: #d9e5fb; }
+.lane-qualified { background: #f6f2ff; border-color: #e8ddff; }
+.lane-visit_booked { background: #fff8eb; border-color: #f3e2bf; }
+.lane-visit_done { background: #effafd; border-color: #d4eef4; }
+.lane-booked { background: #f0faf5; border-color: #d5eddf; }
+.lane-lost { background: #fff4f4; border-color: #f2dddd; }
+.lane-new h2 { background: #f5f6f8; }
+.lane-contacted h2 { background: #f0f5ff; }
+.lane-qualified h2 { background: #f6f2ff; }
+.lane-visit_booked h2 { background: #fff8eb; }
+.lane-visit_done h2 { background: #effafd; }
+.lane-booked h2 { background: #f0faf5; }
+.lane-lost h2 { background: #fff4f4; }
 .lane-lost h2 span {
   background: #cc5266;
 }
@@ -108,12 +123,14 @@
 }
 .deal {
   background: white;
-  padding: 15px;
+  padding: 13px;
   margin-bottom: 10px;
   border-radius: 10px;
-  border: 1px solid #dfe4ef;
-  box-shadow: 0 2px 4px #14254a06;
+  border: 1px solid #e3e7ef;
+  box-shadow: 0 1px 2px #14254a08;
+  transition: border-color .14s ease, box-shadow .14s ease;
 }
+.deal:hover { border-color: #c9c8f2; box-shadow: 0 3px 10px #26366b0d; }
 .deal a,
 .task-row a {
   color: #4036af;
@@ -202,6 +219,7 @@
   padding: 20px;
   overflow-wrap: anywhere;
 }
+.follow .panel { overflow: hidden; }
 .task-row h4 {
   font-size: 16px;
   font-weight: 600;

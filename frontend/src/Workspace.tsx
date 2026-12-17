@@ -136,6 +136,7 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
           if (!active) return
           setLead(data)
           setEvents(history)
+          setError("")
         })
         .catch((e) => {
           if (active) {
@@ -151,26 +152,77 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
       clearInterval(timer)
     }
   }, [id])
-  if (!lead) return <p>{error || "Loading profile…"}</p>
+  if (!lead)
+    return (
+      <p className={error ? "error-state" : "loading-state"} role={error ? "alert" : undefined}>
+        {error || "Loading profile…"}
+      </p>
+    )
+  const responseDuration =
+    lead.response_seconds == null
+      ? null
+      : lead.response_seconds < 1
+        ? "<1 sec"
+        : lead.response_seconds < 60
+          ? `${Math.round(lead.response_seconds)} sec`
+          : `${Math.round(lead.response_seconds / 60)} min`
   return (
-    <>
-      <span className="stage" data-stage={lead.stage}>
-        {stages[lead.stage]}
-      </span>
-      <h2>{lead.name}</h2>
-      <p>{lead.project_id} · The Imperial Reserve, Guwahati</p>
-      <div className="summary">
-        {lead.contacts.map((c) => (
-          <p key={c.value}>{c.value}</p>
-        ))}
-        <small>Contact details supplied by buyer · Unverified</small>
-      </div>
-      <p>
-        First source <strong>{lead.source}</strong> · {lead.duplicates} repeat enquiries
-      </p>
-      <p>
-        Created {date(lead.created)} · Latest {date(lead.latest)} IST
-      </p>
+    <div className="buyer-profile">
+      <header className="profile-hero">
+        <div className="profile-avatar" aria-hidden="true">
+          {lead.name
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((name) => name[0])
+            .join("")
+            .toUpperCase()}
+        </div>
+        <div className="profile-heading">
+          <div className="profile-tags">
+            <span className="stage" data-stage={lead.stage}>
+              {stages[lead.stage]}
+            </span>
+            <span className="profile-source">First source · {lead.source}</span>
+          </div>
+          <h2>{lead.name}</h2>
+          <p>{lead.project_id} · The Imperial Reserve, Guwahati</p>
+        </div>
+        <span className="profile-repeats">
+          {lead.duplicates} repeat {lead.duplicates === 1 ? "enquiry" : "enquiries"}
+        </span>
+      </header>
+      <section className="profile-facts" aria-label="Buyer details">
+        <div className="profile-fact">
+          <small>Contact</small>
+          {lead.contacts.length ? (
+            lead.contacts.map((contact) => <p key={contact.value}>{contact.value}</p>)
+          ) : (
+            <p>No contact detail recorded</p>
+          )}
+          <small>Contact details supplied by buyer · Unverified</small>
+        </div>
+        <div className="profile-fact">
+          <small>Property preference</small>
+          <p>{[lead.configuration, lead.budget, lead.timeline].filter(Boolean).join(" · ") || "Not supplied"}</p>
+          <small>Recorded in enquiry history</small>
+        </div>
+        <div className="profile-fact">
+          <small>Assigned representative</small>
+          <p>{lead.owner || "Unassigned"}</p>
+          <small>Created {date(lead.created)} IST</small>
+        </div>
+        <div className="profile-fact">
+          <small>First response</small>
+          <p>{lead.first_contact ? `${date(lead.first_contact)} IST` : "Not recorded"}</p>
+          <small>
+            {responseDuration ? `Response time · ${responseDuration}` : "No response duration recorded"}
+          </small>
+        </div>
+        <div className="profile-fact">
+          <small>Latest recorded enquiry</small>
+          <p>{date(lead.latest)} IST</p>
+        </div>
+      </section>
       <BuyerFlow
         lead={lead}
         changed={(next) => {
@@ -193,25 +245,32 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
           refresh()
         }}
       />
-      <h3>Enquiry history</h3>
-      <ol>
-        {events.map(({ id, received, fields: f, result, origin }) => (
-          <li key={id} className="entry">
-            <small>
-              {date(received)} IST · {origin}
-            </small>
-            <h4>
-              {result === "new" ? "Buyer created" : "Enquiry merged"} · {f.source}
-            </h4>
-            <p>
-              {f.campaign} / {f.source} / {f.sub_source}
-            </p>
-            <p>{[f.name, f.phone, f.email].filter(Boolean).join(" · ")}</p>
-            <p>{[f.project_id, f.configuration, f.budget, f.timeline].filter(Boolean).join(" · ")}</p>
-            <p className="whitespace-pre-wrap">{f.notes}</p>
-          </li>
-        ))}
-      </ol>
+      <section className="profile-section">
+        <div className="profile-section-heading">
+          <div>
+            <h3>Enquiry history</h3>
+            <p>Recorded submissions and returning-buyer activity</p>
+          </div>
+          <span>{events.length} recorded</span>
+        </div>
+        {error && <p role="alert" className="error-state">{error}</p>}
+        {!events.length && !error ? (
+          <p className="empty-state">No enquiry submissions recorded.</p>
+        ) : (
+          <ol className="profile-timeline">
+            {events.map(({ id, received, fields: f, result, origin }) => (
+              <li key={id} className="entry">
+                <small>{date(received)} IST · {origin}</small>
+                <h4>{result === "new" ? "Buyer created" : "Enquiry merged"} · {f.source}</h4>
+                <p>{f.campaign} / {f.source} / {f.sub_source}</p>
+                <p>{[f.name, f.phone, f.email].filter(Boolean).join(" · ")}</p>
+                <p>{[f.project_id, f.configuration, f.budget, f.timeline].filter(Boolean).join(" · ")}</p>
+                <p className="whitespace-pre-wrap">{f.notes}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
       {lead.stage !== "booked" && lead.stage !== "lost" && <form className="panel pulse-form" onSubmit={async (e) => {
         e.preventDefault()
         const form = e.currentTarget
@@ -230,7 +289,7 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
         {interactionError && <p className="error" role="alert">{interactionError}</p>}
         <button className="secondary" disabled={!lead.first_contact}>Save to journey</button>
       </form>}
-      <PulseTimeline key={historyVersion} leadId={id} />
+      <section className="profile-section"><div className="profile-section-heading"><div><h3>Buyer Journey</h3><p>Recorded interactions and explainable Pulse context</p></div></div><PulseTimeline key={historyVersion} leadId={id} /></section>
       <section className="pulse-ai-profile" aria-label="Optional AI assistance">
         <h3>Optional Pulse assistance</h3>
         <div className="pulse-ai-grid">
@@ -240,7 +299,7 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
           <PulseAssist leadId={id} capability="insight" title="Insight · Human-confirmed objection candidate" />
         </div>
       </section>
-    </>
+    </div>
   )
 }
 
@@ -334,6 +393,7 @@ export function Workspace() {
     owner_id: new URLSearchParams(location.search).get("owner_id") || "",
   })
   const [page, setPage] = useState(1)
+  const [sort, setSort] = useState<{ key: "name" | "latest" | "source"; direction: "asc" | "desc" }>({ key: "latest", direction: "desc" })
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState<{ items: Lead[]; total: number }>()
   const buyer = Number(new URLSearchParams(location.search).get("buyer"))
@@ -361,6 +421,23 @@ export function Workspace() {
     setFilters(initial)
     setPage(1)
   }
+  const sortedItems = [...(result?.items || [])].sort((a, b) => {
+    const left = sort.key === "latest" ? a.latest : a[sort.key]
+    const right = sort.key === "latest" ? b.latest : b[sort.key]
+    const order = String(left || "").localeCompare(String(right || ""), undefined, { numeric: true })
+    return sort.direction === "asc" ? order : -order
+  })
+  function sortBy(key: "name" | "latest" | "source") {
+    setSort((current) => ({
+      key,
+      direction: current.key === key && current.direction === "asc" ? "desc" : "asc",
+    }))
+  }
+  function selectSort(value: string) {
+    const [key, direction] = value.split(":") as ["name" | "latest" | "source", "asc" | "desc"]
+    setSort({ key, direction })
+  }
+  const activeFilterCount = Object.entries(filters).filter(([key, value]) => key !== "q" && Boolean(value)).length
   useEffect(() => {
     Promise.all([request("channels"), request("projects"), request("representatives")])
       .then(([c, p, team]) => {
@@ -494,50 +571,67 @@ export function Workspace() {
             </button>
           )}
         </div>
-        <div className="filters">
-          {options
-            .filter(([key]) => key !== "owner_id" || staff.role !== "rep")
-            .map(([key, label, values]) => (
-              <select
-                key={key}
-                aria-label={label}
-                value={filters[key]}
-                onChange={(e) => {
-                  setFilters({ ...filters, [key]: e.target.value })
-                  setPage(1)
-                }}
-              >
-                <option value="">All {label}</option>
-                {values.map(([value, name]) => (
-                  <option key={value} value={value}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            ))}
-          <button className="link" onClick={reset}>
-            Reset
-          </button>
+        <details className="advanced-filters" open={activeFilterCount > 0}>
+          <summary>
+            Filters <span>{activeFilterCount ? `${activeFilterCount} active` : staff.role === "rep" ? "Stage, response, project and source" : "Stage, response, project, source and owner"}</span>
+          </summary>
+          <div className="filters">
+            {options
+              .filter(([key]) => key !== "owner_id" || staff.role !== "rep")
+              .map(([key, label, values]) => (
+                <select
+                  key={key}
+                  aria-label={label}
+                  value={filters[key]}
+                  onChange={(e) => {
+                    setFilters({ ...filters, [key]: e.target.value })
+                    setPage(1)
+                  }}
+                >
+                  <option value="">All {label}</option>
+                  {values.map(([value, name]) => (
+                    <option key={value} value={value}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              ))}
+            <button className="link" onClick={reset}>
+              Reset
+            </button>
+          </div>
+        </details>
+        <div className="buyer-list-meta">
+          <span>
+            {result ? `${result.total} buyers` : "Loading buyer list"} · sorted {sort.key === "latest" ? "by latest enquiry" : `by ${sort.key}`} on this page
+          </span>
+          <label>
+            Sort this page
+            <select aria-label="Sort buyers on this page" value={`${sort.key}:${sort.direction}`} onChange={(e) => selectSort(e.target.value)}>
+              <option value="latest:desc">Latest enquiry · newest</option>
+              <option value="latest:asc">Latest enquiry · oldest</option>
+              <option value="name:asc">Buyer name · A–Z</option>
+              <option value="name:desc">Buyer name · Z–A</option>
+              <option value="source:asc">Source · A–Z</option>
+              <option value="source:desc">Source · Z–A</option>
+            </select>
+          </label>
         </div>
         {result?.items.length ? (
           <table>
             <thead>
               <tr>
-                {[
-                  "Buyer",
-                  "Project",
-                  "First source",
-                  "Representative",
-                  "Stage / response",
-                  "Repeats",
-                  "Latest enquiry · IST",
-                ].map((t) => (
-                  <th key={t}>{t}</th>
-                ))}
+                <th aria-sort={sort.key === "name" ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}><button className="table-sort" onClick={() => sortBy("name")}>Buyer <span aria-hidden="true">↕</span></button></th>
+                <th>Project</th>
+                <th aria-sort={sort.key === "source" ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}><button className="table-sort" onClick={() => sortBy("source")}>First source <span aria-hidden="true">↕</span></button></th>
+                <th>Representative</th>
+                <th>Stage / response</th>
+                <th>Repeats</th>
+                <th aria-sort={sort.key === "latest" ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}><button className="table-sort" onClick={() => sortBy("latest")}>Latest enquiry · IST <span aria-hidden="true">↕</span></button></th>
               </tr>
             </thead>
             <tbody>
-              {result.items.map((l) => (
+              {sortedItems.map((l) => (
                 <tr key={l.id}>
                   <td>
                     <button
@@ -557,12 +651,13 @@ export function Workspace() {
                       <span>
                         {l.name}
                         <small>{l.phone}</small>
+                        {l.email && <small>{l.email}</small>}
                       </span>
                     </button>
                   </td>
                   <td>
                     {l.project_id}
-                    <small>{l.configuration}</small>
+                    <small>{[l.configuration, l.budget].filter(Boolean).join(" · ") || "Preference not supplied"}</small>
                   </td>
                   <td>
                     {l.source}

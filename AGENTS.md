@@ -23,16 +23,20 @@
 
 ## Development efficiency
 
-Apply these rules to all subsequent development tasks alongside the requirements above.
+These requirements apply to all remaining milestones alongside the engineering and integrity requirements above.
 
-- Minimize token use and unnecessary tool calls. Read only files relevant to the current task.
-- Reuse existing architecture, services, components and documentation.
-- Do not repeat completed research, planning or environment checks.
-- Make routine implementation decisions independently within the approved scope. Ask questions only for genuine blockers or consequential business decisions.
-- Avoid unnecessary dependencies, overengineering and speculative features.
-- Run targeted tests during development and the full regression suite at milestone checkpoints.
-- Keep intermediate commentary minimal.
-- Report completion in at most 10 concise bullets. Include actual test results, limitations and the commit hash. State explicitly when tests were skipped or no commit was created.
+- Quality, functionality, security, usability and data integrity take precedence over token conservation.
+- Treat existing documentation and approved specifications as the source of truth. Do not repeatedly reconstruct project context or repeat completed research and planning.
+- Inspect only files relevant to the current task and their necessary dependencies.
+- Reuse existing components, services, design tokens, utilities, architecture and verification scripts.
+- Avoid unnecessary refactoring, architectural changes, dependencies, overengineering and speculative features.
+- Make routine engineering decisions independently within the approved scope. Ask questions only for genuine blockers or consequential business decisions.
+- Minimize progress narration and unnecessary tool calls. Do not repeat implementation plans.
+- Use focused tests during development and full regression suites at designated verification checkpoints.
+- Reuse browser sessions and verification infrastructure where practical. Never skip required visual or functional checks.
+- Avoid repeated live AI benchmarking unless AI behavior has changed or the milestone requires it.
+- Do not repeatedly print large files, logs, API responses or Git diffs; extract only relevant information.
+- If interrupted, resume from the existing working tree and checkpoint rather than restarting the milestone.
 - Preserve all working functionality and data. Prioritize compulsory assessment requirements before optional enhancements.
-- Never compromise authentication, data integrity or verification to reduce usage. Never fabricate results.
-- Never compromise correctness, permissions or data integrity to save usage. Apply the efficiency rules above at every module checkpoint.
+- Never remove functionality, weaken validation, skip essential verification, compromise permissions or fabricate results to save usage.
+- Keep completion reports concise (at most 10 bullets) and include actual verification results, limitations, commit hash, and explicitly state when tests were skipped or no commit was created.
