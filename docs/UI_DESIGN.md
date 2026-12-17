@@ -84,3 +84,7 @@ Module 11-D browser screenshots are local, ignored artifacts in `tmp/browser/`: 
 ## Module 11-E | Supporting screens
 
 Apply the same indigo, ink and neutral tokens to reports, settings, inventory, team, integration and notification pages. Keep role authorization and existing forms intact. Public enquiry remains a separate ivory, emerald and champagne presentation for The Imperial Reserve. Key configuration remains visible; place advanced detail behind native disclosures only when useful.
+
+## Module 11-F | Verification checkpoint
+
+Reusable local browser scripts live under ignored `tmp/browser/`; invoke them from the repository root so Node can resolve `tmp/browser/node_modules/playwright-core`. `module11d-verify.cjs` covers the prior read-only core-workflow smoke checks. `module11f-supporting.cjs` captures the supporting routes at 1440px and 390px and checks horizontal overflow. Screenshots are local-only artifacts. Primary-database mutation checks remain outstanding until an isolated browser database and matching API instance are available.

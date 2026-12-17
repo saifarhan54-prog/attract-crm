@@ -148,6 +148,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--crm-indigo); box
 .reports .metrics > .panel > strong { font-size: 23px; font-weight: 650; letter-spacing: -.45px; font-variant-numeric: tabular-nums; }
 .reports .metrics > .panel > small { color: var(--crm-muted); }
 .reports table { min-width: 680px; }
+.reports .panel:has(table) { min-width: 0; }
+.reports table { display: block; max-width: 100%; overflow-x: auto; }
 .reports .stage-panels { gap: 14px; }
 .reports :is(.panel, details) + :is(.panel, details) { margin-top: 12px; }
 .reports details > summary, .integrations details > summary { cursor: pointer; color: #344054; font-weight: 600; }
