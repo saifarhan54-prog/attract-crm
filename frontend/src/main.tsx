@@ -20,6 +20,8 @@ import {
   Wallet,
   ArrowRight,
   LockKeyhole,
+  Eye,
+  EyeOff,
   Sparkles,
   type LucideIcon,
 } from "lucide-react"
@@ -105,6 +107,7 @@ function Logo() {
 function Login({ initial }: { initial: string }) {
   const [error, setError] = useState(initial)
   const [busy, setBusy] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   return (
     <main className="sign-in">
       <section>
@@ -117,14 +120,20 @@ function Login({ initial }: { initial: string }) {
         <form
           onSubmit={async (e) => {
             e.preventDefault()
+            if (busy) return
             setBusy(true)
             setError("")
             try {
-              await post("login", Object.fromEntries(new FormData(e.currentTarget)))
+              const form = e.currentTarget
+              const values = Object.fromEntries(new FormData(form))
+              await post("login", values)
               sessionChanges?.postMessage("changed")
               location.replace("/overview")
             } catch (err) {
-              setError((err as Error).message)
+              const message = (err as Error).message
+              setError(message.toLowerCase().includes("required") || message.toLowerCase().includes("invalid")
+                ? "We couldn't sign you in. Check your work email and password, then try again."
+                : message)
               setBusy(false)
             }
           }}
@@ -136,21 +145,27 @@ function Login({ initial }: { initial: string }) {
               name="email"
               required
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               placeholder="name@example.com"
             />
           </label>
           <label>
             Password
-            <input type="password" name="password" autoComplete="current-password" required />
+            <span className="password-field">
+              <input type={showPassword ? "text" : "password"} name="password" autoComplete="current-password" required />
+              <button type="button" className="password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword((show) => !show)}>
+                {showPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+              </button>
+            </span>
           </label>
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
-          <button className="primary" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
-            <ArrowRight />
+          <button className="primary" disabled={busy} aria-busy={busy}>
+            {busy ? <><span className="login-spinner" aria-hidden="true" /> Signing in…</> : <>Sign in <ArrowRight /></>}
           </button>
         </form>
         <small className="actions">
