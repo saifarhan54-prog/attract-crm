@@ -42,6 +42,7 @@ import "./pipeline.css"
 import "./style.css"
 import "./intake.css"
 import "./shell.css"
+import "./design-system.css"
 
 const roles = { admin: "Administrator", manager: "Manager", rep: "Sales representative" }
 type Link = [string, string, LucideIcon]
@@ -240,7 +241,7 @@ function Shell() {
             </strong>
           )}
         </a>
-        <nav>
+        <nav aria-label={`${roles[role]} workspace`}>
           {nav.map(([path, label, Icon]) => (
             <a
               key={path}
