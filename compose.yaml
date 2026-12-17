@@ -3,7 +3,7 @@ name: attract-crm
 x-python: &python
 
   image: attract-crm-backend:local
-  environment:
+  environment: &python-environment
     POSTGRES_DB: ${POSTGRES_DB:-attract}
     POSTGRES_USER: ${POSTGRES_USER:-attract}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1}
@@ -34,6 +34,7 @@ services:
     build: ./backend
     <<: *python
     environment:
+      <<: *python-environment
       ATTRACT_SEED_DATA_DIR: /seed_data
     volumes:
       - ./seed_data:/seed_data:ro

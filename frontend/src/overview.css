@@ -42,7 +42,7 @@
 .overview-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
 .overview-panel { min-width: 0; margin: 0 !important; padding: 16px 18px !important; background: var(--crm-surface); border: 1px solid var(--crm-border); border-radius: 12px; box-shadow: var(--crm-shadow); }
 .overview-acquisition { grid-column: span 8; }
-.overview-marketing { grid-column: span 4; }
+.overview-marketing { grid-column: span 4; container-type: inline-size; }
 .overview-funnel-panel { grid-column: span 7; }
 .overview-attention-panel { grid-column: span 5; }
 .overview-team-panel, .overview-inventory-panel { grid-column: span 6; }
@@ -228,4 +228,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .overview-refreshing, .overview-donut-segment { animation: none; transition: none; }
+}
+@container (max-width: 390px) {
+  .overview-allocation { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 14px; min-height: 0; }
+  .overview-donut-wrap { align-self: center; }
+  .overview-source-legend { flex: none; width: 100%; min-width: 0; }
 }
