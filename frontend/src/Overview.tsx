@@ -53,13 +53,15 @@ type Task = { id: number; lead_id: number; buyer: string; representative: string
 type Project = { id: string; name: string }
 type Unit = { code: string; tower: string; status: string; lead_id: number | null }
 type Representative = { id: number; name: string; active: boolean; buyers: number }
-type Pulse = { open_count: number; missed_visit_recovery_count: number }
+type Pulse = { open_count: number; open_buyer_count: number; missed_visit_recovery_count: number }
 type AttentionData = {
-  unanswered: number
+  noFirstResponse: number
+  awaitingResponse: number
   breached: number
+  unmonitored: number
   overdueTasks: number
   recoveries: number
-  pulse: number
+  pulseBuyers: number
   unread: number
 }
 type DashboardData = {
@@ -353,12 +355,13 @@ export function AdminOverview() {
       request("tasks?view=today"),
       request("projects"),
       request("representatives"),
-      request("leads?response=unanswered&limit=1"),
+      request("leads?response=no_first_response&limit=1"),
+      request("leads?response=awaiting&limit=1"),
       request("leads?response=overdue&limit=1"),
       request("pulse?limit=1"),
       request("notifications"),
     ])
-      .then(async ([funnel, spend, visits, futureTasks, todayTasks, projects, representatives, unanswered, breached, pulse, inbox]) => {
+      .then(async ([funnel, spend, visits, futureTasks, todayTasks, projects, representatives, noFirstResponse, awaitingResponse, breached, pulse, inbox]) => {
         const inventory = await Promise.all(
           (projects as Project[]).map(async (project) => [
             project.id,
@@ -375,11 +378,13 @@ export function AdminOverview() {
           inventory: Object.fromEntries(inventory),
           representatives,
           attention: {
-            unanswered: unanswered.total,
+            noFirstResponse: noFirstResponse.total,
+            awaitingResponse: awaitingResponse.total,
             breached: breached.total,
+            unmonitored: Math.max(0, noFirstResponse.total - awaitingResponse.total - breached.total),
             overdueTasks: futureTasks.counts.overdue,
             recoveries: pulse.missed_visit_recovery_count,
-            pulse: pulse.open_count,
+            pulseBuyers: pulse.open_buyer_count,
             unread: inbox.unread,
           },
         })
@@ -419,7 +424,11 @@ export function AdminOverview() {
         ? acquired
         : cohort?.reached[stageKeys[index - 1]]?.length ?? 0
     const rate = funnelMode === "current" ? (denominator ? ids.length / denominator : null) : cohort?.conversion[key] ?? null
-    return { key, ids, base, rate }
+    const priorStage = index > 0 ? stageLabel[stageKeys[index - 1]] : "acquired"
+    const denominatorLabel = funnelMode === "current" || key === "lost" || key === "new"
+      ? "of acquired buyers"
+      : `of ${priorStage.toLowerCase()} buyers`
+    return { key, ids, base, rate, denominatorLabel }
   })
   const stageMaximum = Math.max(1, ...stageRows.map((row) => row.ids.length))
   const projectNames = Object.fromEntries((data?.projects ?? []).map((project) => [project.id, project.name]))
@@ -494,7 +503,7 @@ export function AdminOverview() {
         : !data ? <p className="overview-loading" role="status">Loading business overview…</p>
           : <>
             <section className="overview-kpis" aria-label="Business performance summary">
-              <MetricCard icon={CreditCard} label="Marketing spend" value={money(spend!.total.amount, 0)} detail={`${sourceCount} acquisition sources · ${spend!.total.coverage}/${spend!.total.expected} source-days recorded`} href="/marketing" />
+              <MetricCard icon={CreditCard} label="Marketing spend" value={money(spend!.total.amount, 0)} detail={`${sourceCount} sources · ${spend!.total.coverage}/${spend!.total.expected} source-days recorded`} href="/marketing" />
               <MetricCard icon={Users} label="Acquired buyers" value={count(acquired)} detail={`${money(spend!.total.cpl)} cost per acquired buyer`} href="/buyers" />
               <MetricCard icon={CalendarCheck} label="Completed visits" value={count(spend!.total.visits)} detail={`${money(spend!.total.cpv)} cost per visiting buyer`} href="/visits" />
               <MetricCard icon={Building2} label="Property bookings" value={count(spend!.total.bookings)} detail={`${acquired ? ((spend!.total.bookings / acquired) * 100).toFixed(2) : "0.00"}% buyer-to-booking`} href="/pipeline" />
@@ -525,27 +534,29 @@ export function AdminOverview() {
                   <small>{count(acquired)} acquired buyers in this cohort</small>
                 </div>
                 <div className="overview-funnel-rows">
-                  {stageRows.map(({ key, ids, base, rate }) => (
+                  {stageRows.map(({ key, ids, base, rate, denominatorLabel }) => (
                     <a key={key} className="overview-funnel-row" href="/performance" aria-label={`${stageLabel[key]}: ${count(ids.length)} of ${count(base)} buyers, ${percent(rate)}`}>
                       <span>{stageLabel[key]}</span>
                       <span className="overview-funnel-track"><i style={{ width: `${(ids.length / stageMaximum) * 100}%`, background: stageColor[key] }} /></span>
                       <strong>{count(ids.length)}</strong>
-                      <small>{percent(rate)} <span>· {count(base)} denominator</span></small>
+                      <small>{percent(rate)} <span>{denominatorLabel}</span></small>
                     </a>
                   ))}
                 </div>
-                <p className="overview-chart-note">{funnelMode === "cumulative" ? "Conversion percentages use the preceding stage as denominator; New and Lost use all acquired buyers." : "Current-stage shares use all acquired buyers as the denominator. Lost is an exit stage."}</p>
+                <p className="overview-chart-note">{funnelMode === "cumulative" ? "Rates show conversion from the prior stage; New and Lost are compared with all acquired buyers." : "Current distribution shows each stage as a share of acquired buyers. Lost is an exit stage."}</p>
               </Panel>
 
               <Panel title="Needs attention" link="/escalations" className="overview-attention-panel">
                 <div className="overview-attention-list">
-                  <AttentionLink icon={Clock3} label="Buyers without response" value={data.attention.unanswered} href="/buyers?response=unanswered" status="open" />
+                  <AttentionLink icon={Clock3} label="No first response recorded" value={data.attention.noFirstResponse} href="/buyers?response=no_first_response" status="open" />
+                  <AttentionLink icon={CalendarClock} label="Within response deadline" value={data.attention.awaitingResponse} href="/buyers?response=awaiting" status="open" />
                   <AttentionLink icon={CircleAlert} label="Response deadline breaches" value={data.attention.breached} href="/buyers?response=overdue" status="urgent" />
                   <AttentionLink icon={CalendarClock} label="Overdue follow-ups" value={data.attention.overdueTasks} href="/tasks?view=overdue" status="urgent" />
                   <AttentionLink icon={CalendarCheck} label="Missed visits needing recovery" value={data.attention.recoveries} href="/pulse" status="urgent" />
-                  <AttentionLink icon={Sparkles} label="Open Pulse priorities" value={data.attention.pulse} href="/pulse" status="open" />
+                  <AttentionLink icon={Sparkles} label="Pulse-flagged buyers" value={data.attention.pulseBuyers} href="/pulse" status="open" />
                   <AttentionLink icon={Bell} label="Unread notifications" value={data.attention.unread} href="/notifications" status="open" />
                 </div>
+                <p className="overview-chart-note">{count(data.attention.unmonitored)} are outside response monitoring; {count(data.attention.awaitingResponse + data.attention.breached)} are monitored ({count(data.attention.awaitingResponse)} within deadline, {count(data.attention.breached)} breached). Pulse counts distinct buyers.</p>
                 <a className="overview-pulse-action" href="/pulse"><Sparkles size={16} /> Review Pulse priorities <ArrowRight size={15} /></a>
               </Panel>
 
@@ -581,7 +592,7 @@ export function AdminOverview() {
                   <span style={{ width: `${totalUnits ? (availableUnits / totalUnits) * 100 : 0}%` }} />
                   <span style={{ width: `${totalUnits ? (allocatedUnits / totalUnits) * 100 : 0}%` }} />
                 </div>
-                <div className="overview-inventory-legend"><span><i className="overview-available-dot" />Available</span><span><i className="overview-allocated-dot" />Allocated</span></div>
+                <div className="overview-inventory-legend"><span><i className="overview-available-dot" />Available {count(availableUnits)} ({totalUnits ? `${((availableUnits / totalUnits) * 100).toFixed(1)}%` : "N/A"})</span><span><i className="overview-allocated-dot" />Allocated {count(allocatedUnits)} ({totalUnits ? `${((allocatedUnits / totalUnits) * 100).toFixed(1)}%` : "N/A"})</span></div>
                 <p className="overview-property-summary">{data.projects.map((project) => `${project.name} · ${new Set((data.inventory[project.id] ?? []).map((unit) => unit.tower).filter(Boolean)).size} towers`).join("  /  ") || "No project inventory is configured."}</p>
               </Panel>
 

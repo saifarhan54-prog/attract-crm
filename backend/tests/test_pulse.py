@@ -14,6 +14,7 @@ def test_action_centre_trace_guard_and_configuration(client, store):
     lead=create(client,PRIYA)
     pulse=client.get(API+"/pulse").raise_for_status().json()
     assert any(x["key"]==f"unanswered:{lead['id']}" for x in pulse["items"])
+    assert pulse["open_buyer_count"] == len({item["lead_id"] for item in pulse["items"] if item["status"] == "open"})
     resolved=client.put(API+f"/pulse/recommendations/unanswered:{lead['id']}",json={"status":"resolved","note":"Called and recorded the first successful response"})
     assert resolved.status_code==200
     assert client.get(API+"/pulse").json()["items"][0]["resolution_history"][0]["status"]=="resolved"

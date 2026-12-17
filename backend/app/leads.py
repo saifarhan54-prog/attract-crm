@@ -76,7 +76,16 @@ def visible_leads(
 ):
     stmt = select(Lead).join(Channel).outerjoin(User, User.id == Lead.owner_id)
     stmt = scope(db, stmt)
-    if response == "contacted":
+    if response == "no_first_response":
+        stmt = stmt.where(Lead.first_contact.is_(None))
+    elif response == "awaiting":
+        stmt = stmt.where(
+            Lead.first_contact.is_(None),
+            Lead.alert_due.is_not(None),
+            Lead.alert_due > func.now(),
+            Lead.stage.not_in(["booked", "lost"]),
+        )
+    elif response == "contacted":
         stmt = stmt.where(Lead.first_contact.is_not(None))
     elif response in ("unanswered", "overdue", "blocked"):
         stmt = stmt.where(

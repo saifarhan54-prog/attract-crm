@@ -489,8 +489,10 @@ export function Workspace() {
       "response",
       "responses",
       [
-        ["unanswered", "Unanswered"],
-        ["overdue", "Overdue"],
+        ["no_first_response", "No first response recorded"],
+        ["awaiting", "Within response deadline"],
+        ["unanswered", "Unanswered · actively monitored"],
+        ["overdue", "Response deadline breached"],
         ["blocked", "Needs intervention"],
         ["contacted", "Contacted"],
         ["legacy", "Legacy"],

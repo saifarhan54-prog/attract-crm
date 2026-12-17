@@ -118,6 +118,7 @@ def centre(limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0),q:str=Query(
         item['key'].startswith('missed_visit:') and item['status'] == 'open'
         for item in all_items
     )
+    open_items = [item for item in all_items if item.get('status', 'open') == 'open']
     no_show_stmt=select(Visit).join(Lead,Visit.lead_id==Lead.id).where(Visit.state=='no_show')
     if db.info.get('rep'): no_show_stmt=no_show_stmt.where(Lead.owner_id==db.info['rep'])
     missed=list(db.scalars(no_show_stmt))
@@ -129,7 +130,7 @@ def centre(limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0),q:str=Query(
     recovery_tasks=list(db.scalars(select(Task).where(Task.title.like('Pulse recovery%'))))
     if db.info.get('rep'): recovery_tasks=[t for t in recovery_tasks if db.get(Lead,t.lead_id).owner_id==db.info['rep']]
     completed_tasks=sum(t.state=='completed' for t in recovery_tasks)
-    return {"items":items,"total":total,"open_count":sum(1 for item in all_items if item.get('status','open')=='open'),"missed_visit_recovery_count":missed_visit_recovery_count,"limit":limit,"offset":offset,"risk":risk,"recovery":{"open_tasks":sum(t.state=='pending' for t in recovery_tasks),"completed_tasks":completed_tasks,"cancelled_tasks":sum(t.state=='cancelled' for t in recovery_tasks),"task_completion_rate":completed_tasks/len(recovery_tasks) if recovery_tasks else None,"eligible_no_shows":len(missed),"rescheduled_visits":len(rescheduled_ids),"completed_recoveries":len(recovered_ids),"conversion_rate":len(recovered_ids)/len(missed) if missed else None,"sample_size":len(missed)},"thresholds":{"stalled_days":(db.get(PulsePolicy,1).stalled_days if db.get(PulsePolicy,1) else 7)},"as_of":now_utc()}
+    return {"items":items,"total":total,"open_count":len(open_items),"open_buyer_count":len({item['lead_id'] for item in open_items}),"missed_visit_recovery_count":missed_visit_recovery_count,"limit":limit,"offset":offset,"risk":risk,"recovery":{"open_tasks":sum(t.state=='pending' for t in recovery_tasks),"completed_tasks":completed_tasks,"cancelled_tasks":sum(t.state=='cancelled' for t in recovery_tasks),"task_completion_rate":completed_tasks/len(recovery_tasks) if recovery_tasks else None,"eligible_no_shows":len(missed),"rescheduled_visits":len(rescheduled_ids),"completed_recoveries":len(recovered_ids),"conversion_rate":len(recovered_ids)/len(missed) if missed else None,"sample_size":len(missed)},"thresholds":{"stalled_days":(db.get(PulsePolicy,1).stalled_days if db.get(PulsePolicy,1) else 7)},"as_of":now_utc()}
 
 @router.get('/buyers')
 def pulse_buyers(q:str='',page:int=1,db:Session=Depends(database)):

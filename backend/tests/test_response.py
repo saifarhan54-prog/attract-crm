@@ -68,6 +68,28 @@ def test_duplicate_config_snapshot(client, store):
     assert client.get(API + "/leads?response=unanswered").json()["total"] == 1
 
 
+def test_response_attention_filters_match_their_record_scopes(client, store):
+    lead = create(client, PRIYA)
+    assert client.get(API + "/leads?response=no_first_response").json()["total"] == 1
+    assert client.get(API + "/leads?response=awaiting").json()["total"] == 1
+    assert client.get(API + "/leads?response=overdue").json()["total"] == 0
+
+    with Session(store) as db, db.begin():
+        row = db.get(Lead, lead["id"])
+        row.alert_due = row.created - timedelta(seconds=1)
+    assert client.get(API + "/leads?response=no_first_response").json()["total"] == 1
+    assert client.get(API + "/leads?response=awaiting").json()["total"] == 0
+    assert client.get(API + "/leads?response=overdue").json()["total"] == 1
+
+    client.post(
+        API + f"/leads/{lead['id']}/contacts",
+        json={"channel": "Phone", "note": "Reached buyer"},
+    ).raise_for_status()
+    assert client.get(API + "/leads?response=no_first_response").json()["total"] == 0
+    assert client.get(API + "/leads?response=awaiting").json()["total"] == 0
+    assert client.get(API + "/leads?response=overdue").json()["total"] == 0
+
+
 def test_recovery(client, store):
     clock = setup_clock(client, store)
     store.dispose()
