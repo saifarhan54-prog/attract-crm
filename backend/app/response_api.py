@@ -1,7 +1,7 @@
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, StrictInt, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.leads import database, local_workspace
@@ -68,24 +68,71 @@ def record(lead_id: int, data: ContactInput, db: Session = Depends(database)):
 
 
 def notice_scope(db, stmt):
-    if db.info["rep"]:
-        stmt = stmt.where(Notice.manager_id == db.info["rep"])
+    stmt = stmt.where(Notice.manager_id == db.info["actor"])
     return scope(db, stmt)
 
 
 @router.get("/notifications")
-def inbox(db: Session = Depends(database)):
-    rows = db.execute(
-        notice_scope(
-            db,
-            select(Notice, Lead.name, User.name)
-            .join_from(Notice, Lead, Lead.id == Notice.lead_id)
-            .outerjoin(User, User.id == Notice.rep_id)
-            .order_by(Notice.id.desc()),
+def inbox(
+    unread_only: bool = False,
+    category: Literal["response", "visits"] | None = None,
+    limit: int = Query(40, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(database),
+):
+    recipient_scope = notice_scope(db, select(Notice.id).join(Lead, Lead.id == Notice.lead_id))
+    unread = db.scalar(
+        select(func.count()).select_from(
+            recipient_scope.where(Notice.seen.is_(None)).subquery()
         )
+    )
+    kinds = db.scalars(
+        notice_scope(db, select(Notice.kind).join(Lead, Lead.id == Notice.lead_id)).distinct()
+    ).all()
+    categories = sorted(
+        {kind_category(kind) for kind in kinds if kind_category(kind) is not None}
+    )
+    matching_unread = notice_scope(
+        db,
+        select(Notice.id)
+        .join(Lead, Lead.id == Notice.lead_id)
+        .where(Notice.seen.is_(None)),
+    )
+    if category == "response":
+        matching_unread = matching_unread.where(Notice.kind.in_(("alert", "reassigned", "blocked")))
+    elif category == "visits":
+        matching_unread = matching_unread.where(Notice.kind.like("visit_%"))
+    matching_unread_count = db.scalar(
+        select(func.count()).select_from(matching_unread.subquery())
+    )
+    stmt = notice_scope(
+        db,
+        select(Notice, Lead.name, User.name)
+        .join_from(Notice, Lead, Lead.id == Notice.lead_id)
+        .outerjoin(User, User.id == Notice.rep_id),
+    )
+    if unread_only:
+        stmt = stmt.where(Notice.seen.is_(None))
+    if category == "response":
+        stmt = stmt.where(Notice.kind.in_(("alert", "reassigned", "blocked")))
+    elif category == "visits":
+        stmt = stmt.where(Notice.kind.like("visit_%"))
+    total = db.scalar(
+        select(func.count()).select_from(
+            stmt.with_only_columns(Notice.id).order_by(None).subquery()
+        )
+    )
+    rows = db.execute(
+        stmt.order_by(Notice.sent.desc(), Notice.id.desc()).offset(offset).limit(limit)
     ).all()
     return {
-        "unread": sum(n.seen is None for n, _, _ in rows),
+        "unread": unread,
+        "matching_unread": matching_unread_count,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_more": offset + len(rows) < total,
+        "categories": categories,
         "items": [
             dict(
                 id=n.id,
@@ -103,6 +150,14 @@ def inbox(db: Session = Depends(database)):
     }
 
 
+def kind_category(kind: str) -> str | None:
+    if kind in ("alert", "reassigned", "blocked"):
+        return "response"
+    if kind.startswith("visit_"):
+        return "visits"
+    return None
+
+
 @router.patch("/notifications/{notice_id}")
 def mark(notice_id: int, seen: bool = True, db: Session = Depends(database)):
     with db.begin():
@@ -110,7 +165,7 @@ def mark(notice_id: int, seen: bool = True, db: Session = Depends(database)):
             notice_scope(
                 db,
                 select(Notice)
-                .join(Lead)
+                .join(Lead, Lead.id == Notice.lead_id)
                 .where(Notice.id == notice_id)
                 .with_for_update(),
             )
@@ -119,3 +174,21 @@ def mark(notice_id: int, seen: bool = True, db: Session = Depends(database)):
             raise HTTPException(404, "Unknown notification")
         notice.seen = (notice.seen or utcnow()) if seen else None
         return {"id": notice.id, "seen": notice.seen}
+
+
+@router.post("/notifications/read-all")
+def mark_all(db: Session = Depends(database)):
+    with db.begin():
+        rows = db.scalars(
+            notice_scope(
+                db,
+                select(Notice)
+                .join(Lead, Lead.id == Notice.lead_id)
+                .where(Notice.seen.is_(None))
+                .with_for_update(of=Notice),
+            )
+        ).all()
+        now = utcnow()
+        for notice in rows:
+            notice.seen = now
+        return {"updated": len(rows)}

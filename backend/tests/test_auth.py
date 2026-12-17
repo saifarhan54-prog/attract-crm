@@ -8,6 +8,7 @@ import pytest
 from app.auth import COOKIE, digest, verifier
 from app.main import app
 from app.models import Credential, LoginSession, Lead, User, TaskEvent, VisitEvent
+from app.response import sweep
 from test_intake import API, client, store, PRIYA, ROHAN
 from test_routing import create
 from test_visits import qualify, slot, reserve
@@ -49,6 +50,8 @@ def test_authentication(accounts, store):
         "/reference",
     ):
         assert c.get(API + path).status_code == 401
+    assert c.get(API + "/notifications").status_code == 401
+    assert c.post(API + "/notifications/read-all").status_code == 401
     assert (
         c.post(
             API + "/login",
@@ -141,6 +144,56 @@ def test_scoped_access(client, accounts, store):
     with Session(store) as db:
         assert db.scalar(select(TaskEvent.actor_id).filter_by(action="completed")) == 3
         assert db.get(VisitEvent, 1).actor_id == 1
+
+
+def test_notification_read_actions_are_recipient_scoped(accounts, client, store):
+    lead = create(client, PRIYA)
+    with Session(store) as db:
+        created = db.get(Lead, lead["id"]).created
+    sweep(store, lambda: created + timedelta(seconds=301))
+    qualify(client)
+    slot(client)
+    reserve(client).raise_for_status()
+
+    admin = client
+    manager = accounts(2)
+    rep = accounts(3)
+    other_rep = accounts(4)
+    admin_box = admin.get(API + "/notifications").raise_for_status().json()
+    manager_box = manager.get(API + "/notifications").raise_for_status().json()
+    rep_box = rep.get(API + "/notifications").raise_for_status().json()
+    other_box = other_rep.get(API + "/notifications").raise_for_status().json()
+    assert admin_box["unread"] == 0 and admin_box["items"] == []
+    assert manager_box["unread"] == 1 and manager_box["items"][0]["kind"] == "alert"
+    assert rep_box["unread"] == 1 and rep_box["items"][0]["kind"].startswith("visit_confirmation:")
+    assert other_box["unread"] == 0 and other_box["items"] == []
+    assert manager.get(API + "/notifications?category=visits").json()["total"] == 0
+    manager_responses = manager.get(API + "/notifications?category=response&unread_only=true&limit=1").json()
+    assert manager_responses["total"] == 1 and manager_responses["matching_unread"] == 1
+    assert manager_responses["has_more"] is False
+    assert manager_responses["categories"] == ["response"]
+    rep_visits = rep.get(API + "/notifications?category=visits&unread_only=true").json()
+    assert rep_visits["total"] == 1 and rep_visits["matching_unread"] == 1
+
+    manager_notice_id = manager_box["items"][0]["id"]
+    rep_notice_id = rep_box["items"][0]["id"]
+    state_before = client.get(API + f"/leads/{lead['id']}").json()
+    manager_bulk = manager.post(API + "/notifications/read-all").raise_for_status().json()
+    assert manager_bulk == {"updated": 1}
+    assert manager.get(API + "/notifications").json()["unread"] == 0
+    assert rep.get(API + "/notifications").json()["unread"] == 1
+    assert manager.patch(API + f"/notifications/{rep_notice_id}").status_code == 404
+    assert rep.patch(API + f"/notifications/{manager_notice_id}").status_code == 404
+
+    rep.patch(API + f"/notifications/{rep_notice_id}?seen=true").raise_for_status()
+    assert accounts(3).get(API + "/notifications").json()["unread"] == 0
+    persisted_manager = accounts(2).get(API + "/notifications").json()
+    assert persisted_manager["unread"] == 0
+    assert next(n for n in persisted_manager["items"] if n["id"] == manager_notice_id)["seen"]
+    state_after = client.get(API + f"/leads/{lead['id']}").json()
+    assert (state_after["stage"], state_after["first_contact"], state_after["escalation"]) == (
+        state_before["stage"], state_before["first_contact"], state_before["escalation"]
+    )
 
 
 def test_manager_actor_and_revocation(client, accounts, store):
