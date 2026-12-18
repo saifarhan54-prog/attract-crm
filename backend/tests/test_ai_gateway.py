@@ -622,3 +622,34 @@ def test_global_and_capability_switches_leave_baseline_pulse_working(client, acc
     assert rep.get(API + "/pulse/ai/preference").json() == {"enabled": True}
     with Session(store) as db:
         assert list(db.scalars(select(AiUsage))) == []
+
+
+def test_trace_window_keeps_buyer_notes_and_limits_generation():
+    rows = [{"id": f"event:{i}", "kind": "stage", "text": "stage changed", "at": "today"} for i in range(35)]
+    rows[0].update(kind="interaction", text="Needs a 3 BHK")
+    selected = ai_gateway._trace_window(rows)
+    assert len(selected) == 10 and selected[0] == rows[0] and selected[-3:] == rows[-3:]
+    context = {"capability": "trace", "buyer": {"stage": "qualified"}, "evidence": selected,
+               "allowed_evidence_ids": [r["id"] for r in selected]}
+    content = json.loads(ai_gateway._provider_content(context))
+    assert list(content["events_oldest_first"]) == context["allowed_evidence_ids"]
+    props = ai_gateway._provider_schema(context)["properties"]
+    assert set(props) == {"summary", "evidence_ids"}
+    assert props["evidence_ids"]["minItems"] == 1
+
+
+def test_failed_inference_can_return_only_scoped_records(client, store, monkeypatch):
+    configure(client)
+    lead = create(client, PRIYA)
+    double = ClearlyIdentifiedTestDouble("invalid generation")
+    monkeypatch.setattr(ai_gateway, "provider_factory", lambda _policy: double)
+    for body in [{"capability": "trace", "lead_id": lead["id"]},
+                 {"capability": "ask", "question": "Visit no-show rate?"},
+                 {"capability": "audit"}]:
+        response = client.post(API + "/pulse/ai/assist", json={**body, "include_records_on_failure": True})
+        data = response.json()
+        assert response.status_code == 200 and not data["available"]
+        assert data["state"] == "records" and data["records"]["findings"]
+        assert "invalid generation" not in response.text and "result" not in data
+    with Session(store) as db:
+        assert list(db.scalars(select(AiUsage.status))) == ["failed"] * 3

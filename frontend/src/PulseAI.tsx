@@ -9,6 +9,7 @@ type AssistResult = {
   state?: string
   detail?: string
   cached?: boolean
+  records?: AssistResult["result"]
   result?: {
     summary: string
     findings: { statement: string; evidence_ids: string[] }[]
@@ -22,7 +23,7 @@ type AssistResult = {
 
 type AskTurn = { question: string } & (
   | { answer: NonNullable<AssistResult["result"]> }
-  | { status: string }
+  | { status: string; records?: AssistResult["records"] }
 )
 
 // HTTP errors arrive as the gateway's detail text. A 200 can also carry a
@@ -170,11 +171,11 @@ export function PulseAssist({
     setError("")
     setResponse(undefined)
     try {
-      const reply: AssistResult = await post("pulse/ai/assist", { capability, lead_id: leadId, question: question || undefined })
+      const reply: AssistResult = await post("pulse/ai/assist", { include_records_on_failure: true, capability, lead_id: leadId, question: question || undefined })
       if (capability === "ask") {
         const turn: AskTurn = reply.available && reply.result
           ? { question, answer: reply.result }
-          : { question, status: assistStatus(reply) }
+          : { question, status: assistStatus(reply), records: reply.records }
         setHistory((items) => [...items, turn])
       } else {
         setResponse(reply)
@@ -212,7 +213,9 @@ export function PulseAssist({
               <li key={index}>
                 <div className="ask-question"><b>You</b><p>{turn.question}</p></div>
                 {"status" in turn
-                  ? <div className="pulse-ai-state"><CircleHelp size={16} /> {turn.status}
+                  ? <div>
+                      <p className="pulse-ai-state"><CircleHelp size={16} /> {turn.status}</p>
+                      <RecordedFacts records={turn.records} />
                       <button type="button" className="link" disabled={busy || !!question}
                         onClick={() => { setQuestion(turn.question); composer.current?.focus() }}>Reuse question</button>
                     </div>
@@ -250,6 +253,7 @@ export function PulseAssist({
       {response && (!response.available || !response.result) && (
         <p role="status" className="pulse-ai-state"><CircleHelp size={16} /> {assistStatus(response)}</p>
       )}
+      <RecordedFacts records={response?.records} />
       {response?.available && response.result && (
         <div className="pulse-ai-result" role="status">
           <strong>{response.result.summary}</strong>
@@ -264,6 +268,19 @@ export function PulseAssist({
         </div>
       )}
     </section>
+  )
+}
+
+function RecordedFacts({ records }: Pick<AssistResult, "records">) {
+  if (!records) return null
+  return (
+    <div className="pulse-ai-result">
+      <strong>CRM records only · No AI answer</strong>
+      <p>{records.summary}</p>
+      {records.findings.map(finding => (
+        <p key={finding.evidence_ids.join(",")}>{finding.statement} <small>Evidence: {finding.evidence_ids.join(", ")}</small></p>
+      ))}
+    </div>
   )
 }
 
