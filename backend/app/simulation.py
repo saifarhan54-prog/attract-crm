@@ -28,6 +28,7 @@ from app.models import (
     Assignment,
     Campaign,
     Channel,
+    Contact,
     Delivery,
     Interaction,
     Lead,
@@ -36,6 +37,7 @@ from app.models import (
     ObjectionEvent,
     Outbox,
     Project,
+    Pool,
     Source,
     Spend,
     Submission,
@@ -57,9 +59,12 @@ from app.visits import allocate, book, create_slot, outcome, remind
 
 IST = ZoneInfo("Asia/Kolkata")
 UTC = timezone.utc
-VERSION = "b3:v1"
+VERSION = "b3:v2"
 DEFAULT_SEED = 20261218
 DEFAULT_BUYERS = 520
+MERGED_SUBMISSIONS = 100
+CONFLICT_SUBMISSIONS = 5
+CROSS_SOURCE_DUPLICATES = 89
 SOURCES = ("Google Ads", "Meta Ads", "Property Portal", "Referral", "Website")
 STAGES = ("new", "contacted", "qualified", "visit_booked", "visit_done", "booked", "lost")
 FIRST_NAMES = (
@@ -231,21 +236,20 @@ class SlotPlanner:
         self.used.add(starts)
         return slot
 
-    def past(self, after: datetime, rng: random.Random):
+    def past(self, qualified: datetime, rng: random.Random) -> Slot | None:
+        """Reserve one day before the appointment, strictly after qualification."""
         today = self.now.astimezone(IST).date()
         candidates = []
-        first = max(today - timedelta(days=29), after.astimezone(IST).date())
+        first = max(today - timedelta(days=29), qualified.astimezone(IST).date())
         for day_offset in range(max(0, (today - first).days)):
             day = first + timedelta(days=day_offset)
             for hour, minute in self.times:
                 starts = _local_time(day, hour, minute)
-                if starts >= after.astimezone(UTC) + timedelta(days=1) and starts + timedelta(minutes=45) < self.now - timedelta(hours=1):
+                if starts - timedelta(days=1) > qualified and starts not in self.used:
                     candidates.append(starts)
-        available = [starts for starts in candidates if starts not in self.used]
-        if not available:
-            raise ValueError("Not enough historical appointment slots for the requested activity")
-        starts = available[rng.randrange(min(len(available), 5))]
-        return self._create(starts)
+        if not candidates:
+            return None
+        return self._create(rng.choice(candidates[:5]))
 
     def future(self, after: datetime, offset: int = 0):
         today = self.now.astimezone(IST).date()
@@ -292,10 +296,10 @@ def _record_submission_times(db: Session, lead: Lead, submission_id: int, at: da
             _event_time(db, f"lead.assigned:{assignment.id}", stamp)
 
 
-def _make_lead(db: Session, index: int, stage: str, source: str, channel_ids: dict, start: date, now: datetime, rng: random.Random, seed: int):
+def _make_lead(db: Session, index: int, stage: str, source: str, channel_ids: dict, start: date, now: datetime, rng: random.Random, seed_key: str):
     first = FIRST_NAMES[index % len(FIRST_NAMES)]
     last = LAST_NAMES[index // len(FIRST_NAMES)]
-    name = f"{first} {last}"
+    name = "Ananya Bora" if index in (8, 9) else f"{first} {last}"
     phone = f"+9190000{index:05d}"
     email = f"{first.lower()}.{last.lower()}.{index:04d}@example.com"
     configuration, low, high = CONFIGURATIONS[index % len(CONFIGURATIONS)]
@@ -331,7 +335,7 @@ def _make_lead(db: Session, index: int, stage: str, source: str, channel_ids: di
         "timeline": rng.choice(("0-3 months", "3-6 months", "6-12 months")),
         "notes": f"Fictional simulation enquiry for {configuration} at {NAME}; requested a private project overview.",
     }
-    result = intake(db, payload, "simulation", f"{VERSION}:{seed}:buyer:{index:04d}")
+    result = intake(db, payload, "simulation", f"{seed_key}buyer:{index:04d}")
     if result.get("result") != "new":
         raise ValueError(f"Simulation intake did not create buyer {index}: {result.get('result')}")
     lead = db.get(Lead, result["id"])
@@ -340,16 +344,174 @@ def _make_lead(db: Session, index: int, stage: str, source: str, channel_ids: di
     return lead
 
 
+def _record_enquiry_journeys(
+    db: Session,
+    lead_records: list[tuple[Lead, str]],
+    channel_ids: dict[str, tuple[str, str]],
+    now: datetime,
+    seed_key: str,
+    rng: random.Random,
+):
+    """Persist cross-source returns and identity conflicts through normal intake."""
+    originals = {
+        lead.id: db.scalar(
+            select(Submission).where(Submission.lead_id == lead.id).order_by(Submission.id)
+        )
+        for lead, _ in lead_records
+    }
+    eligible = sorted(
+        (lead for lead, stage in lead_records if stage != "new"),
+        key=lambda lead: (lead.created, lead.id),
+    )
+    if len(eligible) < 18:
+        raise ValueError("The simulation needs at least 18 responded buyers for journey scenarios")
+
+    plans: list[tuple[Lead, str, int, str]] = []
+    journey_lead = eligible[0]
+    journey_source = originals[journey_lead.id].fields["source"]
+    alternatives = [source for source in SOURCES if source != journey_source]
+    plans.extend([
+        (journey_lead, alternatives[0], 1, "normal"),
+        (journey_lead, alternatives[1], 4, "normal"),
+        (journey_lead, alternatives[2], 10, "normal"),
+        (journey_lead, alternatives[0], 21, "normal"),
+    ])
+    plans.extend([
+        (eligible[1], next(source for source in SOURCES if source != originals[eligible[1].id].fields["source"]), 3, "normal"),
+        (eligible[2], next(source for source in SOURCES if source != originals[eligible[2].id].fields["source"]), 6, "normal"),
+        (eligible[3], next(source for source in SOURCES if source != originals[eligible[3].id].fields["source"]), 5, "same_phone_new_email"),
+        (eligible[4], next(source for source in SOURCES if source != originals[eligible[4].id].fields["source"]), 7, "same_email_new_phone"),
+        (eligible[5], next(source for source in SOURCES if source != originals[eligible[5].id].fields["source"]), 2, "normalized_identity"),
+        (eligible[6], originals[eligible[6].id].fields["source"], 8, "normal"),
+    ])
+
+    remaining = eligible[7:]
+    rng.shuffle(remaining)
+    for index in range(10):
+        lead = remaining[index % len(remaining)]
+        plans.append((lead, originals[lead.id].fields["source"], 2 + index, "normal"))
+    for index in range(80):
+        lead = remaining[(index + 10) % len(remaining)]
+        original_source = originals[lead.id].fields["source"]
+        alternatives = [source for source in SOURCES if source != original_source]
+        plans.append((lead, alternatives[index % len(alternatives)], 1 + index % 20, "normal"))
+    if len(plans) != MERGED_SUBMISSIONS:
+        raise AssertionError("Cross-source scenario plan must contain 100 merged enquiries")
+
+    owners_before = {lead.id: lead.owner_id for lead, _ in lead_records}
+    pool = db.scalar(select(Pool).where(Pool.project_id.is_(None)).with_for_update())
+    if not pool:
+        raise ValueError("Simulation routing pool is missing")
+    cursor_before = pool.cursor
+    last_received: dict[int, datetime] = {}
+    cross_source = same_source = 0
+    for index, (lead, source, days_after, identity_case) in enumerate(plans):
+        original = originals[lead.id]
+        fields = dict(original.fields)
+        campaign, sub_source = channel_ids[source]
+        fields.update({
+            "campaign": campaign,
+            "source": source,
+            "sub_source": sub_source,
+            "notes": f"Fictional {identity_case.replace('_', ' ')} follow-up enquiry for {fields['configuration']} availability.",
+        })
+        if identity_case == "same_phone_new_email":
+            fields["email"] = f"journey.{lead.id}.buyer@example.com"
+        elif identity_case == "same_email_new_phone":
+            fields["phone"] = f"+91987654{index:04d}"
+        elif identity_case == "normalized_identity":
+            phone = fields["phone"]
+            digits = phone[3:]
+            fields["phone"] = f"+91 ({digits[:5]}) {digits[5:]}"
+            fields["email"] = fields["email"].upper()
+
+        returned = intake(
+            db,
+            fields,
+            "simulation",
+            f"{seed_key}duplicate:{index:03d}",
+        )
+        if returned.get("result") != "merged" or returned["id"] != lead.id:
+            raise ValueError(f"Duplicate enquiry {index} did not resolve to its intended buyer")
+        row = db.get(Submission, returned["submission_id"])
+        if row.fields["source"] != source:
+            raise ValueError("Intake did not preserve normalized source details in history")
+        if source == original.fields["source"]:
+            same_source += 1
+        else:
+            cross_source += 1
+
+        prior = last_received.get(lead.id, original.received)
+        requested = original.received + timedelta(days=days_after)
+        earliest = prior + min(timedelta(minutes=5), (now - prior) / 2)
+        received = max(earliest, min(requested, now - timedelta(minutes=2 + index % 40)))
+        row.received = received
+        last_received[lead.id] = received
+        # Intake stamped the wall clock. Only linked, accepted simulation
+        # events belong in this buyer's historical last-enquiry timestamp.
+        lead.latest = max(prior, received)
+
+    # Five conflicting phone/email pairs must remain in the human review queue.
+    conflict_pool = [eligible[index] for index in range(len(eligible) - 10, len(eligible))]
+    conflicts: list[int] = []
+    for index in range(CONFLICT_SUBMISSIONS):
+        phone_lead = conflict_pool[index]
+        email_lead = conflict_pool[index + 5]
+        phone = db.scalar(select(Contact.value).filter_by(lead_id=phone_lead.id, kind="phone"))
+        email = db.scalar(select(Contact.value).filter_by(lead_id=email_lead.id, kind="email"))
+        fields = dict(originals[phone_lead.id].fields)
+        source = SOURCES[(index + 2) % len(SOURCES)]
+        campaign, sub_source = channel_ids[source]
+        fields.update({
+            "name": f"Identity review case {index + 1}",
+            "phone": phone,
+            "email": email.upper(),
+            "campaign": campaign,
+            "source": source,
+            "sub_source": sub_source,
+            "notes": "Fictional identity conflict; phone and email reference different existing buyers.",
+        })
+        conflict = intake(
+            db,
+            fields,
+            "simulation",
+            f"{seed_key}conflict:{index:02d}",
+        )
+        if conflict.get("result") != "conflict" or conflict.get("id") is not None:
+            raise ValueError("An identity collision was merged instead of routed to review")
+        row = db.get(Submission, conflict["submission_id"])
+        if row.phone_match != phone_lead.id or row.email_match != email_lead.id or row.reviewed is not None:
+            raise ValueError("Conflict review evidence does not preserve both distinct identity matches")
+        row.received = min(now - timedelta(hours=1 + index), max(phone_lead.created, email_lead.created) + timedelta(days=2 + index * 2))
+        conflicts.append(row.id)
+
+    if pool.cursor != cursor_before:
+        raise ValueError("Duplicate and conflicting submissions unexpectedly advanced round-robin routing")
+    if any(lead.owner_id != owners_before[lead.id] for lead, _ in lead_records):
+        raise ValueError("A duplicate submission unexpectedly changed the buyer's representative")
+    if cross_source != CROSS_SOURCE_DUPLICATES or same_source != MERGED_SUBMISSIONS - CROSS_SOURCE_DUPLICATES:
+        raise AssertionError("Generated cross-source and same-source duplicate counts do not match the scenario plan")
+
+    return {
+        "duplicate_submissions": len(plans),
+        "cross_source_duplicates": cross_source,
+        "same_source_duplicates": same_source,
+        "conflicts": len(conflicts),
+        "multi_source_example_buyer_id": journey_lead.id,
+    }
+
+
 def _make_task(db: Session, lead: Lead, title: str, description: str, due: datetime, rng: random.Random, now: datetime, overdue: bool = False):
     db.info.update(actor=lead.owner_id, rep=lead.owner_id)
     # Use the real task service's future-due validation, then represent an
     # overdue historical deadline as if the task later remained open.
     service_due = now + timedelta(days=2, hours=rng.randint(1, 8)) if overdue else due
-    task = create_task(db, lead.id, title, description, service_due)
+    # A replay may be months behind the live clock used by create_task.
+    task = create_task(db, lead.id, title, description, max(service_due, datetime.now(UTC) + timedelta(days=1)))
     event = db.scalar(select(TaskEvent).where(TaskEvent.task_id == task.id, TaskEvent.version == task.version))
+    task.due = event.due = due.astimezone(UTC)
+    event.at = now
     if overdue:
-        task.due = due.astimezone(UTC)
-        event.due = task.due
         event.at = task.due - timedelta(days=rng.randint(2, 8))
     return task
 
@@ -393,14 +555,18 @@ def _insert_pulse_evidence(db: Session, active_leads: list[Lead], now: datetime,
         ))
 
 
-def _validate(db: Session, expected: dict[str, int], total: int, duplicate_count: int):
+def _validate(db: Session, expected: dict[str, int], total: int):
     stage_result = dict(db.execute(select(Lead.stage, func.count()).group_by(Lead.stage)).all())
     if any(stage_result.get(stage, 0) != count for stage, count in expected.items()):
         raise ValueError(f"Generated current-stage distribution is inconsistent: {stage_result}")
     if db.scalar(select(func.count()).select_from(Lead)) != total:
         raise ValueError("Generated buyer count does not match the requested total")
-    if db.scalar(select(func.count()).select_from(Submission)) != total + duplicate_count:
+    if db.scalar(select(func.count()).select_from(Submission)) != total + MERGED_SUBMISSIONS + CONFLICT_SUBMISSIONS:
         raise ValueError("Submission and returning-enquiry histories are incomplete")
+    if db.scalar(select(func.count()).select_from(Submission).where(Submission.result == "merged")) != MERGED_SUBMISSIONS:
+        raise ValueError("The merged duplicate enquiry count does not match the scenario plan")
+    if db.scalar(select(func.count()).select_from(Submission).where(Submission.result == "conflict", Submission.reviewed.is_(None))) != CONFLICT_SUBMISSIONS:
+        raise ValueError("The unresolved identity conflict count does not match the scenario plan")
     if db.scalar(select(func.count()).select_from(Lead).where(Lead.owner_id.is_(None))) != 0:
         raise ValueError("Simulation contains an unassigned buyer")
     non_rep_owners = db.scalar(
@@ -453,6 +619,9 @@ def _validate(db: Session, expected: dict[str, int], total: int, duplicate_count
     bad_timestamps = db.scalar(select(func.count()).select_from(Lead).where(Lead.first_contact < Lead.created))
     if bad_timestamps:
         raise ValueError("A first response predates its buyer enquiry")
+    latest = select(func.max(Submission.received)).where(Submission.lead_id == Lead.id).scalar_subquery()
+    if db.scalar(select(Lead.id).where(Lead.latest.is_distinct_from(latest)).limit(1)):
+        raise ValueError("Buyer latest enquiry differs from the recorded submission history")
     invalid_visit_times = db.scalar(
         select(func.count()).select_from(Visit).join(Slot).where(Visit.reserved >= Slot.starts)
     )
@@ -460,7 +629,7 @@ def _validate(db: Session, expected: dict[str, int], total: int, duplicate_count
         raise ValueError("A site visit reservation must precede its appointment")
 
 
-def _summary(db: Session, seed: int, start: date, end: date):
+def _summary(db: Session, seed: int, start: date, end: date, now: datetime):
     users = {user.role: user.id for user in db.scalars(select(User)) if user.role in ("admin", "manager")}
     db.info.update(actor=users["admin"], rep=None)
     stages = dict(db.execute(select(Lead.stage, func.count()).group_by(Lead.stage)).all())
@@ -479,7 +648,27 @@ def _summary(db: Session, seed: int, start: date, end: date):
     funnel = funnel_group(buyers)
     spend_total = db.scalar(select(func.sum(Spend.amount))) or Decimal("0")
     response_samples = db.scalar(select(func.count()).select_from(Lead).where(Lead.first_contact.is_not(None)))
-    recs = recommendations(db, now=datetime.now(UTC))
+    merged_rows = list(db.execute(
+        select(Lead.channel_id, Submission.channel_id)
+        .join(Submission, Submission.lead_id == Lead.id)
+        .where(Submission.result == "merged")
+    ))
+    channel_sources = dict(db.execute(select(Channel.id, Channel.source)).all())
+    cross_source_duplicates = sum(channel_sources.get(first) != channel_sources.get(event) for first, event in merged_rows)
+    same_source_duplicates = len(merged_rows) - cross_source_duplicates
+    journey_counts = dict(db.execute(
+        select(Submission.lead_id, func.count(func.distinct(Submission.channel_id)))
+        .where(Submission.lead_id.is_not(None))
+        .group_by(Submission.lead_id)
+    ).all())
+    conflict_total = db.scalar(select(func.count()).select_from(Submission).where(Submission.result == "conflict"))
+    conflict_open = db.scalar(select(func.count()).select_from(Submission).where(Submission.result == "conflict", Submission.reviewed.is_(None)))
+    submissions_by_source = dict(db.execute(
+        select(Channel.source, func.count(Submission.id))
+        .join(Submission, Submission.channel_id == Channel.id)
+        .group_by(Channel.source)
+    ).all())
+    recs = recommendations(db, now=now)
     pulse_audit = audit(db)
     return {
         "fictional": True,
@@ -487,7 +676,15 @@ def _summary(db: Session, seed: int, start: date, end: date):
         "window_ist": {"from": start.isoformat(), "to": end.isoformat()},
         "buyers": len(lead_rows),
         "submissions": db.scalar(select(func.count()).select_from(Submission)),
-        "returning_submissions": db.scalar(select(func.count()).select_from(Submission).where(Submission.result == "merged")),
+        "merged_duplicate_submissions": len(merged_rows),
+        "returning_submissions": len(merged_rows),
+        "cross_source_duplicate_submissions": cross_source_duplicates,
+        "same_source_duplicate_submissions": same_source_duplicates,
+        "conflicting_identity_submissions": conflict_total,
+        "unresolved_identity_conflicts": conflict_open,
+        "buyers_with_three_or_more_sources": sum(count >= 3 for count in journey_counts.values()),
+        "multi_source_example_buyer_id": max(journey_counts, key=journey_counts.get) if journey_counts else None,
+        "enquiries_by_submission_source": {source: submissions_by_source.get(source, 0) for source in SOURCES},
         "current_stages": {stage: stages.get(stage, 0) for stage in STAGES},
         "buyers_by_first_source": {source: by_source.get(source, 0) for source in SOURCES},
         "assignments": db.scalar(select(func.count()).select_from(Assignment)),
@@ -496,7 +693,7 @@ def _summary(db: Session, seed: int, start: date, end: date):
         "visits_by_state": {state: visits.get(state, 0) for state in ("confirmed", "completed", "no_show", "cancelled")},
         "visit_notifications": visit_notices,
         "follow_ups": db.scalar(select(func.count()).select_from(Task)),
-        "pending_overdue_follow_ups": db.scalar(select(func.count()).select_from(Task).where(Task.state == "pending", Task.due < datetime.now(UTC))),
+        "pending_overdue_follow_ups": db.scalar(select(func.count()).select_from(Task).where(Task.state == "pending", Task.due < now)),
         "unique_unit_allocations": db.scalar(select(func.count()).select_from(Unit).where(Unit.lead_id.is_not(None))),
         "spend_days": db.scalar(select(func.count()).select_from(Spend)),
         "spend_total_inr": str(spend_total.quantize(Decimal("0.01"))),
@@ -511,18 +708,23 @@ def _summary(db: Session, seed: int, start: date, end: date):
 
 
 def generate(db: Session, seed: int = DEFAULT_SEED, total: int = DEFAULT_BUYERS, now: datetime | None = None):
+    if now is not None and now.utcoffset() is None:
+        raise ValueError("Reference time must include a UTC offset")
+    # Preserve the usual rolling seed key, but never silently reuse a
+    # different reference instant when replaying a specific scenario.
+    reference = f"@{now.astimezone(UTC).isoformat()}" if now is not None else ""
     now = (now or datetime.now(UTC)).astimezone(UTC)
     if total < 20 or total > 520:
         raise ValueError("Choose between 20 and 520 fictional buyers")
-    seed_key = f"{VERSION}:{seed}:"
-    expected_returns = total // 5
+    seed_key = f"{VERSION}:{seed}{reference}:"
+    expected_submissions = total + MERGED_SUBMISSIONS + CONFLICT_SUBMISSIONS
     existing_leads = db.scalar(select(func.count()).select_from(Lead))
     existing_submissions = db.scalar(select(func.count()).select_from(Submission))
     if existing_leads or existing_submissions:
         marker = db.scalar(select(func.count()).select_from(Submission).where(Submission.request_key.like(f"simulation:{seed_key}%")))
-        if existing_leads == total and existing_submissions == total + expected_returns and marker == existing_submissions:
+        if existing_leads == total and existing_submissions == expected_submissions and marker == existing_submissions:
             today = now.astimezone(IST).date()
-            return _summary(db, seed, today - timedelta(days=29), today)
+            return _summary(db, seed, today - timedelta(days=29), today, now)
         raise ValueError(f"Simulation seeding refused: this database already contains unrelated or partial buyer records ({existing_leads} buyers, {existing_submissions} submissions, {marker} seed-key submissions). Use only the isolated simulation database; reset it with the documented simulation-only command if needed.")
     db.rollback()
 
@@ -567,7 +769,7 @@ def generate(db: Session, seed: int = DEFAULT_SEED, total: int = DEFAULT_BUYERS,
         lead_records: list[tuple[Lead, str]] = []
         db.info.update(actor=admin.id, rep=None)
         for index, (stage, source) in enumerate(lead_plan):
-            lead = _make_lead(db, index, stage, source, channel_ids, start, now, rng, seed)
+            lead = _make_lead(db, index, stage, source, channel_ids, start, now, rng, seed_key)
             lead_records.append((lead, stage))
 
         # A controlled four-buyer live timer cohort remains within its real
@@ -629,11 +831,9 @@ def generate(db: Session, seed: int = DEFAULT_SEED, total: int = DEFAULT_BUYERS,
         for index, (lead, stage) in enumerate(done_leads):
             qualified = qualified_at[lead.id]
             slot = planner.past(qualified, rng)
+            if slot is None:
+                raise ValueError("No historical appointment available for a required completed visit")
             reserved = slot.starts - timedelta(days=1)
-            if reserved <= qualified:
-                reserved = qualified + timedelta(hours=2)
-            if reserved >= slot.starts:
-                raise ValueError("Visit reservation does not precede the appointment")
             db.info.update(actor=lead.owner_id, rep=lead.owner_id)
             visit = book(db, lead.id, slot.id, _reason("visit", rng), "Fictional project walkthrough", clock=lambda at=reserved: at)
             remind(db, visit, slot, lead, slot.starts - timedelta(minutes=5))
@@ -644,15 +844,22 @@ def generate(db: Session, seed: int = DEFAULT_SEED, total: int = DEFAULT_BUYERS,
         # buyers; the normal outcome service returns them to Qualified.
         qualified_leads = [(lead, stage) for lead, stage in lead_records if stage == "qualified"]
         rng.shuffle(qualified_leads)
-        no_show_leads = qualified_leads[: min(max(2, total // 32), len(qualified_leads))]
-        cancelled_leads = qualified_leads[len(no_show_leads):len(no_show_leads) + min(max(2, total // 50), max(0, len(qualified_leads) - len(no_show_leads)))]
-        for index, (lead, _) in enumerate(no_show_leads + cancelled_leads):
-            qualified = qualified_at.get(lead.id, contact_times[lead.id] + timedelta(hours=12))
-            slot = planner.past(qualified, rng)
+        no_shows = min(max(2, total // 32), len(qualified_leads))
+        cancellations = min(max(2, total // 50), len(qualified_leads) - no_shows)
+        # Unlike completed visits, these outcomes can use any qualified
+        # buyer. Skip recent qualifications without a free historical slot.
+        candidates = iter(qualified_leads)
+        for index in range(no_shows + cancellations):
+            for lead, _ in candidates:
+                slot = planner.past(qualified_at[lead.id], rng)
+                if slot is not None:
+                    break
+            else:
+                raise ValueError("Not enough eligible qualified buyers for historical visits")
             reserved = slot.starts - timedelta(days=1)
             db.info.update(actor=lead.owner_id, rep=lead.owner_id)
             visit = book(db, lead.id, slot.id, _reason("visit", rng), "Fictional site visit", clock=lambda at=reserved: at)
-            if index < len(no_show_leads):
+            if index < no_shows:
                 remind(db, visit, slot, lead, slot.starts - timedelta(minutes=5))
                 outcome(db, visit.id, "no_show", "Buyer could not attend the confirmed appointment", clock=lambda at=slot.ends + timedelta(minutes=15): at)
                 if index % 2 == 0:
@@ -745,41 +952,10 @@ def generate(db: Session, seed: int = DEFAULT_SEED, total: int = DEFAULT_BUYERS,
         active_leads = [lead for lead, stage in lead_records if stage not in ("new", "booked", "lost")]
         _insert_pulse_evidence(db, active_leads, now, rng)
 
-        # One enquiry per returning buyer through the same identifier-matching
-        # intake path. Its original source, lead ID and owner remain unchanged.
-        duplicate_count = total // 5
-        returns = list(lead_records[:])
-        rng.shuffle(returns)
-        duplicate_times: list[tuple[int, datetime]] = []
-        for index, (lead, _) in enumerate(returns[:duplicate_count]):
-            original = db.scalar(select(Submission).where(Submission.lead_id == lead.id).order_by(Submission.id))
-            fields = dict(original.fields)
-            first, last = lead.name.split(" ", 1)
-            return_source = SOURCES[(SOURCES.index(source_name(fields["source"])) + 1) % len(SOURCES)]
-            campaign, sub_source = channel_ids[return_source]
-            fields.update({
-                "campaign": campaign,
-                "source": return_source,
-                "sub_source": sub_source,
-                "notes": f"Returning fictional buyer asked for an updated {fields['configuration']} availability summary.",
-            })
-            returned = intake(db, fields, "simulation", f"{VERSION}:{seed}:return:{index:04d}")
-            if returned.get("result") != "merged" or returned["id"] != lead.id:
-                raise ValueError("Returning enquiry did not preserve the original buyer record")
-            prior_at = original.received
-            returned_at = min(now - timedelta(hours=2, minutes=index), prior_at + timedelta(days=1 + index % 20))
-            db.get(Submission, returned["submission_id"]).received = returned_at
-            duplicate_times.append((lead.id, returned_at))
-
-        latest_by_lead: dict[int, datetime] = {}
-        for lead_id, returned_at in duplicate_times:
-            latest_by_lead[lead_id] = max(latest_by_lead.get(lead_id, returned_at), returned_at)
-        for lead_id, latest in latest_by_lead.items():
-            db.get(Lead, lead_id).latest = latest
-
-        _validate(db, stage_plan, total, duplicate_count)
+        _record_enquiry_journeys(db, lead_records, channel_ids, now, seed_key, rng)
+        _validate(db, stage_plan, total)
         db.info.update(actor=admin.id, rep=None)
-        result = _summary(db, seed, start, today)
+        result = _summary(db, seed, start, today, now)
 
     result["spend_import"] = report
     result["reassignment_events"] = db.scalar(select(func.count()).select_from(Assignment).where(Assignment.method == "manual"))
@@ -793,15 +969,37 @@ def source_name(value: str) -> str:
     return value
 
 
+def _reference_time(value: str) -> datetime:
+    try:
+        reference = datetime.fromisoformat(value)
+        if reference.utcoffset() is None:
+            raise ValueError
+        reference = reference.astimezone(UTC)
+        # The generator uses a historical window and future appointments.
+        if not 2 <= reference.year <= 9998:
+            raise ValueError
+        return reference
+    except (ValueError, OverflowError) as exc:
+        raise argparse.ArgumentTypeError(
+            "Use an ISO timestamp with an offset, e.g. 2026-12-18T17:30:00+05:30"
+        ) from exc
+
+
 def main():
     parser = argparse.ArgumentParser(description="Seed an isolated fictional Attract CRM business simulation")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--buyers", type=int, default=DEFAULT_BUYERS)
+    parser.add_argument("--reference-time", type=_reference_time, help="ISO 8601 timestamp with UTC offset")
     args = parser.parse_args()
     from app.database import engine
 
+    if engine.url.database != "attract_simulation":
+        parser.error("Simulation seeding requires the isolated attract_simulation database.")
     with Session(engine) as db:
-        print(json.dumps(generate(db, seed=args.seed, total=args.buyers), indent=2, default=str))
+        if db.scalar(select(func.current_database())) != "attract_simulation":
+            parser.error("Connected database does not match the isolated simulation target.")
+        db.rollback()
+        print(json.dumps(generate(db, seed=args.seed, total=args.buyers, now=args.reference_time), indent=2, default=str))
 
 
 if __name__ == "__main__":
