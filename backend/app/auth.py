@@ -1,5 +1,9 @@
 """Browser sessions. Partner credentials never authorize these routes."""
 
+import json
+from pathlib import Path
+from functools import lru_cache
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256, pbkdf2_hmac
 from secrets import compare_digest, token_hex, token_urlsafe
@@ -203,4 +207,17 @@ def logout(
 
 @router.get("/reference", dependencies=[Depends(local_workspace)])
 def reference(request: Request):
-    return request.app.openapi()
+    return documented_schema(request.app)
+
+
+@lru_cache(maxsize=1)
+def documented_schema(app):
+    """Enrich the private reference without mutating FastAPI's shared schema."""
+    schema = deepcopy(app.openapi())
+    examples = json.loads(Path(__file__).with_name("examples.json").read_text(encoding="utf8"))
+    for path, methods in schema["paths"].items():
+        for method, operation in methods.items():
+            example = examples.get(f"{method.upper()} {path}")
+            if example:
+                operation["x-example"] = example
+    return schema

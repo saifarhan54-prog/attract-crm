@@ -48,7 +48,14 @@ def channels(db: Session = Depends(database)):
     return db.scalars(select(Channel).order_by(Channel.id)).all()
 
 
-@internal.post("/leads")
+@internal.post(
+    "/leads",
+    status_code=201,
+    responses={
+        200: {"description": "Merged with an existing buyer"},
+        409: {"description": "Conflicting buyer identities"},
+    },
+)
 def create(
     payload: dict,
     idempotency_key: UUID | None = Header(None),

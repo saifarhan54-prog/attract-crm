@@ -45,6 +45,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Broker account provisioning failed' }
 Get-Content -LiteralPath '.env.staff' -Raw | & docker compose run --rm -T api python -m app.credentials
 if ($LASTEXITCODE -ne 0) { throw 'Staff account provisioning failed' }
 Invoke-CoreCompose @('up', '-d', '--wait', 'api', 'worker', 'web')
-Write-Output 'Core CRM with broker and WhatsApp bonuses: http://127.0.0.1:5173'
-Write-Output 'WhatsApp simulator: http://127.0.0.1:5173/whatsapp'
-Write-Output 'Broker portal: http://127.0.0.1:5173/broker'
+$port = & docker compose port web 5173
+if ($LASTEXITCODE -ne 0) { throw 'Could not determine the web port' }
+Write-Output "Staff CRM   http://$port/login"
+Write-Output "Simulator   http://$port/whatsapp"
+Write-Output "Broker      http://$port/broker"
+Write-Output 'Open .env.staff or .env.broker privately for local sign-in details.'

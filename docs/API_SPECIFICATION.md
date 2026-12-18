@@ -1,5 +1,18 @@
 # Attract CRM REST API
 
+[All request and response examples](../backend/app/examples.json) cover every HTTP method and path, including CSV, health, broker, WhatsApp and Pulse operations. Search the file by method and route or sign in as an administrator and open [API reference](http://127.0.0.1:5173/reference). The authenticated OpenAPI document includes an `x-example` on each operation. [The coverage test](../backend/tests/test_reference.py) compares the catalogue with the running application schema.
+
+Each example is independent. Prefix the example URL with `http://127.0.0.1:8001`. Replace illustrative dates, IDs, versions and credential placeholders. Responses show selected fields and at most one sample row per collection. A missing body means send no body. For CSV send the decoded string as raw UTF-8 bytes, including line breaks. For JSON send the object as JSON. Browser clients let the browser manage the HttpOnly cookie.
+
+| Client | Access and retry behavior |
+|---|---|
+| Website visitors | POST `/api/v1/public/enquiries` returns a generic receipt to protect buyer identity. |
+| Website backend, portal or ad service | POST `/api/v1/external/leads` with a scoped key and a unique UUID per enquiry. Retry a network failure with the identical payload and same UUID. |
+| Staff | Sign in with the workspace header. Supply the returned CSRF value on subsequent writes. Access follows [role permissions](BUSINESS_RULES.md#module-8-permissions). |
+| Broker | Use the same login with a broker account. Broker sessions can read projects and their own scorecard, submit consented referrals, inspect their session and sign out. See [broker rules](BROKER_PORTAL.md). |
+| Simulator | POST `/api/v1/whatsapp-simulator` with the same seven-digit fictional conversation ID for each turn. START, YES, budget in lakh, home choice, timeline choice and then an offered slot number. |
+| Meta | GET and POST `/api/whatsapp/webhook` return 404 by default. The examples describe enabled test mode. Verify the challenge and sign inbound messages over the exact bytes using the app secret. See [configuration and safety limits](WHATSAPP_DEMO.md). |
+
 Partner clients use the [Module 9 integration contract](#module-9-integration-contract). The staff session requirements below apply to the browser API.
 
 ## Module 1 REST API
@@ -8,7 +21,7 @@ Base URL http://127.0.0.1:8001/api/v1. The public route accepts JSON without a w
 
 ## Staff sessions
 
-Example for a local PowerShell session after running scripts/staff.ps1. Use the same host for all calls.
+Example for a local PowerShell session after the README setup. Use the same host for all calls.
 
 ```powershell
 $base = 'http://127.0.0.1:8001/api/v1'
@@ -19,7 +32,7 @@ $body = @{email=$email; 'password'=$staff.$email} | ConvertTo-Json
 $me = Invoke-RestMethod "$base/login" -Method Post -ContentType 'application/json' -Body $body -Headers $headers -SessionVariable crm
 $headers['X-CSRF-Token'] = $me.csrf
 Invoke-RestMethod "$base/session" -Headers $headers -WebSession $crm | Select-Object name,role,expires
-Invoke-RestMethod "$base/tasks?day=2026-12-17&days=7&project_id=TIR-GHY" -Headers $headers -WebSession $crm
+Invoke-RestMethod "$base/tasks?view=today&page=1" -Headers $headers -WebSession $crm
 Invoke-RestMethod "$base/logout" -Method Post -Headers $headers -WebSession $crm
 ```
 
@@ -45,8 +58,8 @@ For public intake omit project and acquisition fields to use the above defaults.
 |GET /conflicts|[] or up to 100 unresolved submissions with fields, phone_match and email_match IDs|
 |POST /conflicts/503/review with {"note":"Kept separate"}|{"result":"reviewed"}. Inspect both buyers first. Resubmit corrected details separately if appropriate.|
 |GET /imports/leads/template|Header-only CSV using the example input keys|
-|POST /imports/leads?batch_id=cc7b2649-e755-4330-a00b-f6bc5e339a47 with raw UTF-8 CSV bytes from demo.csv|{"total":5,"new":4,"merged":1,"invalid":0,"conflict":0,"errors":[]}. Each error includes row and result. First data record is row 2. Use a fresh UUID per intentional upload.|
-|GET /exports/leads?source=Website|CSV with input columns plus id,stage,created,latest,duplicates. Same filters as list across all pages. Formula-sensitive values including +91 phones are prefixed with an apostrophe.|
+|POST /imports/leads?batch_id=cc7b2649-e755-4330-a00b-f6bc5e339a47 with raw UTF-8 CSV bytes from rehearsal.csv|{"total":5,"new":4,"merged":1,"invalid":0,"conflict":0,"errors":[]}. Each error includes row and result. First data record is row 2. Use a fresh UUID per intentional upload.|
+|GET /exports/leads?source=Website|CSV with input columns plus id,stage,created,latest,duplicates,unit_code. Same filters as list across all pages. Formula-sensitive values including +91 phones are prefixed with an apostrophe.|
 
 ## Implemented M2 endpoints
 
@@ -114,75 +127,6 @@ Use /api/v1 with X-Workspace set to local. Substitute real returned IDs and a fu
 
 Invalid inputs return 422. Capacity, duplicate reservations, unavailable units and stale version conflicts can return 409. Reload before retrying. The reservation and Booked transition supply stable IDs for the Module 9 outbox.
 
-## Historical contract proposal
-
-The implemented sections and Module 9 examples supersede the proposed paths and authentication below.
-
-The remainder describes planned interfaces. The implemented M1 through M4 contract above takes precedence, including raw CSV uploads, local access and page numbers.
-
-All paths relative to /api/v1. JSON unless marked CSV. Each row defines request -> success body and specific checks. GET has no body. A admin, M manager, R current owner only, K partner via X-API-Key with named scope. Browser uses expiring HttpOnly SameSite session cookie and CSRF token for mutations. External REST requires a valid active key, compare digest, revoke immediately, never log or return stored secrets. No key in browser code. Provision keys out of band through environment and register only digests. Scope integration reads to approved fields.
-
-GET collections return {items:[...],next_cursor} ordered by stable ID, limit 1-100 default 25, cursor bound to filters and scope. Reports return complete grouped rows. Reports include as_of in UTC and null for undefined ratios (render N/A). Apply the shared first-source cohort rules. Date filters from/to inclusive IST, timestamp fields ISO 8601 with offset. GET and updates 200, creations 201, merged 200. Error {code,message,fields,request_id}. 400 malformed, 401 missing/invalid authentication, 403 forbidden scope, 404 missing or hidden, 409 identity/slot/version conflict, 422 invalid fields or business rule, 503 temporarily unavailable. Require current version for mutations of existing leads. Recheck ownership. No raw database errors.
-
-Lead input = name,phone,email?,project_id,campaign,source,sub_source. Summary = id,name,project_id,stage,owner_id,version. Detail adds canonical contacts, channel, first_contact, deadlines and unit_code. Event = id,type,at,reason?,actor_id?. Visit = id,lead_id,slot_id,start,end,state. Apply [business rules](BUSINESS_RULES.md) to every row.
-
-|Group / method and path|Access|Input -> result and checks|
-|---|---|---|
-|M1 POST /leads|A M K leads.write|Lead input + Idempotency-Key header -> {id,result:new/merged}. Single external entry for form server, portal and ads. Same service for staff. Reject changed payload under same key.|
-|M1 GET /leads|A M R K leads.read|?project_id,source,stage,owner_id,q -> summaries, validate enums|
-|M1 GET /leads/{id}|A M R K leads.read|-> detail, allowlist fields|
-|M1 GET /leads/{id}/events|A M R|?type -> events, recorded submissions and history|
-|M1 POST /imports/leads|A|multipart file + batch_id -> {new,merged,rejected,errors:[{row,code}]}, key per batch/row|
-|M1 GET /exports/leads|A M|same filters as list -> CSV of all matching summaries plus lead input and unit_code, escape spreadsheet formulas|
-|M2 GET /routing|A|-> {mode,pools,alert_seconds,replace_seconds}|
-|M2 PUT /routing|A|{mode,pools:[{project_id?,rep_ids}],alert_seconds,replace_seconds} -> saved configuration, distinct active ordered reps and valid thresholds|
-|M2 POST /leads/{id}/assignments|A M|{rep_id,reason,version} -> summary, reject same rep|
-|M3 POST /leads/{id}/contacts|A M R K stages.write|{channel,note,reason,version} -> {first_contact,stage,version}, first timestamp immutable|
-|M3 GET /notifications|A M R|?unread -> own {id,type,lead_id,sent,seen} rows|
-|M3 PATCH /notifications/{id}|A M R|{seen:true} -> {id,seen}, recipient only|
-|M4 GET /stages|A M R K stages.read|-> {stages,allowed_edges}|
-|M4 POST /leads/{id}/stages|A M R K stages.write|{stage,reason,unit_code?,version} -> detail, contact and visit edges require corresponding actions|
-|M4 GET /leads/{id}/stages|A M R K stages.read|-> transition rows {old,next,at,reason}|
-|M4 POST /leads/{id}/tasks|A M R|{title,due} -> {id,state,due}, future due|
-|M4 GET /tasks|A M R|?lead_id,state,due_before -> {id,lead_id,title,due,state} rows|
-|M4 PATCH /tasks/{id}|A M R|{state:done} -> {id,state,closed}, open only|
-|M5 POST /projects/{id}/slots|A|{start,end} -> {id,start,end}, future nonoverlap|
-|M5 GET /projects/{id}/slots|A M R K visits.read|?from,to -> {id,start,end,available} rows, no other buyer details|
-|M5 GET /visits|A M R K visits.read|?project_id,lead_id,from,to,state -> visits|
-|M5 POST /visits|A M R K visits.write|{lead_id,slot_id,reason,version} -> visit, lock capacity|
-|M5 PATCH /visits/{id}|A M R K visits.write|{state,reason,version} -> visit, done/no_show/cancelled with time checks|
-|M6 POST /imports/spend|A|multipart file -> {inserted,unchanged,rejected,errors}, check source/date and decimal|
-|M6 GET /reports/spend|A M|?from,to,source -> {rows:[{source,amount,leads,enquiries,visits,bookings,cpl,cpv,cpb,coverage}]}|
-|M7 GET /reports/funnel|A M R|?from,to,project_id,source,owner_id -> {by_stage,by_source,by_rep,avg_seconds,responded,unanswered}, scoped|
-|M8 GET /users|A M|?role,active -> {id,name,role,active} rows|
-|M8 POST /users|A|{name,email,role,password} -> {id,role}, unique email, hash password|
-|M8 PATCH /users/{id}|A|{active} -> {id,active}, protect last admin|
-|Setup GET /projects|A M R|-> {id,name} rows|
-|Setup POST /projects|A|{id,name} -> {id,name}, unique code|
-|Setup POST /projects/{id}/units|A|{code} -> {id,code}, validate pattern|
-|Setup GET /projects/{id}/units|A M R|?available -> {code,available} rows|
-|Setup GET /channels|A M R|-> {campaign,source,sub_source} rows, seeded triples|
-|Integration GET /credentials|A|-> {id,label,scopes,revoked} rows|
-|Integration DELETE /credentials/{id}|A|empty -> {id,revoked}, revoke only|
-|Integration GET /hooks|A|-> {id,url,enabled} rows, no secret parameters|
-|Integration POST /hooks|A|{url,signing_ref} -> {id,enabled}, approved destination and known environment alias|
-|Integration PATCH /hooks/{id}|A|{enabled} -> {id,enabled}|
-|Integration GET /deliveries|A|?hook_id,state -> {event_id,state,attempt_count,last_status,next_try} rows|
-
-CSV UTF-8 header matches lead input (email column may be blank) or source,date,amount with YYYY-MM-DD. Reject wrong headers before processing. Commit valid rows independently and report row numbers without contact values. For public intake use a server-side form adapter that holds its own restricted key and calls POST /leads. Return generic acknowledgement to the visitor.
-
-## Outbound events
-
-POST JSON to each enabled URL after commit. lead.created only on new, lead.assigned on every new owner, lead.stage_changed on actual transition, visit.booked on reservation and lead.booked on property booking. Emit both applicable stage and booking events. Include owner_id on assignment, old/new on stage changes, visit_id and start on reservation. Include canonical buyer phone only for authorized booking handoff. Example fictional payload:
-
-```json
-{"event_id":92,"type":"lead.booked","at":"2026-12-18T06:00:00Z","data":{"lead_id":17,"project_id":"TIR-GHY","unit_code":"T1-0504","phone":"+919000000017"}}
-```
-
-Sign timestamp and raw body using HMAC-SHA256 with per-hook environment secret. Send event ID and signature in headers. Use a 5s socket timeout, success any 2xx, retry network errors, 408, 429 and 5xx after 1, 5 and 30 minutes. Stop on other errors or exhaustion. Keep same event ID, record every attempt, expose failed state. Disable redirects. Use isolated mock receiver in tests.
-
-See the implemented endpoints below for current request and response examples.
-
 ## Implemented Marketing API
 
 Use /api/v1 and X-Workspace local. GET /templates/spend downloads the header. POST /imports/spend takes raw UTF-8 CSV like the existing lead importer, up to 2 MiB and 10,000 rows. Example file follows.
@@ -194,7 +138,7 @@ Valid daily totals insert once. Matching replays count as unchanged. Different a
 
 ## Implemented Overview API
 
-GET /api/v1/reports/funnel?from=2026-12-01&to=2026-12-31&source=Website uses X-Workspace local. Optional owner_id filters current ownership (0 for unassigned). The response contains as_of, sources, owners, buyer names keyed by ID, total, by_source and by_rep. Each group includes reached and current arrays of buyer IDs by stage, conversion fractions, avg_seconds, responded and unanswered. Empty rates are null. Both reports use one repeatable-read snapshot per request. Enforce authenticated scope before exposing these reports beyond local development.
+GET /api/v1/reports/funnel?from=2026-12-01&to=2026-12-31&source=Website uses X-Workspace local. Optional owner_id filters current ownership (0 for unassigned). The response contains as_of, sources, owners, buyer names keyed by ID, total, by_source and by_rep. Each group includes reached and current arrays of buyer IDs by stage, conversion fractions, avg_seconds, responded and unanswered. Empty rates are null. Both reports use one repeatable-read snapshot per request. Representatives see only their own funnel. Spend reporting requires a manager or administrator.
 
 ## Module 9 integration contract
 
@@ -210,19 +154,19 @@ Invoke-RestMethod "$base/leads?limit=5" -Headers $headers
 
 |Request and required scope|Example JSON input or filters|Example response|
 |---|---|---|
-|POST /leads Â· leads.write|{"name":"Priya Sharma","phone":"90000 00017","email":"priya.sharma@example.com","project_id":"TIR-GHY","campaign":"Imperial Launch","source":"Website","sub_source":"Project page"}|201 {"result":"new","id":17,"submission_id":31}|
-|GET /leads Â· leads.read|?project_id=TIR-GHY&source=Website&page=1&limit=25|200 {"total":1,"items":[{"id":17,"project_id":"TIR-GHY","name":"Priya Sharma","stage":"new","stage_version":0}]}|
-|GET /leads/17 Â· leads.read|No body|200 {"id":17,"phone":"+919000000017","owner_id":3,"stage":"new","stage_version":0,"unit_code":null,"alert_due":"2027-01-10T04:05:00Z","replace_due":"2027-01-10T04:10:00Z"}|
-|POST /leads/17/contacts Â· stages.write|{"channel":"Phone","note":"Discussed Windsor floor plans","stage_version":0}|200 {"first_contact":"2027-01-10T04:01:00Z","response_seconds":60}|
-|POST /leads/17/stages Â· stages.write|{"stage":"qualified","reason":"Budget and timeline confirmed","stage_version":1}|200 {"id":42,"stage":"qualified","stage_version":2}|
-|GET /leads/17/stages Â· stages.read|No body|200 [{"previous":"new","stage":"contacted","version":1,"reason":"Discussed Windsor floor plans","actor_id":1,"at":"2027-01-10T04:01:00Z"},{"previous":"contacted","stage":"qualified","version":2,"reason":"Budget and timeline confirmed"}]|
-|GET /projects/TIR-GHY/slots Â· visits.read|?day=2027-01-12&days=1|200 [{"id":4,"starts":"2027-01-12T05:30:00Z","ends":"2027-01-12T06:00:00Z","capacity":1,"enabled":true,"reserved":0,"available":1}]|
-|POST /visits Â· visits.write|{"lead_id":17,"slot_id":4,"reason":"Buyer confirmed morning tour","notes":"Show Windsor"}|201 {"id":8,"state":"confirmed","reminder_due":"2027-01-12T05:15:00Z"}|
-|GET /visits Â· visits.read|?lead_id=17&project_id=TIR-GHY|200 [{"id":8,"slot_id":4,"lead_id":17,"state":"confirmed","buyer":"Priya Sharma","reminder_state":"pending"}]|
-|PATCH /visits/8 Â· visits.write|{"state":"completed","reason":"Buyer toured the Windsor model flat"}|200 {"id":8,"state":"completed"}|
-|POST /leads/17/booking Â· bookings.write|{"unit_code":"T1-0504","stage_version":4,"reason":"Buyer selected Windsor fifth floor"}|200 {"stage":"booked","unit_code":"T1-0504","allocated_at":"2027-01-12T06:30:00Z"}|
+|POST /leads · leads.write|{"name":"Priya Sharma","phone":"90000 00017","email":"priya.sharma@example.com","project_id":"TIR-GHY","campaign":"Imperial Launch","source":"Website","sub_source":"Project page"}|201 {"result":"new","id":17,"submission_id":31}|
+|GET /leads · leads.read|?project_id=TIR-GHY&source=Website&page=1&limit=25|200 {"total":1,"items":[{"id":17,"project_id":"TIR-GHY","name":"Priya Sharma","stage":"new","stage_version":0}]}|
+|GET /leads/17 · leads.read|No body|200 {"id":17,"phone":"+919000000017","owner_id":3,"stage":"new","stage_version":0,"unit_code":null,"alert_due":"2027-01-10T04:05:00Z","replace_due":"2027-01-10T04:10:00Z"}|
+|POST /leads/17/contacts · stages.write|{"channel":"Phone","note":"Discussed Windsor floor plans","stage_version":0}|200 {"first_contact":"2027-01-10T04:01:00Z","response_seconds":60}|
+|POST /leads/17/stages · stages.write|{"stage":"qualified","reason":"Budget and timeline confirmed","stage_version":1}|200 {"id":42,"stage":"qualified","stage_version":2}|
+|GET /leads/17/stages · stages.read|No body|200 [{"previous":"new","stage":"contacted","version":1,"reason":"Discussed Windsor floor plans","actor_id":1,"at":"2027-01-10T04:01:00Z"},{"previous":"contacted","stage":"qualified","version":2,"reason":"Budget and timeline confirmed"}]|
+|GET /projects/TIR-GHY/slots · visits.read|?day=2027-01-12&days=1|200 [{"id":4,"starts":"2027-01-12T05:30:00Z","ends":"2027-01-12T06:00:00Z","capacity":1,"enabled":true,"reserved":0,"available":1}]|
+|POST /visits · visits.write|{"lead_id":17,"slot_id":4,"reason":"Buyer confirmed morning tour","notes":"Show Windsor"}|201 {"id":8,"state":"confirmed","reminder_due":"2027-01-12T05:15:00Z"}|
+|GET /visits · visits.read|?lead_id=17&project_id=TIR-GHY|200 [{"id":8,"slot_id":4,"lead_id":17,"state":"confirmed","buyer":"Priya Sharma","reminder_state":"pending"}]|
+|PATCH /visits/8 · visits.write|{"state":"completed","reason":"Buyer toured the Windsor model flat"}|200 {"id":8,"state":"completed"}|
+|POST /leads/17/booking · bookings.write|{"unit_code":"T1-0504","stage_version":4,"reason":"Buyer selected Windsor fifth floor"}|200 {"stage":"booked","unit_code":"T1-0504","allocated_at":"2027-01-12T06:30:00Z"}|
 
-POST /leads requires a UUID Idempotency-Key header. Reuse it only for an identical normalized submission under that key. A changed payload is rejected. A new request for the same identity returns 200 with result merged and preserves ownership and deadlines. A split identity returns 409. The lead list accepts the same filters as the staff list with a limit of 1â€“100. Dates for slots cover one to seven days in IST. Visit details include notes and history. To reschedule, POST /visits with a different slot and prior_id. PATCH also accepts cancelled or no_show with a reason. Attendance and allocation rules are the same as the UI. Use the dedicated visit and booking actions for protected stages. A free unit from the correct project and a completed visit are required.
+POST /leads requires a UUID Idempotency-Key header. Reuse it only for an identical normalized submission under that key. A changed payload is rejected. A new request for the same identity returns 200 with result merged and preserves ownership and deadlines. A split identity returns 409. The lead list accepts the same filters as the staff list with a limit of 1-100. Dates for slots cover one to seven days in IST. Visit details include notes and history. To reschedule, POST /visits with a different slot and prior_id. PATCH also accepts cancelled or no_show with a reason. Attendance and allocation rules are the same as the UI. Use the dedicated visit and booking actions for protected stages. A free unit from the correct project and a completed visit are required.
 
 ### Administrator API
 
@@ -250,6 +194,7 @@ Each matching subscription receives JSON via POST after commit. The test action 
 ```
 
 Verify X-Signature as sha256= plus the hexadecimal HMAC-SHA256 over X-Timestamp (Unix seconds), a literal dot and the exact raw body, using the destination secret. Check timestamp freshness and compare in constant time. X-Event-ID matches the signed body. Deduplicate event_id per sending installation. At-least-once delivery allows repeats after ambiguous network failures. Ordering is not guaranteed. Return 2xx after durable acceptance. Network failures, 408, 429 and 5xx retry after 60, 300 and 1800 seconds, with four attempts maximum. Other statuses including redirects fail immediately. A worker restart reclaims an unfinished attempt after 45 seconds, marking its outcome unknown. Disabled or deselected pending jobs are cancelled at claim time. Already in-flight requests can finish. No automatic historical replay.
+
 ## Module 10-A Pulse APIs
 
 All paths below are under `/api/v1`, require the existing authenticated session and role scope, and require the usual workspace and CSRF headers for writes. Actors are session-derived.
@@ -261,7 +206,7 @@ All paths below are under `/api/v1`, require the existing authenticated session 
 |GET `/pulse/timeline/42`|No body|Chronological events and elapsed intervals for an authorized buyer.|
 |POST `/pulse/interactions/42`|`{"kind":"Phone call","note":"Discussed the Windsor floor plan"}`|Record authenticated activity. Does not alter first-response time.|
 |PUT `/pulse/recommendations/unanswered:42`|`{"status":"resolved","note":"Spoke with the buyer and recorded the response"}`|Update open/resolved/dismissed state and append a resolution event.|
-|PUT `/pulse/settings`|`{"stalled_days":7}`|Administrator sets a 1â€“365 day stall threshold.|
+|PUT `/pulse/settings`|`{"stalled_days":7}`|Administrator sets a 1-365 day stall threshold.|
 |GET `/pulse/objections`|No body|Scoped objections and resolution history.|
 |GET `/pulse/objections/analytics`|No body|Total and unique buyer counts grouped by category, source, project, stage and representative.|
 |POST `/pulse/objections/42`|`{"category":"Financing","note":"Buyer requested a longer payment schedule"}`|Record an objection with authenticated actor.|

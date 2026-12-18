@@ -56,7 +56,15 @@ def requires(scope):
     return Depends(authenticate)
 
 
-@partner.post("/leads", dependencies=[requires("leads.write")])
+@partner.post(
+    "/leads",
+    dependencies=[requires("leads.write")],
+    status_code=201,
+    responses={
+        200: {"description": "Merged with an existing buyer"},
+        409: {"description": "Conflicting buyer identities"},
+    },
+)
 def capture(
     data: Enquiry, idempotency_key: UUID = Header(), db: Session = Depends(database)
 ):

@@ -362,27 +362,67 @@ export function Projects() {
   )
 }
 
+type ApiExample = {
+  url: string
+  headers?: Record<string, string>
+  body?: unknown
+  status: number
+  response: unknown
+}
+type Operation = { "x-example"?: ApiExample }
+type Routes = Record<string, Record<string, Operation>>
+
 export function Reference() {
-  const [paths, set] = useState<Record<string, unknown>>()
+  const [paths, set] = useState<Routes>()
+  const [query, search] = useState("")
   const [error, fail] = useState("")
   useEffect(() => {
     request("reference")
       .then((r) => set(r.paths))
       .catch((e) => fail(e.message))
   }, [])
+  const routes = Object.entries(paths || {}).flatMap(([path, methods]) =>
+    Object.entries(methods).map(([method, spec]) => ({
+      label: method.toUpperCase() + " " + path,
+      spec,
+    })),
+  ).filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()))
+
   return (
-    <main className="workspace reports">
+    <main className="workspace reports api-reference">
       <h1>API reference</h1>
-      <p>OpenAPI · Attract CRM</p>
-      {error || (!paths && "Loading routes…")}
-      <section className="panel">
-        {Object.entries(paths || {}).map(([path, spec]) => (
-          <details key={path}>
-            <summary className="py-2">{path}</summary>
-            <pre>{JSON.stringify(spec, null, 2)}</pre>
-          </details>
-        ))}
-      </section>
+      <p>Search by method or path. Examples use fictional records and show selected response fields.
+        Replace IDs, dates and placeholders before use.</p>
+      <label>Find an endpoint
+        <input type="search" placeholder="Try /external/leads" value={query}
+          onChange={(e) => search(e.target.value)} />
+      </label>
+      {error ? <p role="alert">{error}</p> : !paths ? <p>Loading routes...</p> : (
+        <section className="panel">
+          <p role="status">{routes.length} matching operations</p>
+          {routes.map(({ label, spec }) => {
+            const { "x-example": example, ...schema } = spec
+            return (
+              <details key={label}>
+                <summary>{label}</summary>
+                {example && <>
+                  <h3>Request</h3>
+                  <pre>{[label.split(" ")[0] + " " + example.url,
+                    ...Object.entries(example.headers || {}).map(([key, value]) => key + ": " + value),
+                    typeof example.body === "string" ? example.body : example.body && JSON.stringify(example.body, null, 2),
+                  ].filter(Boolean).join("\n")}</pre>
+                  <h3>Response &middot; {example.status}</h3>
+                  <pre>{typeof example.response === "string" ? example.response : JSON.stringify(example.response, null, 2)}</pre>
+                </>}
+                <details>
+                  <summary>OpenAPI operation</summary>
+                  <pre>{JSON.stringify(schema, null, 2)}</pre>
+                </details>
+              </details>
+            )
+          })}
+        </section>
+      )}
     </main>
   )
 }

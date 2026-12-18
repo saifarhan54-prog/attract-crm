@@ -1,24 +1,18 @@
 # Attract CRM
 
-Local real estate intake and routing prototype for **The Imperial Reserve, Guwahati** (TIR-GHY). Use only fictional details. Staff sign in with an individual email and password. Keep both ports bound to loopback and never publish or tunnel the development stack.
+Attract CRM manages enquiries, sales ownership, follow-ups, visits, unit bookings and marketing spend for **The Imperial Reserve, Guwahati** (TIR-GHY). All records are fictional. Run locally with Docker Desktop and Linux containers. Keep the development ports on loopback.
 
-The [fictional project walkthrough](docs/SIMULATION.md) includes a populated calendar, buyer consultations, 216 units and both bonus workflows on port 5174. Keep the required CSV demo on port 5173.
+[Assessment checks](#five-live-checks) | [Request and response examples](backend/app/examples.json) | [API guide](docs/API_SPECIFICATION.md) | [Webhook payloads](docs/API_SPECIFICATION.md#delivery-contract) | [Tests](#verify-or-troubleshoot)
 
 ## Start on Windows
 
-Start Docker Desktop with Linux containers. From PowerShell in this directory run these commands in order. Wait for each to finish successfully. The first build downloads images and packages.
+Start Docker Desktop, then open PowerShell in the repository root. This single command builds the services, migrates PostgreSQL, loads the assessment seed on an empty installation, prepares staff and broker access, and waits for the web app, API and background worker. The first build needs internet access to download dependencies. No separate Python, Node, Meta or AI installation is required.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1
-docker compose build api web
-docker compose run --rm api alembic upgrade head
-docker compose run --rm api python -m app.seed --demo
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/staff.ps1
-docker compose up -d --wait
-docker compose ps
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-bonuses.ps1
 ```
 
-Setup creates a local .env with a random database password only if absent. Keep it private and retain it alongside the existing database volume. The worker shares the API image, so build api before starting the worker. Rebuild and repeat migrations and startup after code changes. Dependencies install inside Docker from requirements.txt and package-lock.json.
+Open [staff login](http://127.0.0.1:5173/login) when the command prints the links. If you changed ports, use the printed links. Check service health with `docker compose ps`. Repeating setup skips the seed if buyers exist. Keep the generated private files with the local installation. Losing `.env` can prevent access to the persisted database.
 
 ## Sign in
 
@@ -30,11 +24,25 @@ Open [Attract CRM](http://127.0.0.1:5173/login). Open the private `.env.staff` f
 |Manager|nandita.sharma.staff@example.com|Team overview|
 |Representative|ishita.sen.staff@example.com|My Day|
 
-The staff script generates random passwords on the first run, reuses them on later runs and provisions only these six seeded staff. Keep the file private and out of Git. To rotate one password, replace that value with a new random secret of at least 20 characters and rerun the staff script. Changing a password invalidates that account's sessions. Generating a new file resets all six. No password is bundled with the browser. Use only on a trusted local machine.
+Setup generates random passwords on the first run, reuses them on later runs and provisions only these six seeded staff. Keep the file private and out of Git. To rotate one password, replace that value with a new random secret of at least 20 characters and rerun setup. Changing a password invalidates that account's sessions. Generating a new file resets all six. No password is bundled with the browser. Use only on a trusted local machine.
+
+## Five live checks
+
+Use a fresh assessment workspace for these checks. Open the admin and manager in separate browser profiles. Keep the worker running. These steps create fictional records.
+
+| Check | Action | Expected evidence |
+|---|---|---|
+| CSV intake | As admin, save the Demo response timers before importing [rehearsal.csv](seed_data/rehearsal.csv) in Buyers. Restore Standard immediately after import. | Four new buyers, one merge and zero errors on first import. Existing deadlines keep their original values. |
+| Routing | Inspect Ira Kapoor, Sahil Baruah, Ritika Roy and Arnav Deka immediately. Open Ira's enquiry history. | Four distinct reps in rotation. Both of Ira's enquiries belong to one buyer. A repeat doesn't advance the rotation. |
+| Escalation | Leave Sahil untouched. Check the manager's [notifications](http://127.0.0.1:5173/notifications) after 30 and 60 seconds, allowing a few seconds for polling. | A manager alert and a separate reassignment record. The browser can be closed while the worker runs. |
+| Visit | Record contact, qualify a buyer with a reason and reserve a slot starting in a few minutes. Sign in as the assigned rep. | Confirmation and reminder in the rep's inbox. With the default 15-minute lead time a near-term reminder is due immediately. Mark the tour completed after its start. |
+| Spend | In Marketing select 1 to 31 December 2026, extending the range to include the import date if needed. | Five sources. Divide recorded spend by distinct acquired buyers, buyers who completed a visit and buyers with an allocated unit respectively. A missing denominator displays as unavailable. |
+
+The assessment seed starts with enquiries. A confirmed reservation alone does not count as a completed visit. For populated history and visit costs across sources, the optional [fictional project simulation](docs/SIMULATION.md) runs separately on port 5174. Use the assessment workspace for fresh CSV counts.
 
 ## Optional broker and WhatsApp bonuses
 
-Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-bonuses.ps1` from the repository root after the base CRM is set up. Both bonuses use the existing core database and its fictional buyer records. No separate bonus database or seed is started. Broker passwords are stored locally in ignored `.env.broker`; the text-only WhatsApp simulator is at [WhatsApp simulator](http://127.0.0.1:5173/whatsapp), and the broker login is at [Broker portal](http://127.0.0.1:5173/broker). Live WhatsApp remains disabled. See [broker instructions](docs/BROKER_PORTAL.md) and [WhatsApp setup](docs/WHATSAPP_DEMO.md).
+The startup command includes both portals. Both bonuses use the existing core database and its fictional buyer records. No separate bonus database or seed is started. Broker passwords are stored locally in ignored `.env.broker`; the text-only WhatsApp simulator is at [WhatsApp simulator](http://127.0.0.1:5173/whatsapp), and the broker login is at [Broker portal](http://127.0.0.1:5173/broker). Live WhatsApp remains disabled. See [broker instructions](docs/BROKER_PORTAL.md) and [WhatsApp setup](docs/WHATSAPP_DEMO.md).
 
 See [permissions](docs/BUSINESS_RULES.md#module-8-permissions) for access rules. The public enquiry form needs no staff cookie.
 
@@ -65,7 +73,7 @@ The seed creates Rajiv Khanna (admin), Nandita Sharma (manager) and four reps in
 
 ## Pipeline and follow-ups
 
-Upgrade with the startup sequence above, through Alembic revision 008. No stage or task backfill is needed. [Pipeline](http://127.0.0.1:5173/pipeline) loads eight cards per stage. Search or filter by representative and use stage shortcuts to scroll across the board. Record successful contact with a specific note before qualifying. Change stage always requires a reason. Use the visit and unit actions to advance beyond Qualified.
+[Pipeline](http://127.0.0.1:5173/pipeline) loads eight cards per stage. Search or filter by representative and use stage shortcuts to scroll across the board. Record successful contact with a specific note before qualifying. Change stage always requires a reason. Use the visit and unit actions to advance beyond Qualified.
 
 ## Schedule a visit and book a unit
 
@@ -77,7 +85,7 @@ Upgrade with the startup sequence above, through Alembic revision 008. No stage 
 
 Open a buyer to add a follow-up with title, description and IST deadline. [Follow-ups](http://127.0.0.1:5173/tasks) groups open tasks by deadline, with separate completed and cancelled views. Pending work follows current ownership. No customer messages are sent.
 
-The optional [pipeline fixture](seed_data/pipeline.csv) is generated with the other CSVs and contains enquiries only. Import on a fresh demo to practise stage changes. Rhea Kashyap already exists in the verified workspace. Importing her again records another enquiry. New buyers start live response timers.
+The optional [pipeline fixture](seed_data/pipeline.csv) is generated with the other CSVs and contains enquiries only. It is already loaded by the assessment seed. Reimporting records returning enquiries. New buyers start live response timers.
 
 ## Response monitoring
 
@@ -87,7 +95,7 @@ On upgrade run the usual build, migration and startup steps above. No response b
 
 ## Connectivity
 
-Open [the status page](http://127.0.0.1:5173/status) and press **Check again** to refresh both results. [Administrator API docs](http://127.0.0.1:5173/reference) describe the two checks.
+Open [the status page](http://127.0.0.1:5173/status) and press **Check again** to refresh both results. [Administrator API docs](http://127.0.0.1:5173/reference) include searchable examples for every operation.
 
 |GET endpoint|Successful response|Meaning|
 |---|---|---|
@@ -111,7 +119,7 @@ Run `docker compose stop` to stop only this project's services and `docker compo
 
 ## Marketing
 
-After upgrading to migration 006, open [Marketing](http://127.0.0.1:5173/marketing). The demo seed imports December 2026 expenditure for the five fictional sources. Select 1â€“31 December 2026 to reproduce the complete month. The initial range is month to date in IST. Reimporting the file preserves existing totals.
+Open [Marketing](http://127.0.0.1:5173/marketing). The demo seed imports December 2026 expenditure for the five fictional sources. Select 1 to 31 December 2026 to reproduce the complete month. The initial range is month to date in IST. Reimporting the file preserves existing totals.
 
 ## Overview
 
@@ -119,21 +127,22 @@ Open [Performance](http://127.0.0.1:5173/performance) and select an inclusive IS
 
 ## Module 9 integrations
 
-Run the normal startup steps including scripts/setup.ps1 and migration 008. Setup adds a random LOCAL_HOOK_SECRET to the ignored .env when missing. Start the isolated receiver explicitly with `docker compose up -d receiver` after building the API. It has no host port.
+Setup adds a random LOCAL_HOOK_SECRET to the ignored .env when missing. Start the isolated receiver explicitly with `docker compose up -d receiver` after building the API. It has no host port.
 
-1. Sign in as Rajiv Khanna. Open [Settings â†’ Integrations](http://127.0.0.1:5173/integrations).
+1. Sign in as Rajiv Khanna. Open [Settings > Integrations](http://127.0.0.1:5173/integrations).
 2. Choose only the necessary API scopes. Copy the one-time key to private storage. See the [partner requests](docs/API_SPECIFICATION.md#module-9-integration-contract). Revoke unused keys.
 3. Select the Docker receiver, enable at least one event and save. Click **Test webhook**. Look for delivered and HTTP 204 in the history. Confirm the same ID using `docker compose logs --tail 10 receiver`. No new buyer is needed. Disable the subscription before stopping the receiver.
 4. The independent worker must remain running. History shows the latest 100 deliveries including per-attempt status. Test payloads contain no buyer information.
 
 Operators can set WEBHOOK_TARGETS in the private .env to a single-quoted JSON object mapping exact HTTPS URLs to separate random signing secrets of at least 32 characters. Recreate the API and worker after changing it. Use a lowercase hostname, standard port 443, public IPv4 and a simple path with no credentials, secrets, query or fragment. The worker validates the address before connecting, verifies TLS for the hostname and never follows redirects. Only the fixed Docker demo destination permits HTTP. Subscribe to lead.booked only for approved recipients of fictional buyer phone numbers. Keep the CRM bound to loopback.
-## Module 10-A | Attract Pulse
+
+## Attract Pulse
 
 Pulse is deterministic and reads recorded CRM activity. Open [Pulse Action Centre](http://127.0.0.1:5173/pulse). It combines Guard recommendations, Recover follow-ups, Insight objections and Audit measures. Trace appears in buyer profiles and includes enquiry, assignment, first response, manually recorded interactions, stages, tasks, visits and booking. Timeline gaps are elapsed time only.
 
 Run `python seed_data/generate.py` to create `seed_data/pulse_scenarios.csv`, five new fictional enquiry rows only. Import it for a local walk-through, then record real interactions, objections, outcomes and recovery tasks through the browser. It contains no fabricated historical events. Follow `docs/PULSE_INNOVATIONS.md` for the exercise.
 
-Pulse uses the current authenticated workspace, CSRF and role checks. API examples are in `docs/API_SPECIFICATION.md`. Recovery outcomes are linked follow-up tasks and visits. Recovery visit conversion is completed replacement visits linked to recorded no-shows divided by eligible no-show visits. The interface separately counts recovery task completion. Two additive migrations after 008 preserve existing records. Run `docker compose run --rm api alembic upgrade head`, rebuild the API/worker, then start services using the regular instructions. Admin can configure the seven-day stall threshold from 1 to 365 days. No generative AI, external provider, customer messaging or predictive score is used.
+Pulse uses the current authenticated workspace, CSRF and role checks. API examples are in `docs/API_SPECIFICATION.md`. Recovery outcomes are linked follow-up tasks and visits. Recovery visit conversion is completed replacement visits linked to recorded no-shows divided by eligible no-show visits. The interface separately counts recovery task completion. Admin can configure the seven-day stall threshold from 1 to 365 days. These rules run independently of the optional AI provider.
 
 ## Optional Attract Pulse AI
 
@@ -142,8 +151,3 @@ Pulse works without AI. Optional AI is off by default and supports local Ollama;
 Suggestions cite permission-scoped CRM evidence and require staff review. Invalid output is rejected and deterministic Pulse remains available. Recovery drafts are never sent; objection candidates are not saved automatically. The 1.7B model produced useful grounded outputs in several benchmark cases, but mixed-language extraction and some analytics prompts were rejected safely after validation. It is suitable for a reviewed demonstration, not unattended reporting. No hosted AI calls or paid APIs are configured.
 
 Settings report recorded requests, provider-reported tokens and direct provider fees. Local Ollama has no metered API fee in this prototype; hardware, hosting and electricity costs are not measured. See the [AI gateway architecture](docs/ARCHITECTURE.md), [benchmark and limitations](docs/PROGRESS.md#module-10-d--live-attract-pulse-ai-activation-and-benchmark), and [API specification](docs/API_SPECIFICATION.md).
-
-
-### Optional broker portal (X1)
-
-The [broker portal](docs/BROKER_PORTAL.md) and [WhatsApp booking simulator](docs/WHATSAPP_DEMO.md) run inside the core CRM and share its fictional data.

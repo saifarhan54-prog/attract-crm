@@ -133,3 +133,16 @@
 .inventory-share { display: flex; height: .45rem; border-radius: 1rem; overflow: hidden; margin: .25rem 0 .65rem; }
 .inventory-share > span:first-child { background: #347864; }
 .inventory-share > span:last-child { background: var(--crm-plum, #493bbb); }
+
+.api-reference input { display: block; width: min(100%, 34rem); margin-top: .4rem; }
+.api-reference summary { padding: .8rem 0; cursor: pointer; overflow-wrap: anywhere; font-weight: 600; }
+.api-reference .panel > details { border-top: 1px solid #e4dfe8; }
+.api-reference pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f6f4f8;
+  color: #202537;
+  padding: 1rem;
+  border-radius: .6rem;
+  margin: .5rem 0 1rem;
+}

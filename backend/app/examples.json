@@ -1,0 +1,1891 @@
+{
+  "GET /api/health": {
+    "url": "/api/health",
+    "status": 200,
+    "response": {
+      "status": "ok"
+    }
+  },
+  "GET /api/ready": {
+    "url": "/api/ready",
+    "status": 200,
+    "response": {
+      "status": "ready"
+    }
+  },
+  "GET /api/v1/broker/projects": {
+    "url": "/api/v1/broker/projects",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": "TIR-GHY",
+        "name": "The Imperial Reserve, Guwahati"
+      }
+    ]
+  },
+  "POST /api/v1/broker/referrals": {
+    "url": "/api/v1/broker/referrals",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "project_id": "TIR-GHY",
+      "name": "Priya Sharma",
+      "phone": "+919000000017",
+      "email": "priya.sharma@example.com",
+      "consent": true
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "expires_at": "2027-02-16T17:18:03.165971+00:00"
+    }
+  },
+  "GET /api/v1/broker/scorecard": {
+    "url": "/api/v1/broker/scorecard",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "month": "December 2026",
+      "referrals": [],
+      "protected": 0,
+      "booked": 0,
+      "total_commission_inr": 0,
+      "leaderboard": []
+    }
+  },
+  "GET /api/v1/channels": {
+    "url": "/api/v1/channels",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "campaign": "Imperial Launch",
+        "source": "Website",
+        "id": 1,
+        "sub_source": "Project page"
+      }
+    ]
+  },
+  "GET /api/v1/conflicts": {
+    "url": "/api/v1/conflicts",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 3,
+        "received": "2026-12-18T17:18:18.955386+00:00",
+        "fields": {
+          "name": "Priya Sharma",
+          "email": "rohan.das@example.com",
+          "notes": "",
+          "phone": "+919000000017",
+          "budget": "",
+          "source": "Website",
+          "campaign": "Imperial Launch",
+          "timeline": "",
+          "project_id": "TIR-GHY",
+          "sub_source": "Project page",
+          "configuration": ""
+        },
+        "phone_match": 1,
+        "email_match": 2
+      }
+    ]
+  },
+  "POST /api/v1/conflicts/{record_id}/review": {
+    "url": "/api/v1/conflicts/3/review",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "note": "Kept separate"
+    },
+    "status": 200,
+    "response": {
+      "result": "reviewed"
+    }
+  },
+  "GET /api/v1/exports/leads": {
+    "url": "/api/v1/exports/leads",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": "\"name\",\"phone\",\"email\",\"project_id\",\"campaign\",\"source\",\"sub_source\",\"budget\",\"configuration\",\"timeline\",\"notes\",\"id\",\"stage\",\"created\",\"latest\",\"duplicates\",\"unit_code\"\n"
+  },
+  "GET /api/v1/external/leads": {
+    "url": "/api/v1/external/leads",
+    "headers": {
+      "X-API-Key": "<partner-key>"
+    },
+    "status": 200,
+    "response": {
+      "total": 0,
+      "items": []
+    }
+  },
+  "POST /api/v1/external/leads": {
+    "url": "/api/v1/external/leads",
+    "headers": {
+      "X-API-Key": "<partner-key>",
+      "Idempotency-Key": "b6ec928e-224f-4b2a-83c2-32af54d37fb1",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "name": "Priya Sharma",
+      "phone": "90000 00017",
+      "email": "priya.sharma@example.com",
+      "project_id": "TIR-GHY",
+      "campaign": "Imperial Launch",
+      "source": "Website",
+      "sub_source": "Project page"
+    },
+    "status": 201,
+    "response": {
+      "result": "new",
+      "id": 1,
+      "submission_id": 1
+    }
+  },
+  "GET /api/v1/external/leads/{lead_id}": {
+    "url": "/api/v1/external/leads/1",
+    "headers": {
+      "X-API-Key": "<partner-key>"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "project_id": "TIR-GHY",
+      "name": "Priya Sharma",
+      "phone": "+919000000017",
+      "email": "priya.sharma@example.com",
+      "source": "Website",
+      "owner_id": 3,
+      "stage": "new",
+      "stage_version": 0,
+      "unit_code": null,
+      "created": "2026-12-18T17:19:04.996140+00:00",
+      "first_contact": null,
+      "alert_due": "2026-12-18T17:24:04.996140+00:00",
+      "replace_due": "2026-12-18T17:29:04.996140+00:00"
+    }
+  },
+  "POST /api/v1/external/leads/{lead_id}/booking": {
+    "url": "/api/v1/external/leads/1/booking",
+    "headers": {
+      "X-API-Key": "<partner-key>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "stage_version": 4,
+      "reason": "Confirmed Windsor budget",
+      "unit_code": "T1-0504"
+    },
+    "status": 200,
+    "response": {
+      "stage": "booked",
+      "unit_code": "T1-0504",
+      "allocated_at": "2026-12-20T06:00:00+00:00"
+    }
+  },
+  "POST /api/v1/external/leads/{lead_id}/contacts": {
+    "url": "/api/v1/external/leads/1/contacts",
+    "headers": {
+      "X-API-Key": "<partner-key>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "channel": "Phone",
+      "note": "Confirmed Windsor budget"
+    },
+    "status": 200,
+    "response": {
+      "first_contact": "2026-12-18T17:19:05.294003+00:00",
+      "response_seconds": 0.297863
+    }
+  },
+  "POST /api/v1/external/leads/{lead_id}/stages": {
+    "url": "/api/v1/external/leads/1/stages",
+    "headers": {
+      "X-API-Key": "<partner-key>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "stage": "qualified",
+      "stage_version": 1,
+      "reason": "Confirmed Windsor budget"
+    },
+    "status": 200,
+    "response": {
+      "stage": "qualified",
+      "stage_version": 2,
+      "id": 2
+    }
+  },
+  "GET /api/v1/external/leads/{lead_id}/stages": {
+    "url": "/api/v1/external/leads/1/stages",
+    "headers": {
+      "X-API-Key": "<partner-key>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "previous": "new",
+        "stage": "contacted",
+        "at": "2026-12-18T17:19:05.294003+00:00",
+        "actor_id": 1,
+        "actor": "Rajiv Khanna",
+        "reason": "Confirmed Windsor budget",
+        "version": 1
+      }
+    ]
+  },
+  "GET /api/v1/external/projects/{project_id}/slots": {
+    "url": "/api/v1/external/projects/TIR-GHY/slots?day=2026-12-20",
+    "headers": {
+      "X-API-Key": "<partner-key>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "starts": "2026-12-20T04:30:02.120142+00:00",
+        "ends": "2026-12-20T05:30:02.120142+00:00",
+        "capacity": 1,
+        "reserved": 0,
+        "enabled": true,
+        "available": 1
+      }
+    ]
+  },
+  "POST /api/v1/external/visits": {
+    "url": "/api/v1/external/visits",
+    "headers": {
+      "X-API-Key": "<partner-key>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "lead_id": 1,
+      "slot_id": 1,
+      "reason": "Confirmed Windsor budget"
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "state": "confirmed",
+      "reminder_due": "2026-12-20T04:15:02.120142+00:00"
+    }
+  },
+  "GET /api/v1/external/visits": {
+    "url": "/api/v1/external/visits",
+    "headers": {
+      "X-API-Key": "<partner-key>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "slot_id": 1,
+        "lead_id": 1,
+        "buyer": "Priya Sharma",
+        "representative": "Vikram Malhotra",
+        "project_id": "TIR-GHY",
+        "starts": "2026-12-20T04:30:02.120142+00:00",
+        "ends": "2026-12-20T05:30:02.120142+00:00",
+        "notes": "",
+        "state": "confirmed",
+        "reserved": "2026-12-18T17:19:05.526296+00:00",
+        "prior_id": null,
+        "reminder_due": "2026-12-20T04:15:02.120142+00:00",
+        "reminder_state": "pending",
+        "history": [
+          {
+            "visit_id": 1,
+            "id": 1,
+            "actor_id": 1,
+            "at": "2026-12-18T17:19:05.526296+00:00",
+            "action": "confirmed",
+            "reason": "Confirmed Windsor budget"
+          }
+        ]
+      }
+    ]
+  },
+  "PATCH /api/v1/external/visits/{visit_id}": {
+    "url": "/api/v1/external/visits/1",
+    "headers": {
+      "X-API-Key": "<partner-key>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "state": "cancelled",
+      "reason": "Buyer postponed tour"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "state": "cancelled"
+    }
+  },
+  "POST /api/v1/imports/leads": {
+    "url": "/api/v1/imports/leads?batch_id=5307c685-2c23-45ae-9387-42c29848612e",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "text/csv"
+    },
+    "body": "name,phone,email,project_id,campaign,source,sub_source,budget,configuration,timeline,notes\nIra Kapoor,+919000003000,ira.kapoor@example.com,TIR-GHY,Imperial Launch,Website,Project page,INR 1.45 crore,3 BHK,Within 6 months,\"Windsor, east-facing balcony\"\n",
+    "status": 200,
+    "response": {
+      "total": 1,
+      "new": 1,
+      "merged": 0,
+      "invalid": 0,
+      "conflict": 0,
+      "errors": []
+    }
+  },
+  "GET /api/v1/imports/leads/template": {
+    "url": "/api/v1/imports/leads/template",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": "\"name\",\"phone\",\"email\",\"project_id\",\"campaign\",\"source\",\"sub_source\",\"budget\",\"configuration\",\"timeline\",\"notes\"\r\n"
+  },
+  "POST /api/v1/imports/spend": {
+    "url": "/api/v1/imports/spend",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "text/csv"
+    },
+    "body": "source,date,amount\nWebsite,2026-12-01,600.00\n",
+    "status": 200,
+    "response": {
+      "inserted": 1,
+      "unchanged": 0,
+      "rejected": 0,
+      "errors": []
+    }
+  },
+  "GET /api/v1/integrations": {
+    "url": "/api/v1/integrations",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "scopes": [
+        "leads.read"
+      ],
+      "events": [
+        "lead.created"
+      ],
+      "targets": [
+        "http://receiver:8099/events"
+      ],
+      "keys": [
+        {
+          "id": 1,
+          "label": "Imperial portal",
+          "scopes": [
+            "leads.read"
+          ],
+          "revoked": false
+        }
+      ],
+      "hooks": [],
+      "deliveries": []
+    }
+  },
+  "PUT /api/v1/integrations/hooks": {
+    "url": "/api/v1/integrations/hooks",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "url": "http://receiver:8099/events",
+      "events": [
+        "lead.created"
+      ]
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "enabled": true
+    }
+  },
+  "POST /api/v1/integrations/hooks/{hook_id}/test": {
+    "url": "/api/v1/integrations/hooks/1/test",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>"
+    },
+    "status": 202,
+    "response": {
+      "event_id": 1
+    }
+  },
+  "POST /api/v1/integrations/keys": {
+    "url": "/api/v1/integrations/keys",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "label": "Imperial portal",
+      "scopes": [
+        "leads.read"
+      ]
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "key": "<redacted>"
+    }
+  },
+  "POST /api/v1/integrations/keys/{key_id}/revoke": {
+    "url": "/api/v1/integrations/keys/1/revoke",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>"
+    },
+    "status": 200,
+    "response": {
+      "revoked": true
+    }
+  },
+  "POST /api/v1/leads": {
+    "url": "/api/v1/leads",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "name": "Priya Sharma",
+      "phone": "+919000000017",
+      "email": "priya.sharma@example.com",
+      "project_id": "TIR-GHY",
+      "campaign": "Imperial Launch",
+      "source": "Website",
+      "sub_source": "Project page"
+    },
+    "status": 201,
+    "response": {
+      "result": "new",
+      "id": 1,
+      "submission_id": 1
+    }
+  },
+  "GET /api/v1/leads": {
+    "url": "/api/v1/leads?owner_id=3",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "total": 0,
+      "items": []
+    }
+  },
+  "GET /api/v1/leads/{lead_id}": {
+    "url": "/api/v1/leads/1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "name": "Priya Sharma",
+      "project_id": "TIR-GHY",
+      "created": "2026-12-18T17:17:06.333255+00:00",
+      "latest": "2026-12-18T17:17:06.333255+00:00",
+      "stage": "new",
+      "stage_version": 0,
+      "unit_code": null,
+      "owner_id": 3,
+      "version": 1,
+      "first_contact": null,
+      "response_seconds": null,
+      "alert_due": "2026-12-18T17:22:06.333255+00:00",
+      "replace_due": "2026-12-18T17:27:06.333255+00:00",
+      "alerted_at": null,
+      "escalation": null,
+      "contact_channel": null,
+      "contact_note": null,
+      "owner": "Vikram Malhotra",
+      "owner_active": true,
+      "campaign": "Imperial Launch",
+      "source": "Website",
+      "sub_source": "Project page",
+      "phone": "+919000000017",
+      "email": "priya.sharma@example.com",
+      "duplicates": 0,
+      "budget": "",
+      "configuration": "",
+      "timeline": "",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "phone",
+          "value": "+919000000017"
+        }
+      ]
+    }
+  },
+  "GET /api/v1/leads/{lead_id}/assignments": {
+    "url": "/api/v1/leads/1/assignments",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "lead_id": 1,
+        "version": 1,
+        "previous_id": null,
+        "rep_id": 3,
+        "actor_id": null,
+        "method": "initial",
+        "mode": "round_robin",
+        "reason": "New buyer",
+        "assigned_at": "2026-12-18T17:17:44.355301+00:00",
+        "actor": null,
+        "previous": null,
+        "representative": "Vikram Malhotra"
+      }
+    ]
+  },
+  "POST /api/v1/leads/{lead_id}/assignments": {
+    "url": "/api/v1/leads/1/assignments",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "rep_id": 4,
+      "reason": "Project expertise",
+      "version": 1
+    },
+    "status": 201,
+    "response": {
+      "id": 2,
+      "owner_id": 4,
+      "version": 2
+    }
+  },
+  "POST /api/v1/leads/{lead_id}/booking": {
+    "url": "/api/v1/leads/1/booking",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "unit_code": "T1-0504",
+      "reason": "Selected Windsor",
+      "stage_version": 6
+    },
+    "status": 200,
+    "response": {
+      "stage": "booked",
+      "unit_code": "T1-0504",
+      "allocated_at": "2026-12-20T06:00:00+00:00"
+    }
+  },
+  "POST /api/v1/leads/{lead_id}/contacts": {
+    "url": "/api/v1/leads/1/contacts",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "channel": "Phone",
+      "note": "Discussed buyer requirements"
+    },
+    "status": 200,
+    "response": {
+      "first_contact": "2026-12-18T17:17:08.068513+00:00",
+      "response_seconds": 0.467253
+    }
+  },
+  "GET /api/v1/leads/{lead_id}/events": {
+    "url": "/api/v1/leads/1/events",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "received": "2026-12-18T17:17:44.332880+00:00",
+        "origin": "manual",
+        "result": "new",
+        "fields": {
+          "name": "Priya Sharma",
+          "email": "priya.sharma@example.com",
+          "notes": "",
+          "phone": "+919000000017",
+          "budget": "",
+          "source": "Website",
+          "campaign": "Imperial Launch",
+          "timeline": "",
+          "project_id": "TIR-GHY",
+          "sub_source": "Project page",
+          "configuration": ""
+        }
+      }
+    ]
+  },
+  "POST /api/v1/leads/{lead_id}/stages": {
+    "url": "/api/v1/leads/1/stages",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "stage": "qualified",
+      "stage_version": 1,
+      "reason": "Budget verified"
+    },
+    "status": 200,
+    "response": {
+      "stage": "qualified",
+      "stage_version": 2,
+      "id": 2
+    }
+  },
+  "GET /api/v1/leads/{lead_id}/stages": {
+    "url": "/api/v1/leads/1/stages",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "previous": "new",
+        "stage": "contacted",
+        "at": "2026-12-18T17:17:44.422223+00:00",
+        "actor_id": 1,
+        "actor": "Rajiv Khanna",
+        "reason": "Confirmed interest",
+        "version": 1
+      }
+    ]
+  },
+  "POST /api/v1/leads/{lead_id}/tasks": {
+    "url": "/api/v1/leads/1/tasks",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "title": "Call Priya",
+      "description": "Confirm arrival",
+      "due": "2026-12-19T17:17:44.612164+00:00"
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "version": 1,
+      "state": "pending"
+    }
+  },
+  "POST /api/v1/login": {
+    "url": "/api/v1/login",
+    "headers": {
+      "X-Workspace": "local",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "email": "nandita.sharma.staff@example.com",
+      "password": "<redacted>"
+    },
+    "status": 200,
+    "response": {
+      "id": 2,
+      "name": "Nandita Sharma",
+      "role": "manager",
+      "email": "nandita.sharma.staff@example.com",
+      "expires": "2026-12-19T01:17:03.563074+00:00",
+      "csrf": "<session-csrf>"
+    }
+  },
+  "POST /api/v1/logout": {
+    "url": "/api/v1/logout",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>"
+    },
+    "status": 200,
+    "response": {
+      "signed_out": true
+    }
+  },
+  "GET /api/v1/notifications": {
+    "url": "/api/v1/notifications",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "unread": 0,
+      "matching_unread": 0,
+      "total": 0,
+      "limit": 40,
+      "offset": 0,
+      "has_more": false,
+      "categories": [],
+      "items": []
+    }
+  },
+  "POST /api/v1/notifications/read-all": {
+    "url": "/api/v1/notifications/read-all",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>"
+    },
+    "status": 200,
+    "response": {
+      "updated": 1
+    }
+  },
+  "PATCH /api/v1/notifications/{notice_id}": {
+    "url": "/api/v1/notifications/2?seen=true",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>"
+    },
+    "status": 200,
+    "response": {
+      "id": 2,
+      "seen": "2026-12-18T17:17:49.434004+00:00"
+    }
+  },
+  "GET /api/v1/projects": {
+    "url": "/api/v1/projects",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "name": "The Imperial Reserve, Guwahati",
+        "id": "TIR-GHY"
+      }
+    ]
+  },
+  "POST /api/v1/projects/{project_id}/slots": {
+    "url": "/api/v1/projects/TIR-GHY/slots",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "starts": "2026-12-20T10:00:02.120142+05:30",
+      "ends": "2026-12-20T11:00:02.120142+05:30",
+      "capacity": 1
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "starts": "2026-12-20T10:00:02.120142+05:30",
+      "ends": "2026-12-20T11:00:02.120142+05:30"
+    }
+  },
+  "GET /api/v1/projects/{project_id}/slots": {
+    "url": "/api/v1/projects/TIR-GHY/slots?day=2026-12-19",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "starts": "2026-12-19T03:30:00+00:00",
+        "ends": "2026-12-19T04:30:00+00:00",
+        "capacity": 3,
+        "reserved": 0,
+        "enabled": true,
+        "available": 3
+      }
+    ]
+  },
+  "GET /api/v1/projects/{project_id}/units": {
+    "url": "/api/v1/projects/TIR-GHY/units",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "code": "T1-0504",
+        "tower": "Windsor",
+        "configuration": "3 BHK",
+        "status": "available",
+        "lead_id": null,
+        "allocated_at": null
+      }
+    ]
+  },
+  "POST /api/v1/public/enquiries": {
+    "url": "/api/v1/public/enquiries",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "name": "Priya Sharma",
+      "phone": "+919000000017",
+      "email": "priya.sharma@example.com",
+      "project_id": "TIR-GHY",
+      "campaign": "Imperial Launch",
+      "source": "Website",
+      "sub_source": "Project page"
+    },
+    "status": 200,
+    "response": {
+      "result": "received"
+    }
+  },
+  "GET /api/v1/pulse": {
+    "url": "/api/v1/pulse",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "items": [],
+      "total": 0,
+      "open_count": 0,
+      "open_buyer_count": 0,
+      "missed_visit_recovery_count": 0,
+      "limit": 50,
+      "offset": 0,
+      "risk": {
+        "amount": 0.0,
+        "buyers": 0,
+        "available": true,
+        "basis": "No currently flagged buyers were acquired in the 30-day cohort (2026-11-19 to 2026-12-18, IST)"
+      },
+      "recovery": {
+        "open_tasks": 0,
+        "completed_tasks": 0,
+        "cancelled_tasks": 0,
+        "task_completion_rate": null,
+        "eligible_no_shows": 0,
+        "rescheduled_visits": 0,
+        "completed_recoveries": 0,
+        "conversion_rate": null,
+        "sample_size": 0
+      },
+      "thresholds": {
+        "stalled_days": 7
+      },
+      "as_of": "2026-12-18T17:17:15.235598+00:00"
+    }
+  },
+  "POST /api/v1/pulse/ai/assist": {
+    "url": "/api/v1/pulse/ai/assist",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "capability": "ask",
+      "question": "Summarize available data"
+    },
+    "status": 200,
+    "response": {
+      "available": false,
+      "state": "disabled",
+      "detail": "An administrator has not enabled AI. Deterministic Pulse remains available."
+    }
+  },
+  "PUT /api/v1/pulse/ai/preference": {
+    "url": "/api/v1/pulse/ai/preference",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "enabled": false
+    },
+    "status": 200,
+    "response": {
+      "enabled": false
+    }
+  },
+  "GET /api/v1/pulse/ai/preference": {
+    "url": "/api/v1/pulse/ai/preference",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "enabled": true
+    }
+  },
+  "GET /api/v1/pulse/ai/settings": {
+    "url": "/api/v1/pulse/ai/settings",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "enabled": false,
+      "provider": "ollama",
+      "base_url": "http://host.docker.internal:11434",
+      "model": "qwen3:1.7b",
+      "capabilities": {
+        "trace": false,
+        "guard": false,
+        "recover": false,
+        "insight": false,
+        "audit": false,
+        "ask": false
+      },
+      "daily_request_limit": 100,
+      "monthly_cost_limit_inr": null
+    }
+  },
+  "PUT /api/v1/pulse/ai/settings": {
+    "url": "/api/v1/pulse/ai/settings",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "enabled": true,
+      "provider": "ollama",
+      "base_url": "http://host.docker.internal:11434",
+      "model": "qwen3:1.7b",
+      "capabilities": {
+        "trace": true,
+        "guard": true,
+        "recover": true,
+        "insight": true,
+        "audit": true,
+        "ask": true
+      },
+      "daily_request_limit": 100,
+      "monthly_cost_limit_inr": null
+    },
+    "status": 200,
+    "response": {
+      "enabled": true,
+      "provider": "ollama",
+      "base_url": "http://host.docker.internal:11434",
+      "model": "qwen3:1.7b",
+      "capabilities": {
+        "ask": true,
+        "audit": true,
+        "guard": true,
+        "trace": true,
+        "insight": true,
+        "recover": true
+      },
+      "daily_request_limit": 100,
+      "monthly_cost_limit_inr": null
+    }
+  },
+  "GET /api/v1/pulse/ai/status": {
+    "url": "/api/v1/pulse/ai/status",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "configured": false,
+      "available": false,
+      "reason": "AI is disabled until an administrator configures it"
+    }
+  },
+  "GET /api/v1/pulse/ai/usage": {
+    "url": "/api/v1/pulse/ai/usage",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "window_days": 30,
+      "provider": "ollama",
+      "cost_basis": "Recorded direct provider charge. Local inference has no API fee; hardware and electricity are not measured.",
+      "capabilities": [
+        {
+          "capability": "cache_sum_regression",
+          "requests": 2,
+          "prompt_tokens": "<redacted>",
+          "completion_tokens": "<redacted>",
+          "recorded_cost_inr": 0.0,
+          "latency_ms_total": 24,
+          "cache_hits": 1
+        }
+      ],
+      "total_requests": 2,
+      "recorded_cost_inr": 0.0
+    }
+  },
+  "GET /api/v1/pulse/audit": {
+    "url": "/api/v1/pulse/audit",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "window_days": 30,
+      "thresholds": {
+        "slow_response_seconds": 3600,
+        "high_cost_inr_per_buyer": 50000,
+        "weak_stage_conversion": 0.2,
+        "minimum_response_sample": 5,
+        "minimum_visit_sample": 5,
+        "minimum_stage_sample": 5,
+        "minimum_cost_cohort": 5
+      },
+      "measures": [
+        {
+          "key": "<redacted>",
+          "label": "Average first response",
+          "value_seconds": null,
+          "sample_size": 0,
+          "previous_value_seconds": null,
+          "previous_sample_size": 0,
+          "period_days": 30,
+          "threshold_seconds": 3600,
+          "finding": "Insufficient recent response sample",
+          "action": null
+        }
+      ]
+    }
+  },
+  "GET /api/v1/pulse/buyers": {
+    "url": "/api/v1/pulse/buyers",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 7,
+        "name": "Aditi Baruah",
+        "stage": "new",
+        "project_id": "TIR-GHY"
+      }
+    ]
+  },
+  "POST /api/v1/pulse/interactions/{lead_id}": {
+    "url": "/api/v1/pulse/interactions/1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "kind": "Call",
+      "note": "Buyer requested a Saturday tour."
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "lead_id": 1,
+      "kind": "Call",
+      "note": "Buyer requested a Saturday tour.",
+      "actor_id": 3,
+      "at": "2026-12-18T17:17:08.091240+00:00"
+    }
+  },
+  "GET /api/v1/pulse/objections": {
+    "url": "/api/v1/pulse/objections",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "lead_id": 1,
+        "buyer": "Priya Sharma",
+        "project_id": "TIR-GHY",
+        "stage": "new",
+        "owner_id": 3,
+        "source": "Website",
+        "category": "Pricing",
+        "note": "Buyer needs a clearer payment schedule",
+        "status": "open",
+        "resolution": null,
+        "actor": "Rajiv Khanna",
+        "created_at": "2026-12-18T17:19:36.456826+00:00",
+        "resolved_at": null,
+        "history": [
+          {
+            "action": "recorded",
+            "note": "Buyer needs a clearer payment schedule",
+            "actor": "Rajiv Khanna",
+            "at": "2026-12-18T17:19:36.456826+00:00"
+          }
+        ]
+      }
+    ]
+  },
+  "GET /api/v1/pulse/objections/analytics": {
+    "url": "/api/v1/pulse/objections/analytics",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "total_objections": 1,
+      "unique_buyers": 1,
+      "by_category": [
+        {
+          "name": "Pricing",
+          "objections": 1,
+          "unique_buyers": 1
+        }
+      ],
+      "by_source": [
+        {
+          "name": "Website",
+          "objections": 1,
+          "unique_buyers": 1
+        }
+      ],
+      "by_project": [
+        {
+          "name": "TIR-GHY",
+          "objections": 1,
+          "unique_buyers": 1
+        }
+      ],
+      "by_stage": [
+        {
+          "name": "new",
+          "objections": 1,
+          "unique_buyers": 1
+        }
+      ],
+      "by_representative": [
+        {
+          "name": "Vikram Malhotra",
+          "objections": 1,
+          "unique_buyers": 1
+        }
+      ]
+    }
+  },
+  "POST /api/v1/pulse/objections/{lead_id}": {
+    "url": "/api/v1/pulse/objections/1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "category": "Pricing",
+      "note": "Buyer needs a clearer payment schedule"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "lead_id": 1,
+      "category": "Pricing",
+      "note": "Buyer needs a clearer payment schedule",
+      "status": "open",
+      "actor": "Rajiv Khanna",
+      "created_at": "2026-12-18T17:19:36.456826+00:00"
+    }
+  },
+  "PATCH /api/v1/pulse/objections/{objection_id}": {
+    "url": "/api/v1/pulse/objections/1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "resolution": "Shared the current instalment options"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "status": "resolved",
+      "resolution": "Shared the current instalment options",
+      "resolved_at": "2026-12-18T17:19:36.542285+00:00"
+    }
+  },
+  "PUT /api/v1/pulse/recommendations/{key}": {
+    "url": "/api/v1/pulse/recommendations/unanswered:1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "status": "resolved",
+      "note": "Called and recorded the first successful response"
+    },
+    "status": 200,
+    "response": {
+      "key": "unanswered:1",
+      "status": "resolved",
+      "note": "Called and recorded the first successful response"
+    }
+  },
+  "POST /api/v1/pulse/recover/{lead_id}": {
+    "url": "/api/v1/pulse/recover/1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "visit_id": 1,
+      "due": "2026-12-19T17:17:24.916918+00:00",
+      "description": "Agree a suitable replacement visit time"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "lead_id": 1,
+      "title": "Pulse recovery · visit 1",
+      "state": "pending",
+      "due": "2026-12-19T17:17:24.916918+00:00",
+      "version": 1
+    }
+  },
+  "POST /api/v1/pulse/recover/{lead_id}/reschedule": {
+    "url": "/api/v1/pulse/recover/1/reschedule",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "visit_id": 1,
+      "slot_id": 2,
+      "reason": "Buyer requested another viewing time",
+      "notes": "Replacement visit"
+    },
+    "status": 200,
+    "response": {
+      "id": 2,
+      "lead_id": 1,
+      "slot_id": 2,
+      "state": "confirmed",
+      "prior_id": 1,
+      "reminder_due": "2026-12-20T06:15:02.120142+00:00"
+    }
+  },
+  "PUT /api/v1/pulse/settings": {
+    "url": "/api/v1/pulse/settings",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "stalled_days": 7
+    },
+    "status": 200,
+    "response": {
+      "stalled_days": 7
+    }
+  },
+  "GET /api/v1/pulse/timeline/{lead_id}": {
+    "url": "/api/v1/pulse/timeline/1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "items": [
+        {
+          "at": "2026-12-18T17:19:35.248831+00:00",
+          "kind": "created",
+          "label": "Enquiry created",
+          "detail": "Website · Imperial Launch",
+          "actor": null
+        }
+      ],
+      "intervals": [
+        {
+          "from_event": "Enquiry created",
+          "to_event": "Repeat enquiry",
+          "seconds": 0
+        }
+      ]
+    }
+  },
+  "GET /api/v1/reference": {
+    "url": "/api/v1/reference",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "openapi": "3.1.0",
+      "info": {
+        "title": "Attract CRM",
+        "version": "0.1.0"
+      },
+      "paths": {
+        "/api/health": {
+          "get": {
+            "summary": "Health"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/v1/reports/funnel": {
+    "url": "/api/v1/reports/funnel?from=2020-01-01&to=2020-01-01",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "as_of": "2026-12-18T17:17:36.029687+00:00",
+      "sources": [
+        "Google Ads"
+      ],
+      "owners": [
+        {
+          "id": "5",
+          "name": "Aditya Bora"
+        }
+      ],
+      "total": {
+        "reached": {
+          "new": [
+            1
+          ],
+          "contacted": [
+            1
+          ],
+          "qualified": [
+            1
+          ],
+          "visit_booked": [
+            1
+          ],
+          "visit_done": [],
+          "booked": [],
+          "lost": [
+            1
+          ]
+        },
+        "current": {
+          "new": [
+            2
+          ],
+          "contacted": [],
+          "qualified": [],
+          "visit_booked": [],
+          "visit_done": [],
+          "booked": [],
+          "lost": [
+            1
+          ]
+        },
+        "conversion": {
+          "new": 1.0,
+          "contacted": 0.5,
+          "qualified": 1.0,
+          "visit_booked": 1.0,
+          "visit_done": 0.0,
+          "booked": null,
+          "lost": 0.5
+        },
+        "avg_seconds": 24.0,
+        "responded": 1,
+        "unanswered": 1
+      }
+    }
+  },
+  "GET /api/v1/reports/spend": {
+    "url": "/api/v1/reports/spend?from=2020-01-01&to=2020-01-01",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "as_of": "2026-12-18T17:17:31.440028+00:00",
+      "sources": [
+        "Google Ads"
+      ],
+      "total": {
+        "amount": 0.0,
+        "leads": 0,
+        "enquiries": 0,
+        "visits": 0,
+        "bookings": 0,
+        "cpl": null,
+        "cpv": null,
+        "cpb": null,
+        "coverage": 1,
+        "expected": 5
+      }
+    }
+  },
+  "GET /api/v1/representatives": {
+    "url": "/api/v1/representatives",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 3,
+        "name": "Vikram Malhotra",
+        "email": "vikram.malhotra.staff@example.com",
+        "active": true,
+        "buyers": 122
+      }
+    ]
+  },
+  "GET /api/v1/routing": {
+    "url": "/api/v1/routing",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "mode": "round_robin",
+      "version": 1,
+      "actors": [
+        {
+          "id": 1,
+          "name": "Rajiv Khanna",
+          "role": "admin"
+        }
+      ],
+      "global_ids": [
+        3
+      ],
+      "projects": {
+        "TIR-GHY": [
+          3
+        ]
+      },
+      "cursors": [
+        {
+          "project_id": "TIR-GHY",
+          "last_rep_id": null
+        }
+      ],
+      "representatives": [
+        {
+          "id": 3,
+          "name": "Vikram Malhotra",
+          "email": "vikram.malhotra.staff@example.com",
+          "active": true,
+          "buyers": 1
+        }
+      ],
+      "unassigned": 0
+    }
+  },
+  "PUT /api/v1/routing": {
+    "url": "/api/v1/routing",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "mode": "round_robin",
+      "version": 1,
+      "projects": {
+        "TIR-GHY": [
+          3
+        ]
+      },
+      "global_ids": [
+        3
+      ],
+      "active_ids": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "status": 200,
+    "response": {
+      "mode": "round_robin",
+      "version": 2
+    }
+  },
+  "GET /api/v1/session": {
+    "url": "/api/v1/session",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "name": "Rajiv Khanna",
+      "role": "admin",
+      "email": "rajiv.khanna.staff@example.com",
+      "expires": "2026-12-19T01:17:41.134026+00:00",
+      "csrf": "<session-csrf>"
+    }
+  },
+  "PATCH /api/v1/slots/{slot_id}": {
+    "url": "/api/v1/slots/1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "capacity": 3,
+      "enabled": true
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "capacity": 3,
+      "enabled": true
+    }
+  },
+  "GET /api/v1/stages": {
+    "url": "/api/v1/stages",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "stages": [
+        "new"
+      ]
+    }
+  },
+  "GET /api/v1/tasks": {
+    "url": "/api/v1/tasks?lead_id=1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "counts": {
+        "overdue": 0,
+        "today": 0,
+        "upcoming": 0,
+        "completed": 0,
+        "cancelled": 0
+      },
+      "items": []
+    }
+  },
+  "PATCH /api/v1/tasks/{task_id}": {
+    "url": "/api/v1/tasks/1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "action": "completed",
+      "version": 1
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "version": 2,
+      "state": "completed",
+      "closed_at": "2026-12-18T17:17:46.213108+00:00"
+    }
+  },
+  "GET /api/v1/templates/spend": {
+    "url": "/api/v1/templates/spend",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": "source,date,amount\r\n"
+  },
+  "PUT /api/v1/timers": {
+    "url": "/api/v1/timers",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "alert_seconds": 300,
+      "replace_seconds": 600
+    },
+    "status": 200,
+    "response": {
+      "alert_seconds": 300,
+      "replace_seconds": 600
+    }
+  },
+  "GET /api/v1/timers": {
+    "url": "/api/v1/timers",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "alert_seconds": 300,
+      "replace_seconds": 600
+    }
+  },
+  "GET /api/v1/visit-settings": {
+    "url": "/api/v1/visit-settings",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": {
+      "reminder_seconds": 900
+    }
+  },
+  "PUT /api/v1/visit-settings": {
+    "url": "/api/v1/visit-settings",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "reminder_seconds": 900
+    },
+    "status": 200,
+    "response": {
+      "reminder_seconds": 900
+    }
+  },
+  "POST /api/v1/visits": {
+    "url": "/api/v1/visits",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "lead_id": 1,
+      "slot_id": 1,
+      "reason": "Buyer confirmed the Windsor viewing",
+      "prior_id": null
+    },
+    "status": 201,
+    "response": {
+      "id": 1,
+      "state": "confirmed",
+      "reminder_due": "2026-12-20T04:15:02.120142+00:00"
+    }
+  },
+  "GET /api/v1/visits": {
+    "url": "/api/v1/visits",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>"
+    },
+    "status": 200,
+    "response": [
+      {
+        "id": 1,
+        "slot_id": 1,
+        "lead_id": 1,
+        "buyer": "Priya Sharma",
+        "representative": "Vikram Malhotra",
+        "project_id": "TIR-GHY",
+        "starts": "2026-12-20T04:30:02.120142+00:00",
+        "ends": "2026-12-20T05:30:02.120142+00:00",
+        "notes": "",
+        "state": "confirmed",
+        "reserved": "2026-12-18T17:17:44.580052+00:00",
+        "prior_id": null,
+        "reminder_due": "2026-12-20T04:15:02.120142+00:00",
+        "reminder_state": "pending",
+        "history": [
+          {
+            "visit_id": 1,
+            "id": 1,
+            "actor_id": 1,
+            "at": "2026-12-18T17:17:44.580052+00:00",
+            "action": "confirmed",
+            "reason": "Buyer confirmed the Windsor viewing"
+          }
+        ]
+      }
+    ]
+  },
+  "PATCH /api/v1/visits/{visit_id}": {
+    "url": "/api/v1/visits/1",
+    "headers": {
+      "X-Workspace": "local",
+      "Cookie": "attract_session=<session>",
+      "X-CSRF-Token": "<session-csrf>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "state": "cancelled",
+      "reason": "Buyer postponed tour"
+    },
+    "status": 200,
+    "response": {
+      "id": 1,
+      "state": "cancelled"
+    }
+  },
+  "POST /api/v1/whatsapp-simulator": {
+    "url": "/api/v1/whatsapp-simulator",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "conversation": "0004151",
+      "text": "START"
+    },
+    "status": 200,
+    "response": {
+      "reply": "Imperial Reserve visit booking. Reply YES to let the CRM use this number and your preferences to reserve a visit. Reply STOP anytime."
+    }
+  },
+  "GET /api/whatsapp/webhook": {
+    "url": "/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=<verification-token>&hub.challenge=12345",
+    "status": 200,
+    "response": "12345"
+  },
+  "POST /api/whatsapp/webhook": {
+    "url": "/api/whatsapp/webhook",
+    "headers": {
+      "X-Hub-Signature-256": "sha256=<HMAC of raw body>",
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "object": "whatsapp_business_account",
+      "entry": [
+        {
+          "changes": [
+            {
+              "field": "messages",
+              "value": {
+                "metadata": {
+                  "phone_number_id": "12345"
+                },
+                "messages": [
+                  {
+                    "from": "919000000017",
+                    "id": "wamid.example",
+                    "type": "text",
+                    "text": {
+                      "body": "START"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "status": 200,
+    "response": {
+      "received": true
+    }
+  }
+}

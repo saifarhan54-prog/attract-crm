@@ -1,5 +1,22 @@
 # Attract CRM — final technical and security audit
 
+## Assessment verification on 18 December 2026
+
+The current handoff was checked against sections 03 to 07 of the local assessment. The original audit below describes an earlier checkpoint. Its PDF availability and open items reflect that date.
+
+| Review area | Evidence from the isolated installation |
+|---|---|
+| Setup | The [README command](../README.md#start-on-windows) ran in 79 seconds with cached dependencies on a fresh volume, alternate loopback ports and a separate image tag. Cold download time depends on connectivity. The seed loaded 486 buyers, 507 enquiries and 155 spend records. |
+| Capture and routing | The [rehearsal batch](../seed_data/rehearsal.csv) returned four new and one merged. Four different owners were assigned and the first buyer retained both enquiries. [Routing tests](../backend/tests/test_routing.py) also cover returning ownership. |
+| Background work | The real worker produced both a manager alert and a reassignment for an untouched buyer. Another buyer progressed through recorded contact, qualification, reservation, reminder, completion and allocation of T1-0504. |
+| Spend | The report returned all five sources. After one completed tour and allocation, Website showed INR 25,905 per visited buyer and per booked buyer. The other sources had no completed visits in this fresh workspace. Those rates were null. |
+| Connectivity | The isolated local receiver accepted all five business event types. [Partner tests](../backend/tests/test_integrations.py) exercise the scoped key, replay and revocation behavior. [Reference checks](../backend/tests/test_reference.py) compare the example catalogue with the registered operations. |
+| Usability | The administrator signed in and searched the API reference in Edge. The expanded partner request fit 390 and 1280 pixel viewports. The business workflow above was checked via HTTP with PostgreSQL and the worker. |
+
+No live Meta delivery, remote repository sharing or video recording is claimed. The [WhatsApp simulator](WHATSAPP_DEMO.md) exercises booking locally. The Meta callback and outbound replies use fake transport in tests. Optional live Ollama benchmarks are separate from the default suite.
+
+## Historical audit
+
 **Checkpoint audited:** `4024f162b667fa515ea6600cba7ef9f5f0316f5b`; Module 12-B verification at `2b5a598` worktree plus documented changes.
 
 **Review type:** implementation/security audit followed by isolated Module 12-B verification. Primary CRM data was inspected read-only; all browser mutations used the disposable verification database.
