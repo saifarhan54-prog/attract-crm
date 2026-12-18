@@ -427,7 +427,11 @@ async function main() {
     const reminderSlot = await createSlot(120)
     const reminderVisit = await book(reminderLead, reminderSlot)
     const adminCookie = await browserCookie(adminContext)
-    assert.ok(adminCookie)
+    const noticeContext = await browser.newContext()
+    const noticePage = await noticeContext.newPage()
+    await login(noticePage, "nandita.sharma.staff@example.com")
+    const managerCookie = await browserCookie(noticeContext)
+    assert.ok(adminCookie && managerCookie)
     await browser.close() // worker must perform the next work with no browser open
     restartWorker()
     const timerDeadline = Date.now() + 115000
@@ -436,7 +440,7 @@ async function main() {
     let reminderVisits
     while (Date.now() < timerDeadline) {
       unattendedAfter = await nodeApi(adminCookie, `leads/${unattended.id}`)
-      notices = await nodeApi(adminCookie, "notifications")
+      notices = await nodeApi(managerCookie, "notifications")
       reminderVisits = await nodeApi(adminCookie, `visits?lead_id=${reminderLead.id}`)
       const sawAlert = notices.data.items.some((notice) => notice.lead_id === unattended.id && notice.kind === "alert")
       const reassigned = unattendedAfter.data.escalation === "reassigned" && unattendedAfter.data.owner_id !== unattendedOwner
@@ -460,11 +464,11 @@ async function main() {
     await login(managerPage, "nandita.sharma.staff@example.com")
     await managerPage.goto(WEB + "/notifications")
     const alertRow = managerPage.locator("article").filter({ hasText: unattendedData.name }).filter({ hasText: "First response deadline missed" })
-    await alertRow.getByRole("button", { name: "Mark read" }).click()
-    await alertRow.getByRole("button", { name: "Mark unread" }).waitFor()
+    await alertRow.getByRole("button", { name: "Mark " + unattendedData.name + " notification read", exact: true }).click()
+    await alertRow.getByRole("button", { name: "Mark " + unattendedData.name + " notification unread", exact: true }).waitFor()
     await managerPage.reload()
     const reloadedAlert = managerPage.locator("article").filter({ hasText: unattendedData.name }).filter({ hasText: "First response deadline missed" })
-    await reloadedAlert.getByRole("button", { name: "Mark unread" }).waitFor()
+    await reloadedAlert.getByRole("button", { name: "Mark " + unattendedData.name + " notification unread", exact: true }).waitFor()
     const persistedNotice = await api(managerPage, "notifications")
     assert.ok(persistedNotice.data.items.some((notice) => notice.lead_id === unattended.id && notice.kind === "alert" && notice.seen))
     await managerContext.close()
