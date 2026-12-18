@@ -20,6 +20,41 @@ type AssistResult = {
   }
 }
 
+type AskTurn = { question: string } & (
+  | { answer: NonNullable<AssistResult["result"]> }
+  | { status: string }
+)
+
+// HTTP errors arrive as the gateway's detail text. A 200 can also carry a
+// structured reason instead of an answer.
+function assistStatus({ state, detail }: Pick<AssistResult, "state" | "detail">): string {
+  const busy = "Pulse AI is busy. Please retry shortly."
+  const timeout = "Pulse AI timed out. Please try again."
+  const rejected = "Pulse couldn't verify the AI output, so it was withheld."
+  switch (state) {
+    case "disabled": return "An administrator has disabled AI assistance."
+    case "capability_disabled": return "An administrator has disabled this feature."
+    case "employee_disabled": return "AI is off for your account. Check your personal setting in Pulse."
+    case "insufficient_data":
+    case "no_evidence": return detail || "There isn't enough recorded evidence to answer this question."
+    case "busy": return busy
+    case "timeout": return timeout
+    case "rejected":
+    case "validation_failed": return rejected
+  }
+  const message = detail?.trim() || ""
+  if (/failed validation or is unavailable|failed or timed out/i.test(message)) return message
+  if (/busy/i.test(message)) return busy
+  if (/time limit|timed? ?out/i.test(message)) return timeout
+  if (/inconsistent|denied recorded|without eligible/i.test(message)) return rejected
+  if (/not cited|not present in a recorded statement|provider (cited|did not cite|omitted)/i.test(message)) return rejected
+  if (/structured content|required structure|validation|rejected/i.test(message)) return rejected
+  if (state === "unavailable" || /unavailable|failed to fetch|local inference failed/i.test(message)) {
+    return "Pulse AI is unavailable. Please try again later."
+  }
+  return message || "Pulse couldn't provide an answer. Please try again."
+}
+
 let preferenceValue: boolean | undefined
 let preferenceLoad: Promise<boolean> | undefined
 function loadPreference(): Promise<boolean> {
@@ -92,7 +127,7 @@ export function PulseAssist({
   const [busy, setBusy] = useState(false)
   const [preferenceReady, setPreferenceReady] = useState(false)
   const [employeeEnabled, setEmployeeEnabled] = useState(false)
-  const [history, setHistory] = useState<Array<{question:string; response?:AssistResult; error?:string}>>([])
+  const [history, setHistory] = useState<AskTurn[]>([])
   const [copied, setCopied] = useState(false)
   const suggestions = staff.role === "admin"
     ? ["Which recorded stage has the largest drop-off?", "Which acquisition sources have the highest cost per buyer?"]
@@ -119,20 +154,19 @@ export function PulseAssist({
     setError("")
     setResponse(undefined)
     try {
-      const result = await post("pulse/ai/assist", { capability, lead_id: leadId, question: question || undefined })
-      setResponse(result)
-      if (capability === "ask") setHistory((items) => [...items, { question, response: result }])
+      const reply: AssistResult = await post("pulse/ai/assist", { capability, lead_id: leadId, question: question || undefined })
+      if (capability === "ask") {
+        const turn: AskTurn = reply.available && reply.result
+          ? { question, answer: reply.result }
+          : { question, status: assistStatus(reply) }
+        setHistory((items) => [...items, turn])
+      } else {
+        setResponse(reply)
+      }
     } catch (e) {
-      const message = (e as Error).message
-      const friendly = /citation|evidence|verify|validation/i.test(message)
-        ? "Pulse couldn't verify this AI answer. Your recorded CRM insights are still available."
-        : /disabled|not enabled|policy/i.test(message)
-          ? "AI assistance is disabled by administrator policy. Your recorded CRM insights are still available."
-        : /busy|timeout|temporar|provider|503/i.test(message)
-          ? "The AI provider is busy or unavailable. Your recorded CRM insights are still available; you can retry."
-          : message
-      setError(friendly)
-      if (capability === "ask") setHistory((items) => [...items, { question, error: friendly }])
+      const status = assistStatus({ detail: (e as Error).message })
+      if (capability === "ask") setHistory((items) => [...items, { question, status }])
+      else setError(status)
     } finally {
       setBusy(false)
     }
@@ -156,10 +190,10 @@ export function PulseAssist({
       </form>
       {preferenceReady && !employeeEnabled && <p role="status" className="pulse-ai-state">AI is off for your account. You can change this in the Pulse Action Centre.</p>}
       {error && <p role="alert" className="error">{error}</p>}
-      {response && !response.available && (
-        <p role="status" className="pulse-ai-state"><CircleHelp size={16} /> {response.state === "disabled" ? "AI is disabled by administrator policy. Your recorded CRM insights remain available." : response.state === "busy" ? "Pulse AI is busy. Please wait a moment and retry." : "AI provider is unavailable or could not verify a response. Your recorded CRM insights remain available."}</p>
+      {response && (!response.available || !response.result) && (
+        <p role="status" className="pulse-ai-state"><CircleHelp size={16} /> {assistStatus(response)}</p>
       )}
-      {response?.result && capability !== "ask" && (
+      {response?.available && response.result && (
         <div className="pulse-ai-result" role="status">
           <strong>{response.result.summary}</strong>
           <button type="button" className="secondary" onClick={()=>{const text=[response.result!.summary,...response.result!.findings.map(f=>f.statement),"Evidence: "+response.result!.evidence_ids.join(", ")].join("\n");void navigator.clipboard.writeText(text).then(()=>setCopied(true))}}><Copy size={15}/>{copied?"Copied":"Copy answer"}</button>
@@ -172,8 +206,44 @@ export function PulseAssist({
           <p><LockKeyhole size={14} /> Drafts and summaries are not sent to buyers and do not change CRM records.</p>
         </div>
       )}
-      {capability === "ask" && history.length > 0 && <ol className="ask-history" aria-label="This page's Ask Pulse history">{history.map((turn,index)=><li key={`${index}-${turn.question}`}><b>You asked</b><p>{turn.question}</p>{turn.response?.result&&<div><div className="ask-answer-heading"><b>Pulse · independently grounded answer</b><button type="button" className="secondary" onClick={()=>void navigator.clipboard.writeText([turn.response!.result!.summary,...turn.response!.result!.findings.map(f=>f.statement),"Evidence: "+turn.response!.result!.evidence_ids.join(", ")].join("\n"))}><Copy size={14}/>Copy</button></div><p>{turn.response.result.summary}</p>{turn.response.result.findings.map((f,i)=><p key={i}>{f.statement}</p>)}<small>Evidence references: {turn.response.result.evidence_ids.join(", ")||turn.response.result.findings.flatMap(f=>f.evidence_ids).join(", ")}</small></div>}{turn.error&&<p role="status" className="pulse-ai-state">{turn.error}</p>}</li>)}</ol>}
+      {capability === "ask" && history.length > 0 && (
+        <ol className="ask-history" aria-label="This page's Ask Pulse history" aria-live="polite">
+          {history.map((turn, index) => (
+            <li key={index}>
+              <b>You asked</b>
+              <p>{turn.question}</p>
+              {"status" in turn ? (
+                <p className="pulse-ai-state"><CircleHelp size={16} /> {turn.status}</p>
+              ) : (
+                <AskAnswer answer={turn.answer} />
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
+  )
+}
+
+function AskAnswer({ answer }: { answer: NonNullable<AssistResult["result"]> }) {
+  const references = answer.evidence_ids.length
+    ? answer.evidence_ids
+    : answer.findings.flatMap(finding => finding.evidence_ids)
+  const copy = () => navigator.clipboard.writeText([
+    answer.summary,
+    ...answer.findings.map(finding => finding.statement),
+    "Evidence: " + references.join(", "),
+  ].join("\n"))
+  return (
+    <div>
+      <div className="ask-answer-heading">
+        <b>Pulse · independently grounded answer</b>
+        <button type="button" className="secondary" onClick={() => void copy()}><Copy size={14} />Copy</button>
+      </div>
+      <p>{answer.summary}</p>
+      {answer.findings.map((finding, index) => <p key={index}>{finding.statement}</p>)}
+      <small>Evidence references: {references.join(", ")}</small>
+    </div>
   )
 }
 
