@@ -69,10 +69,20 @@ async function run() {
       if (json.available) assert.match(await turn.innerText(), /Recorded visit reviewed\.\s+Visit completed\./)
     }
     await page.getByRole("button", { name: /Business Insights · Audit/ }).click()
+    await page.getByText("Prepare optional AI briefing", { exact: true }).click()
     const detail = "No recorded visits match this period."
     reply = { json: { available: false, state: "insufficient_data", detail } }
     await page.getByRole("button", { name: "Prepare executive briefing" }).click()
     await page.getByText(detail, { exact: true }).waitFor()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole("button", { name: /Ask Pulse · AI/ }).click()
+    assert.equal(await history.getByRole("listitem").count(), cases.length)
+    assert.match(await history.getByRole("listitem").first().innerText(), /unavailable/i)
+    assert.match(await history.getByRole("listitem").last().innerText(), /Evidence references: visit:1/)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+    const composer = page.getByLabel("Ask about your accessible CRM records")
+    assert((await history.boundingBox()).y < (await composer.boundingBox()).y)
+    await page.screenshot({ path: "tmp/browser/pulse-workspace-ask-history-390.png", fullPage: true })
     await page.goto(web + "/buyers?buyer=445")
     const guardDetail = "No current recorded risk signal meets the Guard rules."
     reply = { json: { available: false, state: "insufficient_data", detail: guardDetail } }

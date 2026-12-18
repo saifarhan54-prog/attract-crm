@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Bot, CircleHelp, Copy, LockKeyhole, RefreshCw, Save, Sparkles } from "lucide-react"
 import { post, request, staff } from "./api"
 
@@ -116,10 +116,12 @@ export function PulseAssist({
   leadId,
   capability,
   title,
+  settings,
 }: {
   leadId?: number
   capability: Capability
   title: string
+  settings?: ReactNode
 }) {
   const [question, setQuestion] = useState("")
   const [response, setResponse] = useState<AssistResult>()
@@ -129,6 +131,12 @@ export function PulseAssist({
   const [employeeEnabled, setEmployeeEnabled] = useState(false)
   const [history, setHistory] = useState<AskTurn[]>([])
   const [copied, setCopied] = useState(false)
+  const transcript = useRef<HTMLDivElement>(null)
+  const isAsk = capability === "ask"
+  useEffect(() => {
+    const panel = transcript.current
+    if (panel) panel.scrollTop = panel.scrollHeight
+  }, [history.length, busy])
   const suggestions = staff.role === "admin"
     ? ["Which recorded stage has the largest drop-off?", "Which acquisition sources have the highest cost per buyer?"]
     : staff.role === "manager"
@@ -149,7 +157,7 @@ export function PulseAssist({
   }, [])
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!preferenceReady || !employeeEnabled) return
+    if (busy || !preferenceReady || !employeeEnabled || (isAsk && question.trim().length < 3)) return
     setBusy(true)
     setError("")
     setResponse(undefined)
@@ -172,24 +180,48 @@ export function PulseAssist({
     }
   }
   return (
-    <section className="panel pulse-ai-assist">
+    <section className={`panel pulse-ai-assist ${isAsk ? "pulse-ask-assist" : ""}`}>
       <div className="bar">
-        <div><h3><Sparkles size={17} /> {title}</h3><p>Read-only and grounded in records you can access. Each question is answered independently.</p></div>
+        <div><h3><Sparkles size={17} /> {title}</h3><p>{isAsk ? "Read-only answers from accessible CRM records. Each question is independent." : "Read-only and grounded in records you can access."}</p></div>
       </div>
-      {capability === "ask" && <div className="ask-suggestions" aria-label="Suggested questions">{suggestions.map((item)=><button className="secondary" key={item} type="button" onClick={()=>setQuestion(item)}>{item}</button>)}</div>}
-      <form onSubmit={(e) => void submit(e)}>
+      {settings && <details className="ask-settings"><summary>AI preference</summary>{settings}</details>}
+      {isAsk && (
+        <div className="ask-transcript" ref={transcript} tabIndex={0} aria-label="Ask Pulse transcript">
+          {history.length === 0 && !busy && <div className="ask-welcome">
+            <h4>What would you like to review?</h4>
+            <p>Choose a suggested question or enter your own.</p>
+            <div className="ask-suggestions" aria-label="Suggested questions">
+              {suggestions.map(item => <button className="secondary" key={item} type="button" disabled={busy} onClick={() => setQuestion(item)}>{item}</button>)}
+            </div>
+          </div>}
+          <ol className="ask-history" aria-label="This page's Ask Pulse history" aria-live="polite">
+            {history.map((turn, index) => (
+              <li key={index}>
+                <div className="ask-question"><b>You asked</b><p>{turn.question}</p></div>
+                {"status" in turn
+                  ? <p className="pulse-ai-state"><CircleHelp size={16} /> {turn.status}</p>
+                  : <AskAnswer answer={turn.answer} />}
+              </li>
+            ))}
+          </ol>
+          {busy && <div className="ask-pending" role="status"><b>You asked</b><p>{question}</p><p>Checking grounded evidence…</p></div>}
+        </div>
+      )}
+      <form onSubmit={(e) => void submit(e)} className={isAsk ? "ask-composer" : undefined}>
+        {isAsk && preferenceReady && !employeeEnabled && <p role="status" className="pulse-ai-state">AI is off for your account. Open AI preference above to change it.</p>}
+        {isAsk && error && <p role="alert" className="error">{error}</p>}
         {(capability === "ask" || capability === "audit") && (
           <label>
             {capability === "ask" ? "Ask about your accessible CRM records" : "Briefing focus (optional)"}
-            {capability === "ask" ? <textarea value={question} onChange={(e) => setQuestion(e.target.value)} minLength={3} maxLength={600} required rows={3} placeholder="Ask about buyers, visits, follow-ups or pipeline measures…" /> : <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={600} placeholder="For example, what recorded factors appear in overdue follow-ups?" />}
+            {isAsk ? <textarea value={question} onChange={(e) => setQuestion(e.target.value)} disabled={busy} minLength={3} maxLength={600} required rows={3} placeholder="Ask about buyers, visits, follow-ups or pipeline measures…" /> : <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={600} placeholder="For example, what recorded factors appear in overdue follow-ups?" />}
           </label>
         )}
-        <button className="secondary" disabled={busy || !preferenceReady || !employeeEnabled || (capability !== "ask" && capability !== "audit" && !leadId)}>
+        <button className={isAsk ? "primary" : "secondary"} disabled={busy || !preferenceReady || !employeeEnabled || (isAsk && question.trim().length < 3) || (capability !== "ask" && capability !== "audit" && !leadId)}>
           <Bot size={16} /> {busy ? "Checking grounded evidence…" : capability === "recover" ? "Prepare reviewable draft" : capability === "insight" ? "Suggest an objection extraction" : capability === "guard" ? "Explain recorded risk" : capability === "trace" ? "Summarize recorded journey" : capability === "audit" ? "Prepare executive briefing" : "Ask Pulse"}
         </button>
       </form>
-      {preferenceReady && !employeeEnabled && <p role="status" className="pulse-ai-state">AI is off for your account. You can change this in the Pulse Action Centre.</p>}
-      {error && <p role="alert" className="error">{error}</p>}
+      {!isAsk && preferenceReady && !employeeEnabled && <p role="status" className="pulse-ai-state">AI is off for your account. You can change this in the Pulse Action Centre.</p>}
+      {!isAsk && error && <p role="alert" className="error">{error}</p>}
       {response && (!response.available || !response.result) && (
         <p role="status" className="pulse-ai-state"><CircleHelp size={16} /> {assistStatus(response)}</p>
       )}
@@ -205,21 +237,6 @@ export function PulseAssist({
           {response.result.limitations.map((limitation, index) => <small key={index}>Limitation: {limitation}</small>)}
           <p><LockKeyhole size={14} /> Drafts and summaries are not sent to buyers and do not change CRM records.</p>
         </div>
-      )}
-      {capability === "ask" && history.length > 0 && (
-        <ol className="ask-history" aria-label="This page's Ask Pulse history" aria-live="polite">
-          {history.map((turn, index) => (
-            <li key={index}>
-              <b>You asked</b>
-              <p>{turn.question}</p>
-              {"status" in turn ? (
-                <p className="pulse-ai-state"><CircleHelp size={16} /> {turn.status}</p>
-              ) : (
-                <AskAnswer answer={turn.answer} />
-              )}
-            </li>
-          ))}
-        </ol>
       )}
     </section>
   )
@@ -241,8 +258,9 @@ function AskAnswer({ answer }: { answer: NonNullable<AssistResult["result"]> }) 
         <button type="button" className="secondary" onClick={() => void copy()}><Copy size={14} />Copy</button>
       </div>
       <p>{answer.summary}</p>
-      {answer.findings.map((finding, index) => <p key={index}>{finding.statement}</p>)}
+      {answer.findings.map((finding, index) => <p key={index}>{finding.statement} <small>Evidence: {finding.evidence_ids.join(", ")}</small></p>)}
       <small>Evidence references: {references.join(", ")}</small>
+      {answer.limitations.map((limitation, index) => <small key={index}>Limitation: {limitation}</small>)}
     </div>
   )
 }
