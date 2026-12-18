@@ -291,6 +291,12 @@ function Inventory({ project }: { project: Project }) {
         </select>
         <p role="status">{shown.length} of {units.length} units · {available} available · {units.length - available} booked</p>
       </div>
+      {units.length > 0 && (
+        <div className="inventory-share" aria-hidden="true">
+          <span title={available + " available"} style={{ width: available / units.length * 100 + "%" }} />
+          <span title={(units.length - available) + " booked"} style={{ width: (units.length - available) / units.length * 100 + "%" }} />
+        </div>
+      )}
       <ul>
         {shown.map(unit => (
           <li key={unit.code}>

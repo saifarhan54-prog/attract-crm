@@ -129,3 +129,7 @@
     border-radius: 8px;
   }
 }
+
+.inventory-share { display: flex; height: .45rem; border-radius: 1rem; overflow: hidden; margin: .25rem 0 .65rem; }
+.inventory-share > span:first-child { background: #347864; }
+.inventory-share > span:last-child { background: var(--crm-plum, #493bbb); }
