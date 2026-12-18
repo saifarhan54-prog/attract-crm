@@ -474,7 +474,25 @@ def _audit_metrics(question: str, terms: dict[str, str]) -> set[str]:
         "response": r"\bresponses?\b|\bfirst contact\b|\brepl(?:y|ies)\b",
         "unanswered": r"\bunanswered\b|\bno (?:first )?response\b|\bunresponded\b",
     }
-    return {key for key, pattern in patterns.items() if re.search(pattern, question, re.I)}
+    selected = {key for key, pattern in patterns.items() if re.search(pattern, question, re.I)}
+    missing_response = re.search(
+        r"\b(?:missing|pending|outstanding|awaiting)\s+(?:a\s+)?(?:first\s+)?(?:responses?|repl(?:y|ies))\b"
+        r"|\b(?:first\s+)?(?:responses?|repl(?:y|ies))\s+(?:(?:is|are|were|was|still|remain|remains)\s+)*"
+        r"(?:missing|pending|outstanding|unrecorded|not\s+(?:sent|recorded))\b"
+        r"|\b(?:unanswered|unresponded|no (?:first )?response)\b",
+        question,
+        re.I,
+    )
+    if missing_response:
+        selected.add("unanswered")
+        if not re.search(
+            r"\b(?:minutes?|seconds?|duration|latency|average|median|sla|threshold)\b"
+            r"|\b(?:response time|time to (?:first )?respond|how (?:fast|quickly|long))\b",
+            question,
+            re.I,
+        ):
+            selected.discard("response")
+    return selected
 
 
 def _context(db: Session, request: AssistRequest) -> tuple[dict, set[str]]:

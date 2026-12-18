@@ -388,6 +388,12 @@ def test_audit_focus_scopes_metrics_and_preserves_visit_counts(client, store, ac
     assert "previous_sample_size" in brief(client, "Compare visits with the prior period")["metric:visits"]
     work = brief(client, "Brief the factors recorded for unanswered enquiries and follow-ups.")
     assert set(work) == {"metric:unanswered", "metric:followups"}
+    missing = brief(client, "How many first responses are still missing and how many follow-ups are overdue?")
+    assert set(missing) == {"metric:unanswered", "metric:followups"}
+    replies = brief(client, "How many first replies remain unrecorded, and what is the number of overdue follow-ups?")
+    assert set(replies) == {"metric:unanswered", "metric:followups"}
+    timed = brief(client, "How many first responses are missing and what is the average response time?")
+    assert set(timed) == {"metric:unanswered", "metric:response"}
     for question in (None, "Where should we focus?", "Overall briefing including visits"):
         broad = brief(outsider, question)
         assert len(broad) == 7
