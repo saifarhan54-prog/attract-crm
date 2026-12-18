@@ -30,6 +30,10 @@ Open [Attract CRM](http://127.0.0.1:5173/login). Open the private `.env.staff` f
 
 The staff script generates random passwords on the first run, reuses them on later runs and provisions only these six seeded staff. Keep the file private and out of Git. To rotate one password, replace that value with a new random secret of at least 20 characters and rerun the staff script. Changing a password invalidates that account's sessions. Generating a new file resets all six. No password is bundled with the browser. Use only on a trusted local machine.
 
+## Optional broker and WhatsApp bonuses
+
+Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-bonuses.ps1` from the repository root after the base CRM is set up. Both bonuses use the existing core database and its fictional buyer records. No separate bonus database or seed is started. Broker passwords are stored locally in ignored `.env.broker`; the text-only WhatsApp simulator is at [WhatsApp simulator](http://127.0.0.1:5173/whatsapp), and the broker login is at [Broker portal](http://127.0.0.1:5173/broker). Live WhatsApp remains disabled. See [broker instructions](docs/BROKER_PORTAL.md) and [WhatsApp setup](docs/WHATSAPP_DEMO.md).
+
 See [permissions](docs/BUSINESS_RULES.md#module-8-permissions) for access rules. The public enquiry form needs no staff cookie.
 
 ## Try lead capture
@@ -140,4 +144,4 @@ Settings report recorded requests, provider-reported tokens and direct provider 
 
 ### Optional broker portal (X1)
 
-The [broker portal demo](docs/BROKER_PORTAL.md) runs on a separate Compose project and fictional data. It is not needed for the core CRM setup.
+The [broker portal](docs/BROKER_PORTAL.md) and [WhatsApp booking simulator](docs/WHATSAPP_DEMO.md) run inside the core CRM and share its fictional data.

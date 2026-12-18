@@ -1,31 +1,27 @@
-# WhatsApp booking bonus (X2)
+# Shared CRM bonus simulation
 
-This is an optional, text-only booking flow for the fictional Imperial Reserve project. The local simulator uses the isolated `attract-crm-whatsapp-demo` Compose project, database `attract_whatsapp_demo`, and loopback ports 15178 (UI) and 18007 (API). Its data volume is `attract-crm-whatsapp-demo_whatsapp-data`. It uses the same CRM intake, lead deduplication, qualification and visit booking services as staff workflows. Capacity is checked again when the buyer selects a slot; a full slot returns fresh alternatives. The simulator does not send WhatsApp messages.
+Broker referrals and WhatsApp booking run inside the core CRM workspace. Both use the existing CRM database `attract` on `attract-crm_data`, with its fictional buyers, staff, project, units and calendar. Setup does not create or load another customer dataset. WhatsApp uses the normal intake, identity deduplication, qualification and booking services; it offers genuinely free future capacity and checks again when the buyer selects. Its local simulator sends no WhatsApp messages.
 
-## Run the local simulator
+## Start the shared simulation
 
-From the project root in PowerShell, with Docker Desktop running:
-
-```powershell
-./scripts/setup-whatsapp-demo.ps1
-```
-
-Open <http://127.0.0.1:15178/whatsapp>. The clearly marked simulator begins with a fictional buyer. For staff verification, sign in at <http://127.0.0.1:15178/> with the fictional seeded staff accounts using the local `.env.whatsapp-demo.staff` file, then open Buyers or Calendar. The setup script creates a separate database password in `.env.whatsapp-demo` and staff passwords in `.env.whatsapp-demo.staff`; it never prints them. Both files are ignored by Git. The dedicated stack can be stopped with:
+Run this in PowerShell from the project root (Docker Desktop must be running):
 
 ```powershell
-docker compose --env-file .env.whatsapp-demo -f compose.whatsapp.yaml -p attract-crm-whatsapp-demo stop
+./scripts/setup-bonuses.ps1
 ```
 
-The feature is optional and disabled unless `WHATSAPP_ENABLED=true`; the demo Compose file sets only `WHATSAPP_SIMULATOR=true`. Do not add live Meta secrets to Compose or commit them.
+Open the core CRM at <http://127.0.0.1:5173/>. Open the WhatsApp text simulator at <http://127.0.0.1:5173/whatsapp>. Open the broker portal at <http://127.0.0.1:5173/broker>. Use `.env.staff` for staff passwords and `.env.broker` for broker passwords; those local files are ignored by Git and setup never prints their secrets. Existing core buyers are preserved. Setup seeds fictional buyers only when the core database has none.
 
-## Connect a Meta test number yourself
+Live WhatsApp is explicitly off in the core Compose configuration. The local simulator flag enables only the browser demo; it never sends Meta messages.
 
-This requires your own Meta developer account, a WhatsApp Business test number, an approved test recipient, and a temporary HTTPS callback URL. No account, number, public tunnel, or real message is created by this project. Keep `WHATSAPP_ENABLED` unset while exploring the local simulator.
+## Connect your own Meta test number later
 
-1. In Meta's WhatsApp API setup, add your own phone as a test recipient and note the test phone number ID, app secret, temporary access token, and webhook verify token. Store these only in a private local environment or secret manager; do not paste them into chat or commit them.
-2. Run this isolated API on a machine you control and expose only port 18007 through a temporary HTTPS tunnel you start yourself. Do not expose the staff UI or core API. The callback path is `/api/whatsapp/webhook`.
-3. In your Meta app's WhatsApp webhook configuration, subscribe to the `messages` field and set the callback URL to `https://<your-temporary-host>/api/whatsapp/webhook`. Use the same private verify token in `WHATSAPP_VERIFY_TOKEN`.
-4. Provide `WHATSAPP_ENABLED=true`, `WHATSAPP_APP_SECRET`, `WHATSAPP_PHONE_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_GRAPH_VERSION` (for example the current version displayed by Meta), and `WHATSAPP_TEST_RECIPIENTS` (comma-separated country-code digits) only to the isolated API process. Restart that process, complete Meta's challenge verification, and confirm the registered test recipient is allowlisted.
-5. Send a test message from the registered recipient to the Meta test number. Replies are text only. Stop the test by disabling `WHATSAPP_ENABLED`, removing the callback subscription, and closing your temporary tunnel.
+This needs your Meta developer account, WhatsApp Business test number, approved test recipient, and a temporary HTTPS callback URL. No Meta account, tunnel, number or message is created by this project.
 
-The local fake-transport tests verify signature/reply handler logic and idempotent retry behavior without contacting Meta. They do not verify a real Meta app, number, token, callback subscription, tunnel, delivery status, template policy, rate limits, or production readiness. Meta can retry a webhook after our service has sent but before it records delivery; the persistent sent flag plus row lock prevents a simultaneous duplicate delivery, while exactly-once delivery cannot be guaranteed across a network failure at that boundary.
+1. In Meta's WhatsApp API setup, add your own phone as a test recipient and note the test phone number ID, app secret and temporary access token. Choose a private webhook verify token. Keep all secrets in a local secret store; never paste them into chat or commit them.
+2. Start the core CRM. Expose only API port 8001 through a temporary HTTPS tunnel you start and control. Do not expose the staff UI. The callback path is `/api/whatsapp/webhook`.
+3. In the Meta app's WhatsApp webhook settings, subscribe to `messages`, set `https://<your-temporary-host>/api/whatsapp/webhook`, and enter the same verify token.
+4. Live mode requires a deliberate change to the core Compose configuration to set `WHATSAPP_ENABLED=true`, plus `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_PHONE_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_GRAPH_VERSION`, and `WHATSAPP_TEST_RECIPIENTS` for that API process. Do not enable it during the local CRM demo.
+5. Send a test message from the approved recipient to the Meta test number. Disable the flag and close the tunnel when finished.
+
+Fake-transport tests cover webhook signature and reply handling without contacting Meta. They do not verify a real Meta app, number, credentials, tunnel, callback subscription, delivery policy or production readiness. Exactly-once delivery cannot be guaranteed across a network failure after Meta accepts a reply but before our service records it as sent.

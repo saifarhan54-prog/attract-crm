@@ -188,3 +188,6 @@ The D5 read-only check reconciled cost per buyer and cost per completed visit fo
 Added the broker workspace with private login, one protected referral per buyer for 60 days, credit for a booked unit only, and a monthly leaderboard. No real payment or external integration is involved. The independent preview and workflow are in [BROKER_PORTAL.md](BROKER_PORTAL.md). Its database, ports, and generated fictional credentials are separate from the core and review builds.
 
 The browser smoke passed with both broker accounts, a competing tag, an actual staff unit booking, payout and ranking display, filtered referrals, mobile-fit at 390 px, and logout. The frontend production build and Alembic schema check passed. X2 WhatsApp is not part of this branch.
+## Bonus preview consolidation
+
+The broker referral portal and WhatsApp booking simulator now run in the core `attract-crm` Compose project, against the existing `attract` database and `attract-crm_data` volume. Bonus-specific Compose stacks are retired; the old stopped volumes are retained as rollback data. Live WhatsApp is explicitly disabled. Use `scripts/setup-bonuses.ps1` to apply migrations and provisions without resetting or reseeding an existing core buyer set.
