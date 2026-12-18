@@ -26,7 +26,7 @@ def test_simulator_books_through_staff_crm_and_rejects_invalid(client, store, mo
     assert "Reply YES" in send("START")
     assert "No booking" in send("NO")
     assert send("START").startswith("Imperial Reserve")
-    assert "Enter your budget" in send("YES")
+    assert "What is your budget" in send("YES")
     assert "Enter your budget" in send("nonsense")
     assert "Which home" in send("150")
     assert "Reply 1" in send("8")
