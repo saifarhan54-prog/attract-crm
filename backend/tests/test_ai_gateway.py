@@ -28,6 +28,8 @@ class ClearlyIdentifiedTestDouble:
         self.calls.append((model, system, context))
         if self.answer:
             content = self.answer
+        elif ai_gateway._ranked_audit(context):
+            content = json.dumps({"evidence_ids": [ai_gateway._ranked_audit_ids(context)[0]]})
         else:
             evidence_id = context["evidence"][0]["id"]
             content = json.dumps({
@@ -403,6 +405,46 @@ def test_audit_focus_scopes_metrics_and_preserves_visit_counts(client, store, ac
     assert default["metric:stages"]["action"]
     assert "Insufficient" in default["metric:visits"]["finding"]
     assert "100.00%" in default["metric:visits"]["recorded_facts"]
+
+
+def test_unfocused_audit_ranks_ids_and_renders_only_verified_facts():
+    visited = "metric:visits"
+    objections = "metric:objections"
+    context = {
+        "capability": "audit",
+        "allowed_evidence_ids": [objections, visited],
+        "evidence": [
+            {"id": visited, "text": {
+                "label": "Visit no-show rate", "value": 1 / 3, "completed": 2,
+                "no_shows": 1, "sample_size": 3, "finding": "Insufficient recorded visit outcomes",
+            }},
+            {"id": objections, "text": {
+                "label": "Recurring objections", "sample_size": 6,
+                "finding": "No category meets the review threshold",
+            }},
+        ],
+    }
+    schema = ai_gateway._provider_schema(context)
+    assert set(schema["properties"]) == {"evidence_ids"}
+    assert ai_gateway._provider_options(context)["num_predict"] == 112
+    result = ai_gateway._recorded_audit_briefing(
+        json.dumps({"evidence_ids": [visited, objections]}), context
+    )
+    assert result.evidence_ids == [visited, objections]
+    assert "2 completed visits and 1 no-show" in result.findings[0].statement
+    assert "33.33%" in result.findings[0].statement
+    assert "Small sample" in result.findings[0].statement
+    assert result.findings[0].evidence_ids == [visited]
+    assert "6 recorded objections" in result.findings[1].statement
+    assert result.findings[1].evidence_ids == [objections]
+    for bad in ({"evidence_ids": [visited], "summary": "999 completed visits"},
+                {"evidence_ids": [visited, visited]}, {"evidence_ids": ["metric:out_of_scope"]}):
+        with pytest.raises(ai_gateway.ProviderFailure, match="could not be verified"):
+            ai_gateway._recorded_audit_briefing(json.dumps(bad), context)
+    context["evidence"][1]["text"]["action"] = "Review verified buyer feedback"
+    content = json.loads(ai_gateway._provider_content(context))
+    assert list(content["metrics_by_evidence_id"]) == [objections]
+    assert ai_gateway._provider_schema(context)["properties"]["evidence_ids"]["items"]["enum"] == [objections]
 
 
 def test_audit_schema_budget_and_unsupported_open_work_figures():
