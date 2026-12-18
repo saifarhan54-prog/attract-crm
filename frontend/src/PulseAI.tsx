@@ -277,7 +277,7 @@ function AskAnswer({ answer }: { answer: NonNullable<AssistResult["result"]> }) 
     "Evidence: " + references.join(", "),
   ].join("\n"))
   return (
-    <div>
+    <div className="ask-answer">
       <div className="ask-answer-heading">
         <b>Pulse · independently grounded answer</b>
         <button type="button" className="secondary" onClick={() => void copy()}><Copy size={14} />Copy</button>

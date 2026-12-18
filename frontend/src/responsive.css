@@ -91,3 +91,15 @@
 .pulse-ask-assist .ask-composer textarea { border: none; width: 100%; padding: 6px; resize: vertical; }
 .pulse-ask-assist .ask-composer .primary { width: auto; border-radius: 20px; }
 .ask-composer > p { flex-basis: 100%; }
+
+.crm .pulse-ai-assist :is(.ask-answer, .pulse-ai-result, .quick-facts) :is(p, strong, textarea, .summary) {
+  color: #172033;
+  font-size: .96rem;
+  line-height: 1.6;
+}
+.crm .pulse-ai-assist :is(.ask-answer, .pulse-ai-result) small {
+  color: #39455b;
+  font-size: .83rem;
+  line-height: 1.5;
+}
+.team-results .team-attention { margin-top: 12px; }

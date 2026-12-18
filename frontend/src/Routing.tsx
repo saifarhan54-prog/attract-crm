@@ -69,9 +69,10 @@ function TeamResults() {
       <p>{count} buyers, {total.reached.visit_done.length} completed visitors and {total.reached.booked.length} sales.
         {" "}Average first response {duration(total.avg_seconds)} across {total.responded} replies.</p>
       <div className="visual-pair">
-        <Comparison title="Completed visitors by current owner" rows={by_rep.map(g => ({ label:g.label, value:g.reached.visit_done.length }))} />
-        <Comparison title="Sales by current owner" rows={by_rep.map(g => ({ label:g.label, value:g.reached.booked.length }))} />
+        <Comparison title="Completed visitors by assigned rep" rows={by_rep.map(g => ({ label:g.label, value:g.reached.visit_done.length }))} />
+        <Comparison title="Sales by assigned rep" rows={by_rep.map(g => ({ label:g.label, value:g.reached.booked.length }))} />
       </div>
+      <p>Both charts group buyers by their current sales rep. After a transfer, a sale appears under the new rep even if someone else closed it.</p>
       <div className="team-attention">
         <strong>{total.unanswered} without a recorded first response</strong>
         {waiting.map(g => <a key={g.key} href={"/buyers?response=no_first_response&owner_id=" + (g.key || "unassigned")}>

@@ -50,7 +50,7 @@ docker compose run --rm api python -m app.seed --demo
 
 The output reports project/source/staff/unit totals, buyer and enquiry counts, each fixture's new/merged outcomes, expenditure rows, and the routing backfill. On a fresh database the 500-row acquisition fixture produces 480 new buyers and 20 merged enquiries; the pipeline and capture fixtures add seven more enquiries, for 486 buyers and 507 enquiry records total. The expenditure fixture contains 155 source/date rows. Repeating the command preserves those totals and reports the existing spend rows as unchanged. Seeded baseline leads snapshot one-hour/two-hour response deadlines to avoid a mass overdue alert; the normal 5/10-minute policy is restored after seeding and applies to new live enquiries. Regenerate CSVs with `python seed_data/generate.py`; keep the v1 files unchanged when reusing their stable keys.
 
-Upload [demo.csv](seed_data/demo.csv) from Import CSV for four new buyers and one return. This file has already been exercised locally. [rehearsal.csv](seed_data/rehearsal.csv) gives the same split with fresh contacts. A subsequent manual upload of either file records five returns. Use the downloaded template for imports. The export is a spreadsheet report with extra columns and formula escaping.
+After a fresh demo seed, use Import CSV with [rehearsal.csv](seed_data/rehearsal.csv) for four new buyers and one merged enquiry. The seed already includes [demo.csv](seed_data/demo.csv), so uploading that file again gives five returns. A subsequent manual upload of either file records five returns. Use the downloaded template for imports. The export is a spreadsheet report with extra columns and formula escaping.
 
 ## Try routing
 

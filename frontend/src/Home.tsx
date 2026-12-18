@@ -173,7 +173,7 @@ function RoleSummary({ data, manager }: { data: Summary; manager: boolean }) {
         </div>
         {manager ? (
           <WorkPanel title="Team results" link="Team performance" href="/performance">
-            <p className="work-note">Buyers acquired this month, grouped by current owner</p>
+            <p className="work-note">Buyers acquired this month, grouped by currently assigned rep</p>
             {data.team.map(rep => {
               const group = data.performance.find(item => item.key === rep.id)
               return (
