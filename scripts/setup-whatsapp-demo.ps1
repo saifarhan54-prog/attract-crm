@@ -25,7 +25,7 @@ if (!(Test-Path -LiteralPath .env.whatsapp-demo.staff)) {
 Compose up -d --wait db
 Compose build api web
 Compose run --rm -T api alembic upgrade head
-Compose run --rm -T api python -m app.seed
+Compose run --rm -T api python -m app.seed --demo
 Compose run --rm -T api python -m app.whatsapp_demo
 if ($LASTEXITCODE -ne 0) { throw 'WhatsApp availability setup failed' }
 Get-Content -LiteralPath .env.whatsapp-demo.staff -Raw | docker compose --env-file .env.whatsapp-demo -f compose.whatsapp.yaml -p attract-crm-whatsapp-demo run --rm -T api python -m app.credentials
