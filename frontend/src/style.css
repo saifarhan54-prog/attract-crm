@@ -1,8 +1,8 @@
 ﻿@import "tailwindcss";
 
 body { font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--crm-ink); background:var(--crm-canvas) }
-aside { width:240px; flex:none; display:flex; flex-direction:column; background:white; border-right:1px solid var(--crm-border) }
-aside.compact { width:70px }
+aside#sidebar { width:240px; flex:none; display:flex; flex-direction:column; background:white; border-right:1px solid var(--crm-border) }
+aside#sidebar.compact { width:70px }
 .brand,header { height:68px; border-bottom:1px solid var(--crm-border) }
 .brand,.nav,.row,.refresh { display:flex; align-items:center; gap:12px }
 .brand { padding:0 17px; font-size:20px; letter-spacing:-.7px }
@@ -19,8 +19,8 @@ button:hover,a.nav:hover { background:var(--crm-selected) }
 .badge { margin-left:auto; font-size:12px; font-weight:600; padding:5px 11px; border-radius:20px; background:var(--crm-canvas) }
 .badge[data-ok=true] { background:#ecfdf3; color:#047857 }
 @media(max-width:759px){
-  aside.compact { display:none }
-  aside:not(.compact) { position:fixed; inset:68px 0 0; z-index:2; box-shadow:10px 0 30px #18234c12 }
+  aside#sidebar.compact { display:none }
+  aside#sidebar:not(.compact) { position:fixed; inset:68px 0 0; z-index:2; box-shadow:10px 0 30px #18234c12 }
   header { font-size:12px }
   .row { padding:16px }
 }

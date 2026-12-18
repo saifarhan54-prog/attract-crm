@@ -1,14 +1,14 @@
 ﻿.crm {
   background: var(--crm-canvas);
 }
-.crm aside {
+.crm aside#sidebar {
   width: 228px;
   height: 100dvh;
   position: sticky;
   top: 0;
   overflow: auto;
 }
-.crm aside.compact {
+.crm aside#sidebar.compact {
   width: 70px;
 }
 .crm .brand {
@@ -17,7 +17,7 @@
 .crm .brand strong span {
   color: var(--crm-rose);
 }
-.crm aside nav {
+.crm aside#sidebar nav {
   padding: 22px 12px;
 }
 .crm .nav {
@@ -194,7 +194,7 @@
   background: #fff4d7;
 }
 @media (max-width: 759px) {
-  .crm aside:not(.compact) {
+  .crm aside#sidebar:not(.compact) {
     position: fixed;
     top: 68px;
     height: calc(100dvh - 68px);

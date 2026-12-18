@@ -56,7 +56,7 @@
 body { color: var(--crm-ink); background: var(--crm-canvas); }
 :where(button, a, input, select, textarea, summary):focus-visible { outline: 3px solid var(--crm-focus); outline-offset: 2px; }
 .crm { background: var(--crm-canvas); }
-.crm aside { color: var(--crm-nav-text); background: var(--crm-nav-background); border-color: #ffffff1a; }
+.crm aside#sidebar { color: var(--crm-nav-text); background: var(--crm-nav-background); border-color: #ffffff1a; }
 .crm .brand, .crm header { border-color: var(--crm-border); }
 .crm .brand { font-size: 18px; letter-spacing: -.45px; }
 .crm .logo { background: var(--crm-plum); border-radius: 9px; }
@@ -230,7 +230,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--crm-plum); box-s
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 @media (max-width: 759px) {
   .workspace { padding: 20px 14px; }
-  .crm aside:not(.compact) { width: min(300px, 84vw); }
+  .crm aside#sidebar:not(.compact) { width: min(300px, 84vw); }
   .pulse-summary { margin: 12px 14px 0; }
   .crm header { height: 60px; }
   .home-manager-grid, .home-rep-grid { grid-template-columns: minmax(0, 1fr); }
