@@ -7,6 +7,7 @@ import { ReportPage, Card, Bar } from "./Reports"
 type Cost = {
   amount: number | null
   leads: number
+  enquiries: number
   visits: number
   bookings: number
   cpl: number | null
@@ -117,9 +118,9 @@ export function Marketing({ home = false }: { home?: boolean }) {
               value={money(t.amount)}
               hint={
                 t.coverage +
-                " / " +
+                "/" +
                 t.expected +
-                " source days" +
+                " source-days recorded" +
                 (t.coverage < t.expected ? " · Incomplete" : "")
               }
             />
@@ -156,7 +157,8 @@ export function Marketing({ home = false }: { home?: boolean }) {
                   {[
                     "Source",
                     "Spend",
-                    "Buyers",
+                    "Unique buyers",
+                    "Enquiries",
                     "Visited",
                     "Booked",
                     "Per buyer",
@@ -180,6 +182,7 @@ export function Marketing({ home = false }: { home?: boolean }) {
                       {r.leads}
                       <Bar value={r.leads} max={Math.max(...rows.map((x) => x.leads))} />
                     </td>
+                    <td>{r.enquiries}</td>
                     <td>{r.visits}</td>
                     <td>{r.bookings}</td>
                     <td>{money(r.cpl)}</td>
@@ -193,8 +196,9 @@ export function Marketing({ home = false }: { home?: boolean }) {
               </tbody>
             </table>
             <p>
-              Costs use recorded spend only. Missing days can understate costs. N/A means no recorded
-              spend or no matching buyers.
+              Unique buyers are attributed to their original acquisition source. Enquiries count each
+              submission by its event source, including merged returns and unresolved identity reviews.
+              Costs use recorded spend only; missing days can understate costs.
             </p>
           </section>
           <section className="panel">

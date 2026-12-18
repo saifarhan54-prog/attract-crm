@@ -152,7 +152,7 @@ Lead input = name,phone,email?,project_id,campaign,source,sub_source. Summary = 
 |M5 POST /visits|A M R K visits.write|{lead_id,slot_id,reason,version} -> visit, lock capacity|
 |M5 PATCH /visits/{id}|A M R K visits.write|{state,reason,version} -> visit, done/no_show/cancelled with time checks|
 |M6 POST /imports/spend|A|multipart file -> {inserted,unchanged,rejected,errors}, check source/date and decimal|
-|M6 GET /reports/spend|A M|?from,to,source -> {rows:[{source,amount,leads,visits,bookings,cpl,cpv,cpb,coverage}]}|
+|M6 GET /reports/spend|A M|?from,to,source -> {rows:[{source,amount,leads,enquiries,visits,bookings,cpl,cpv,cpb,coverage}]}|
 |M7 GET /reports/funnel|A M R|?from,to,project_id,source,owner_id -> {by_stage,by_source,by_rep,avg_seconds,responded,unanswered}, scoped|
 |M8 GET /users|A M|?role,active -> {id,name,role,active} rows|
 |M8 POST /users|A|{name,email,role,password} -> {id,role}, unique email, hash password|
@@ -190,7 +190,7 @@ Use /api/v1 and X-Workspace local. GET /templates/spend downloads the header. PO
     source,date,amount
     Website,2026-12-01,600.00
 
-Valid daily totals insert once. Matching replays count as unchanged. Different amounts for the same key are rejected without overwriting. Inspect inserted, unchanged, rejected and errors with row numbers. GET /reports/spend?from=2026-12-01&to=2026-12-31&source=Website returns totals, source rows and daily history. Coverage counts recorded source days. Partial costs include only recorded INR divided by all qualifying cohort buyers. Missing spend and undefined rates return null.
+Valid daily totals insert once. Matching replays count as unchanged. Different amounts for the same key are rejected without overwriting. Inspect inserted, unchanged, rejected and errors with row numbers. GET /reports/spend?from=2026-12-01&to=2026-12-31&source=Website returns totals, source rows and daily history. Coverage counts recorded source days. Leads are unique buyers grouped by their first acquisition source and cohort creation date. Enquiries count every submission within the selected IST dates by its submission source, including merged returns and unresolved conflicts. Partial costs include only recorded INR divided by all qualifying cohort buyers. Missing spend and undefined rates return null.
 
 ## Implemented Overview API
 

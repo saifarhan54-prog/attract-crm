@@ -1,6 +1,7 @@
 from datetime import datetime
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.models import Lead
+from app.models import Lead, Submission
 from app.visits import IST, outcome
 from test_intake import API, client, store, PRIYA, ROHAN
 from test_visits import qualify, slot, reserve, END
@@ -50,14 +51,21 @@ def test_costs(client, store):
     with Session(store) as db, db.begin():
         for i in (1, 2):
             db.get(Lead, i).created = datetime(2020, 1, i, tzinfo=IST)
+        submissions = list(db.scalars(select(Submission).order_by(Submission.id)))
+        submissions[0].received = datetime(2020, 1, 1, tzinfo=IST)
+        submissions[-1].received = datetime(2020, 1, 2, tzinfo=IST)
     assert client.get(REPORT).json()["total"]["amount"] is None
     client.post(
         IMPORT, content=HEADER + "Website,2020-01-01,100.01\nWebsite,2020-01-02,20"
     )
     row = client.get(REPORT + "&source=Website").json()["total"]
     assert row["leads"] == row["visits"] == row["bookings"] == 1
+    assert row["enquiries"] == 1
     assert row["cpb"] == row["cpv"] == row["cpl"] == 100.01
-    assert client.get(REPORT + "&source=Google%20Ads").json()["total"]["leads"] == 0
+    google = client.get(REPORT + "&source=Google%20Ads").json()["total"]
+    assert google["leads"] == 0 and google["enquiries"] == 0
+    later = client.get(REPORT.replace("to=2020-01-01", "to=2020-01-02") + "&source=Google%20Ads").json()["total"]
+    assert later["leads"] == 0 and later["enquiries"] == 1
     assert (
         client.get(REPORT.replace("to=2020-01-01", "to=2020-01-02")).json()["total"][
             "cpl"

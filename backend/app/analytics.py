@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.leads import database, local_workspace, download, MAX_BYTES
 from app.pipeline import STAGES
-from app.models import Transition, User, Channel, Lead, Source, Spend, Unit, Visit
+from app.models import Transition, User, Channel, Lead, Source, Spend, Submission, Unit, Visit
 from app.visits import IST
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(local_workspace)])
@@ -137,11 +137,23 @@ def spend(
     buyers = db.execute(
         stmt.with_only_columns(Lead.id, Channel.source, completed, booked)
     ).all()
+    lower = datetime.combine(start, time.min, IST)
+    upper = datetime.combine(end + timedelta(days=1), time.min, IST)
+    enquiry_stmt = (
+        select(Channel.source, func.count(Submission.id))
+        .join(Submission, Submission.channel_id == Channel.id)
+        .where(Submission.received >= lower, Submission.received < upper, Submission.received <= now)
+        .group_by(Channel.source)
+    )
+    if source:
+        enquiry_stmt = enquiry_stmt.where(Channel.source == source)
+    enquiries = dict(db.execute(enquiry_stmt).all())
 
     def metrics(group):
         costs = [s.amount for s in history if s.source in group]
         amount = sum(costs) if costs else None
         people = [b for b in buyers if b[1] in group]
+        enquiry_count = sum(enquiries.get(name, 0) for name in group)
         visits = sum(b[2] for b in people)
         bookings = sum(b[3] for b in people)
 
@@ -155,6 +167,7 @@ def spend(
         return dict(
             amount=amount,
             leads=len(people),
+            enquiries=enquiry_count,
             visits=visits,
             bookings=bookings,
             cpl=rate(len(people)),
