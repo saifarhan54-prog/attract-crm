@@ -1,12 +1,16 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 from threading import Barrier
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
-from app.models import Lead, Notice
+from app.auth import COOKIE, digest
+from app.main import app
+from app.models import Lead, LoginSession, Notice, User
 from app.response import contact, sweep
 from test_intake import API, PRIYA, store, client
 from test_routing import create, save
@@ -19,30 +23,52 @@ def setup_clock(client, store):
     return lambda seconds: lambda: start + timedelta(seconds=seconds)
 
 
+@pytest.fixture
+def manager(client, store):
+    # Reuse the admin fixture's isolated database override, not its identity.
+    session = uuid4().hex
+    with Session(store) as db, db.begin():
+        manager_id = db.scalars(select(User.id).where(User.role == "manager")).one()
+        db.add(
+            LoginSession(
+                digest=digest(session),
+                user_id=manager_id,
+                expires=datetime.now(timezone.utc) + timedelta(hours=1),
+            )
+        )
+    with TestClient(
+        app,
+        cookies={COOKIE: session},
+        headers={"X-Workspace": "local", "X-CSRF-Token": digest("csrf:" + session)},
+    ) as inbox_client:
+        yield inbox_client
+
+
 def notices(client):
     return client.get(API + "/notifications").raise_for_status().json()
 
 
-def test_both_thresholds(client, store):
+def test_both_thresholds(client, store, manager):
     clock = setup_clock(client, store)
     sweep(store, clock(299))
-    assert notices(client)["unread"] == 0
+    assert notices(manager)["unread"] == 0
     sweep(store, clock(300))
     sweep(store, clock(599))
-    first = notices(client)
+    first = notices(manager)
+    assert notices(client)["unread"] == 0
     assert first["unread"] == 1 and first["items"][0]["elapsed"] == 300
     assert client.get(API + "/leads/1").json()["owner_id"] == 3
     sweep(store, clock(600))
     sweep(store, clock(1800))
-    assert notices(client)["unread"] == 2
-    client.patch(API + "/notifications/1").raise_for_status()
-    assert notices(client)["unread"] == 1
+    assert notices(manager)["unread"] == 2
+    manager.patch(API + f"/notifications/{first['items'][0]['id']}").raise_for_status()
+    assert notices(manager)["unread"] == 1
     assert client.get(API + "/leads/1").json()["owner_id"] == 4
     assert len(client.get(API + "/leads/1/assignments").json()) == 2
 
 
 @pytest.mark.parametrize("at", [120, 300, 350, 601])
-def test_contact(client, store, at):
+def test_contact(client, store, at, manager):
     clock = setup_clock(client, store)
     if at == 350:
         sweep(store, clock(300))
@@ -51,7 +77,7 @@ def test_contact(client, store, at):
     sweep(store, clock(1000))
     row = client.get(API + "/leads/1").json()
     assert row["owner_id"] == 3 and row["response_seconds"] == at
-    assert notices(client)["unread"] == int(at > 300)
+    assert notices(manager)["unread"] == int(at > 300)
 
 
 def test_duplicate_config_snapshot(client, store):
@@ -90,24 +116,24 @@ def test_response_attention_filters_match_their_record_scopes(client, store):
     assert client.get(API + "/leads?response=overdue").json()["total"] == 0
 
 
-def test_recovery(client, store):
+def test_recovery(client, store, manager):
     clock = setup_clock(client, store)
     store.dispose()
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(lambda _: sweep(store, clock(700)), range(3)))
-    assert notices(client)["unread"] == 2
+    assert notices(manager)["unread"] == 2
     assert len(client.get(API + "/leads/1/assignments").json()) == 2
 
 
-def test_blocked(client, store):
+def test_blocked(client, store, manager):
     clock = setup_clock(client, store)
     save(client, mode="project", projects={"TIR-GHY": [3]})
     sweep(store, clock(600))
     sweep(store, clock(700))
     row = client.get(API + "/leads?response=blocked").json()["items"][0]
     assert row["owner_id"] == 3
-    assert notices(client)["items"][0]["kind"] == "blocked"
-    assert notices(client)["unread"] == 2
+    assert notices(manager)["items"][0]["kind"] == "blocked"
+    assert notices(manager)["unread"] == 2
 
     save(client, projects={"TIR-GHY": [3, 4, 5]})
     client.post(
@@ -172,7 +198,7 @@ def test_invalid(client, values):
     )
 
 
-def test_legacy(client, store):
+def test_legacy(client, store, manager):
     clock = setup_clock(client, store)
     with Session(store) as db, db.begin():
         row = db.get(Lead, 1)
@@ -180,4 +206,4 @@ def test_legacy(client, store):
     sweep(store, clock(100000))
     result = create(client, PRIYA)
     assert not result["alert_due"] and not result["first_contact"]
-    assert result["version"] == 1 and notices(client)["unread"] == 0
+    assert result["version"] == 1 and notices(manager)["unread"] == 0
