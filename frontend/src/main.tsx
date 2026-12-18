@@ -37,6 +37,7 @@ import { Marketing } from "./Marketing"
 import { Imperial } from "./Enquiry"
 import { Integrations } from "./Integrations"
 import { Cable } from "lucide-react"
+import { Broker } from "./Broker"
 import { StatusPage } from "./StatusPage"
 import { Pulse, PulseSummary } from "./Pulse"
 import { PulseAISettings } from "./PulseAI"
@@ -118,7 +119,7 @@ function Login({ initial }: { initial: string }) {
           <strong>Attract CRM</strong>
         </div>
         <h1>Welcome back</h1>
-        <p>Sign in to your sales workspace.</p>
+        <p>Sign in to your {route === "broker" ? "broker" : "sales"} workspace.</p>
         <form
           onSubmit={async (e) => {
             e.preventDefault()
@@ -128,9 +129,9 @@ function Login({ initial }: { initial: string }) {
             try {
               const form = e.currentTarget
               const values = Object.fromEntries(new FormData(form))
-              await post("login", values)
+              const session = await post("login", values)
               sessionChanges?.postMessage("changed")
-              location.replace("/overview")
+              location.replace(session.role === "broker" ? "/broker" : "/overview")
             } catch (err) {
               const message = (err as Error).message
               setError(message.toLowerCase().includes("required") || message.toLowerCase().includes("invalid")
@@ -172,7 +173,7 @@ function Login({ initial }: { initial: string }) {
         </form>
         <small className="actions">
           <LockKeyhole size={14} />
-          Staff access only
+          {route === "broker" ? "Broker access only" : "Staff access only"}
         </small>
       </section>
     </main>
@@ -348,13 +349,13 @@ function Gate() {
     let timer: number
     request("session")
       .then((user) => {
-        if (route === "login") {
-          location.replace("/overview")
+        if (route === "login" || (user.role === "broker" && route !== "broker") || (user.role !== "broker" && route === "broker")) {
+          location.replace(user.role === "broker" ? "/broker" : "/overview")
           return
         }
         identify(user)
         timer = window.setTimeout(expire, Math.max(0, Date.parse(user.expires) - Date.now()))
-        set("ready")
+        set(user.role === "broker" ? "broker" : "ready")
       })
       .catch((e) => set(e.message === "Sign in required" ? "" : e.message))
     return () => {
@@ -363,6 +364,11 @@ function Gate() {
     }
   }, [])
   if (state === "loading") return <main className="workspace">Opening workspace…</main>
+  if (state === "broker") return <Broker signOut={async () => {
+    await post("logout", {})
+    sessionChanges?.postMessage("changed")
+    location.replace("/broker")
+  }} />
   return state === "ready" ? <Shell /> : <Login initial={state} />
 }
 document.title = publicPage ? "The Imperial Reserve | Guwahati" : "Sign in | Attract CRM"

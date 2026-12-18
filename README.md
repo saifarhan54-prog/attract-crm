@@ -136,3 +136,8 @@ Pulse works without AI. Optional AI is off by default and supports local Ollama;
 Suggestions cite permission-scoped CRM evidence and require staff review. Invalid output is rejected and deterministic Pulse remains available. Recovery drafts are never sent; objection candidates are not saved automatically. The 1.7B model produced useful grounded outputs in several benchmark cases, but mixed-language extraction and some analytics prompts were rejected safely after validation. It is suitable for a reviewed demonstration, not unattended reporting. No hosted AI calls or paid APIs are configured.
 
 Settings report recorded requests, provider-reported tokens and direct provider fees. Local Ollama has no metered API fee in this prototype; hardware, hosting and electricity costs are not measured. See the [AI gateway architecture](docs/ARCHITECTURE.md), [benchmark and limitations](docs/PROGRESS.md#module-10-d--live-attract-pulse-ai-activation-and-benchmark), and [API specification](docs/API_SPECIFICATION.md).
+
+
+### Optional broker portal (X1)
+
+The [broker portal demo](docs/BROKER_PORTAL.md) runs on a separate Compose project and fictional data. It is not needed for the core CRM setup.

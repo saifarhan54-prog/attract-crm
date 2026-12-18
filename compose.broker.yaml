@@ -1,0 +1,43 @@
+# Optional feature demo. Never points to the core/review database.
+name: attract-crm-broker-demo
+x-environment: &broker-db
+  POSTGRES_DB: attract_broker_demo
+  POSTGRES_USER: attract_broker_demo
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1 first}
+services:
+  db:
+    image: postgres:17-alpine
+    environment: *broker-db
+    volumes:
+      - broker-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "attract_broker_demo", "-d", "attract_broker_demo"]
+      interval: 3s
+      retries: 20
+  api:
+    image: attract-crm-backend:broker-demo
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *broker-db
+      BROKER_COMMISSION_INR: ${BROKER_COMMISSION_INR:-25000}
+      WEB_PORT: 15177
+      ATTRACT_SEED_DATA_DIR: /seed_data
+    volumes:
+      - ./seed_data:/seed_data:ro
+    ports:
+      - "127.0.0.1:18006:8001"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]
+  web:
+    image: attract-crm-web:broker-demo
+    build: ./frontend
+    environment:
+      VITE_API_PORT: "18006"
+      VITE_SIMULATION: "true"
+    ports:
+      - "127.0.0.1:15177:5173"
+volumes:
+  broker-data:
+    name: attract-crm-broker-demo_broker-data

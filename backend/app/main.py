@@ -10,6 +10,7 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from app.config import WEB_PORT
 from app.integrations import admin,partner
 from app.auth import router as auth_router
+from app.broker import router as broker_router
 from app.analytics import router as analytics_router
 from app.pulse import router as pulse_router
 from app.ai_gateway import router as ai_router
@@ -60,6 +61,7 @@ async def private_responses(request, call_next):
 
 
 app.include_router(auth_router)
+app.include_router(broker_router)
 app.include_router(admin)
 app.include_router(partner)
 app.include_router(router)

@@ -204,7 +204,7 @@ class Notice(Base):
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("role in ('admin','manager','rep')"),)
+    __table_args__ = (CheckConstraint("role in ('admin','manager','rep','broker')"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
     email: Mapped[str] = mapped_column(unique=True)
@@ -463,3 +463,16 @@ class AiCache(Base):
     context_hash: Mapped[str]
     result: Mapped[dict] = mapped_column(JSONB)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class BrokerReferral(Base):
+    __tablename__ = "broker_referrals"
+    __table_args__ = (CheckConstraint("expires_at > tagged_at AND commission_inr >= 0"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id"), index=True)
+    broker_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    submitted_name: Mapped[str]
+    tagged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    commission_inr: Mapped[int]

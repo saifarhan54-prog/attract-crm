@@ -148,7 +148,16 @@ def local_workspace(request: Request, db: Session = Depends(database)):
         ):
             raise HTTPException(403, "Invalid session token")
         route = request.scope["route"].path.removeprefix("/api/v1/")
+        scope = (request.method, route)
+        broker_routes = {
+            ("GET", "session"), ("POST", "logout"), ("GET", "broker/projects"),
+            ("GET", "broker/scorecard"), ("POST", "broker/referrals"),
+        }
+        if user.role == "broker" and scope not in broker_routes:
+            raise HTTPException(403, "Permission denied")
         if not (
+            user.role == "broker" and scope in broker_routes
+            or
             user.role == "admin"
             or route in STAFF.get(request.method, ())
             or user.role == "manager"

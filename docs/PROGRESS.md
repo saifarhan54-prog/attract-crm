@@ -181,3 +181,10 @@ Working tree: preserve the pre-existing B3 simulation edits and timestamp regres
 The final backend rerun after the Audit changes finished with **145 passed, 2 skipped**. A subsequent check of the B3 code and the new simulation database guard passed **7 tests**. The CLI now refuses the assessment and disposable verification databases; the simulator was not run against any existing preview data. Marketing now reports unique acquired buyers and all enquiries separately (`c1388ea`); the B3 replay and database guard are recorded in `f81b8f5`.
 
 The D5 read-only check reconciled cost per buyer and cost per completed visit for all five sources from the 19 November–18 December fictional simulation: 520 buyers, 625 enquiries, and 96 buyers with a completed visit. See [Assessment demo rehearsal](DEMO_REHEARSAL.md) for the recording order. The updated review stack is separate from the original preview; no recording, push or submission has occurred.
+
+
+### Optional X1 broker portal (separate bonus branch)
+
+Added the broker workspace with private login, one protected referral per buyer for 60 days, credit for a booked unit only, and a monthly leaderboard. No real payment or external integration is involved. The independent preview and workflow are in [BROKER_PORTAL.md](BROKER_PORTAL.md). Its database, ports, and generated fictional credentials are separate from the core and review builds.
+
+The browser smoke passed with both broker accounts, a competing tag, an actual staff unit booking, payout and ranking display, filtered referrals, mobile-fit at 390 px, and logout. The frontend production build and Alembic schema check passed. X2 WhatsApp is not part of this branch.
