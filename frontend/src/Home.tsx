@@ -1,48 +1,216 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import {
-  ArrowUpRight,
-  CalendarDays,
-  Clock3,
-  ListChecks,
-  Users,
-  ChartNoAxesCombined,
-  Wallet,
+  ArrowRight, Building2, CalendarDays, ChevronRight, Clock3, ListChecks, Users, Wallet,
 } from "lucide-react"
 import { request, staff, date, type Lead } from "./api"
-import { Card } from "./Reports"
-
 import { stages } from "./Pipeline"
-type Item = { id: number; buyer: string; lead_id: number }
-type Task = Item & { state: string; title: string; due: string; overdue: boolean }
+import "./workspaces.css"
+
+type Item = { id: number; buyer: string; lead_id: number; representative: string }
+type Task = Item & { title: string; due: string; overdue: boolean }
 type Visit = Item & { starts: string; state: string; ends: string }
-type Priority = { key: string; priority: number; lead_id: number; buyer: string; reason: string; action: string; target: string; status: string }
+type Priority = { key: string; lead_id: number; buyer: string; reason: string; action: string; status: string }
 type Summary = {
   assigned: number
   recent: Lead[]
-  performance: { key: number; reached: { booked: number[]; new: number[] } }[]
+  performance: { key: number; reached: { booked: number[] } }[]
   waiting: { total: number; items: Lead[] }
   overdue: number
   tasks: Task[]
+  upcoming: Task[]
   counts: Record<string, number>
   visits: Visit[]
   team: { id: number; name: string; buyers: number }[]
   pulse: { items: Priority[]; open_count: number }
 }
 
+function Choices({ label, options, value, change }: {
+  label: string; options: string[]; value: string; change: (option: string) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="work-choices">
+      {options.map(option => (
+        <button key={option} type="button" aria-pressed={value === option}
+          onClick={() => change(option)}>{option}</button>
+      ))}
+    </div>
+  )
+}
+
+function WorkPanel({ title, link, href, children }: {
+  title: string; link: string; href: string; children: ReactNode
+}) {
+  return (
+    <section className="card work-panel" aria-label={title}>
+      <div className="work-heading">
+        <h2>{title}</h2>
+        <a href={href}>{link} <ArrowRight /></a>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function WorkRow({ href, name, detail, children }: {
+  href: string; name: string; detail: string; children?: ReactNode
+}) {
+  return (
+    <a className="work-row" href={href}>
+      <span><strong>{name}</strong><small>{detail}</small></span>
+      {children}
+      <ChevronRight aria-hidden="true" />
+    </a>
+  )
+}
+
+const buyerLink = (id: number) => "/buyers?buyer=" + id
+
+function ActionQueue({ data, manager }: { data: Summary; manager: boolean }) {
+  const [view, setView] = useState("All")
+  const responses = data.waiting.items.map(lead => {
+    const due = lead.alert_due!
+    const late = Date.parse(due) <= Date.now()
+    return {
+      key: "response" + lead.id, lead: lead.id, buyer: lead.name, due, late,
+      detail: manager ? lead.owner || "Unassigned" : lead.project_id,
+      label: late ? "Response overdue" : "First response",
+    }
+  })
+  const tasks = data.tasks.map(task => ({
+    key: "task" + task.id, lead: task.lead_id, buyer: task.buyer, due: task.due, late: task.overdue,
+    detail: manager ? task.representative + " · " + task.title : task.title,
+    label: task.overdue ? "Follow-up overdue" : "Due today",
+  }))
+  responses.sort((a, b) => Date.parse(a.due) - Date.parse(b.due))
+  // Keep both kinds of work visible even when one queue has a long backlog.
+  const shown = view === "Responses" ? responses.slice(0, 5)
+    : view === "Follow-ups" ? tasks.slice(0, 5)
+    : [...responses.slice(0, 2), ...tasks.slice(0, 2), ...responses.slice(2), ...tasks.slice(2)].slice(0, 4)
+  const taskLink = data.counts.overdue ? "/tasks?view=overdue" : "/tasks?view=today"
+  const responseLink = "/buyers?response=unanswered"
+  const showTasks = view === "Follow-ups" || (view === "All" && !responses.length)
+  return (
+    <WorkPanel title={manager ? "Needs intervention" : "Next actions"}
+      link={showTasks ? (data.counts.overdue ? "Overdue tasks" : "Today’s tasks") : "Awaiting response"}
+      href={showTasks ? taskLink : responseLink}>
+      <Choices label="Action type" options={["All", "Responses", "Follow-ups"]} value={view} change={setView} />
+      {shown.map(item => (
+        <WorkRow key={item.key} href={buyerLink(item.lead)} name={item.buyer} detail={item.detail}>
+          <span className="work-due">
+            <span className="status-indicator" data-status={item.late ? "danger" : "warning"}>{item.label}</span>
+            <time dateTime={item.due}>{date(item.due)} IST</time>
+          </span>
+        </WorkRow>
+      ))}
+      {!shown.length && <p className="empty-state">{view === "Responses" ? "No buyers awaiting a first response."
+        : view === "Follow-ups" ? "No overdue follow-ups or follow-ups due today." : "No responses or follow-ups due right now."}</p>}
+    </WorkPanel>
+  )
+}
+
+function Schedule({ data, manager }: { data: Summary; manager: boolean }) {
+  const entries = [
+    ...data.visits.map(v => ({
+      key: "visit" + v.id, buyer: v.buyer, at: v.starts, href: "/visits?focus=" + v.lead_id,
+      detail: manager ? "Site visit · " + v.representative : "Confirmed site visit", icon: CalendarDays,
+    })),
+    ...data.upcoming.map(t => ({
+      key: "task" + t.id, buyer: t.buyer, at: t.due, href: buyerLink(t.lead_id),
+      detail: "Follow-up · " + t.title, icon: ListChecks,
+    })),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+  return (
+    <WorkPanel title={manager ? "Upcoming team visits" : "Next appointments"} link="Calendar" href="/visits">
+      {entries.slice(0, 4).map(({ key, buyer, detail, at, href, icon: Icon }) => (
+        <WorkRow key={key} href={href} name={buyer} detail={detail}>
+          <time dateTime={at}><Icon />{date(at)} IST</time>
+        </WorkRow>
+      ))}
+      {!entries.length && <p className="empty-state">{manager ? "No upcoming confirmed visits." : "No upcoming visits or follow-ups."}</p>}
+    </WorkPanel>
+  )
+}
+
+function RoleSummary({ data, manager }: { data: Summary; manager: boolean }) {
+  const pulse = data.pulse.items.filter(item => item.status === "open").slice(0, 4)
+  const stats = [
+    { label: manager ? "Team buyers" : "My buyers", value: data.assigned, href: "/buyers", icon: Users },
+    { label: "Awaiting response", value: data.waiting.total, href: "/buyers?response=unanswered", icon: Clock3,
+      note: data.overdue && data.overdue === data.waiting.total ? "All overdue" : data.overdue + " overdue" },
+    { label: "Overdue follow-ups", value: data.counts.overdue, href: "/tasks?view=overdue", icon: ListChecks },
+    { label: "Confirmed visits", value: data.visits.length, href: "/visits", icon: CalendarDays },
+  ]
+  return (
+    <>
+      <div className="work-stats">
+        {stats.map(({ label, value, icon: Icon, href, note }) => (
+          <a className="card" key={label} href={href}>
+            <span><Icon />{label}</span>
+            <strong>{value}</strong>{note && <small>{note}</small>}
+          </a>
+        ))}
+      </div>
+      <div className="work-grid">
+        <div className="work-column">
+          <ActionQueue data={data} manager={manager} />
+          <a className="work-today" href="/tasks?view=today">
+            <ListChecks /> Follow-ups due today <b>{data.counts.today}</b><ChevronRight />
+          </a>
+        </div>
+        {manager ? (
+          <WorkPanel title="Team workload" link="Team performance" href="/performance">
+            <p className="work-note">Current assignments · Bookings from buyers acquired this month</p>
+            {data.team.map(rep => {
+              const group = data.performance.find(item => item.key === rep.id)
+              return (
+                <WorkRow key={rep.id} name={rep.name} detail={rep.buyers + " assigned buyers"} href={"/buyers?owner_id=" + rep.id}>
+                  <span className="work-bookings">{group?.reached.booked.length ?? 0} booked</span>
+                </WorkRow>
+              )
+            })}
+            {!data.team.length && <p className="empty-state">No representatives available.</p>}
+          </WorkPanel>
+        ) : <Schedule data={data} manager={false} />}
+        {manager ? <Schedule data={data} manager /> : (
+          <WorkPanel title="Recent enquiries" link="My pipeline" href="/pipeline">
+            {data.recent.slice(0, 4).map(lead => (
+              <WorkRow key={lead.id} name={lead.name} detail={date(lead.latest) + " IST"} href={buyerLink(lead.id)}>
+                <span data-stage={lead.stage} className="stage">{stages[lead.stage]}</span>
+              </WorkRow>
+            ))}
+            {!data.recent.length && <p className="empty-state">No assigned buyers yet.</p>}
+          </WorkPanel>
+        )}
+        <WorkPanel title="Pulse priorities" link={data.pulse.open_count + " open"} href="/pulse">
+          {pulse.map(item => (
+            <WorkRow key={item.key} name={item.buyer} detail={item.reason} href={buyerLink(item.lead_id)}>
+              <span className="work-action">{item.action}</span>
+            </WorkRow>
+          ))}
+          {!pulse.length && <p className="empty-state">No open recommendations.</p>}
+        </WorkPanel>
+      </div>
+    </>
+  )
+}
+
 export function Priorities() {
   const [data, set] = useState<Summary>()
   const [error, fail] = useState("")
+  const [revision, retry] = useState(0)
   const manager = staff.role === "manager"
   useEffect(() => {
     let active = true
     async function refresh() {
       try {
         const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10)
-        const [all, waiting, overdue, tasks, visits, team, performance, pulse] = await Promise.all([
+        const [all, waiting, overdue, tasks, dueToday, upcoming, visits, team, performance, pulse] = await Promise.all([
           request("leads?limit=5"),
-          request("leads?response=unanswered&limit=6"),
-          request("leads?response=overdue&limit=1"),
-          request("tasks"),
+          request("leads?response=unanswered&limit=5"),
+          request("leads?response=overdue&limit=5"),
+          request("tasks?view=overdue"),
+          request("tasks?view=today"),
+          manager ? null : request("tasks?view=upcoming"),
           request("visits"),
           manager ? request("representatives") : [],
           manager ? request("reports/funnel?from=" + today.slice(0, 8) + "01&to=" + today) : null,
@@ -50,13 +218,16 @@ export function Priorities() {
         ])
         if (active) {
           fail("")
+          const byId = new Map<number, Lead>()
+          for (const lead of [...overdue.items, ...waiting.items]) byId.set(lead.id, lead)
           set({
             assigned: all.total,
             recent: all.items,
             performance: performance?.by_rep || [],
-            waiting,
+            waiting: { total: waiting.total, items: [...byId.values()] },
             overdue: overdue.total,
-            tasks: tasks.items.filter((t: Task) => t.state === "pending"),
+            tasks: [...tasks.items, ...dueToday.items],
+            upcoming: manager ? [] : [...dueToday.items, ...upcoming.items],
             counts: tasks.counts,
             visits: visits.filter((v: Visit) => v.state === "confirmed" && Date.parse(v.ends) > Date.now()),
             team,
@@ -73,169 +244,103 @@ export function Priorities() {
       active = false
       clearInterval(timer)
     }
-  }, [manager])
+  }, [manager, revision])
   return (
-    <main className="workspace reports priorities">
-      {manager ? <div className="bar">
+    <main className="workspace work-page">
+      <div className="bar work-title">
         <div>
           <h1>{manager ? "Team Operations" : "My Day"}</h1>
-          <p>
-            {manager ? "Team priorities" : "Welcome, " + staff.name.split(" ")[0]} ·{" "}
-            {new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full" })}
+          <p>{!manager && staff.name.split(" ")[0] + " · "}
+            {new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full" })} · IST
           </p>
         </div>
         <div className="actions">
-          {manager && (
-            <a href="/marketing" className="secondary">
-              <Wallet />
-              Marketing
-            </a>
-          )}
-          <a className="primary" href="/performance">
-            <ChartNoAxesCombined />
-            {manager ? "Team Performance" : "My Performance"}
-          </a>
+          {manager && <a href="/marketing" className="secondary"><Wallet />Marketing</a>}
+          {manager ? <a className="primary" href="/escalations"><Clock3 />Review alerts</a>
+            : <a className="primary" href="/visits"><CalendarDays />My calendar</a>}
         </div>
-      </div> : <div className="bar"><div><span className="eyebrow">MY WORKSPACE</span><h1>My Day</h1><p>Welcome, {staff.name.split(" ")[0]} · {new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full" })}</p></div><div className="actions"><a className="primary" href="/visits"><CalendarDays/>Open my calendar</a></div></div>}
-      {error ? (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      ) : !data ? (
-        <p>Loading priorities…</p>
-      ) : (
-        <>
-          {manager ? <div className="metrics">
-            <a href="/buyers">
-              <Card
-                icon={<Users />}
-                label={manager ? "Team buyers" : "Assigned buyers"}
-                value={data.assigned}
-              />
-            </a>
-            <a href={manager ? "/escalations" : "/?response=unanswered"}>
-              <Card
-                icon={<Clock3 />}
-                label="Unanswered"
-                value={data.waiting.total}
-                hint={data.overdue + " past alert deadline"}
-              />
-            </a>
-            <a href="/tasks?view=overdue">
-              <Card
-                icon={<ListChecks />}
-                label="Overdue follow-ups"
-                value={data.counts.overdue}
-                hint={data.counts.today + " more due today"}
-              />
-            </a>
-            <a href="/visits">
-              <Card
-                icon={<CalendarDays />}
-                label="Open visits"
-                value={data.visits.length}
-                hint="Confirmed · awaiting outcome"
-              />
-            </a>
-          </div> : <div className="metrics">
-            <a href="/buyers"><Card icon={<Users/>} label="My buyers" value={data.assigned}/></a>
-            <a href="/?response=unanswered"><Card icon={<Clock3/>} label="Need first response" value={data.waiting.total} hint={data.overdue+" past alert deadline"}/></a>
-            <a href="/tasks?view=today"><Card icon={<ListChecks/>} label="Follow-ups today" value={data.counts.today}/></a>
-            <a href="/visits"><Card icon={<CalendarDays/>} label="Upcoming visits" value={data.visits.length}/></a>
-          </div>}
-          {manager ? <div className="home-manager-grid">
-            <section className="panel home-urgent"><div className="bar"><h2>Needs intervention</h2><a href="/escalations">Open queue <ArrowUpRight size={16}/></a></div>
-              {!data.waiting.items.length&&!data.counts.overdue?<p className="empty-state">No unanswered buyers or overdue response alerts.</p>:data.waiting.items.slice(0,5).map(l=><a className="priority-row" href={"/?buyer="+l.id} key={l.id}><strong>{l.name}</strong><span className="status-indicator" data-status={Date.parse(l.alert_due||"")<Date.now()?"danger":"warning"}>{Date.parse(l.alert_due||"")<Date.now()?"Response overdue":"Response due"} · {date(l.alert_due||"")} IST</span></a>)}
-            </section>
-            <section className="panel"><div className="bar"><h2>Team workload</h2><a href="/performance">Performance <ArrowUpRight size={16}/></a></div>{data.team.map(r=>{const g=data.performance.find(x=>x.key===r.id);return <a className="priority-row" key={r.id} href={"/?owner_id="+r.id}><strong>{r.name}</strong><span>{r.buyers} buyers</span><b>{g?.reached.booked.length||0} booked</b></a>})}</section>
-            <section className="panel"><div className="bar"><h2>Upcoming team schedule</h2><a href="/visits">Calendar <ArrowUpRight size={16}/></a></div>{data.visits.slice(0,5).map(v=><a className="priority-row" key={v.id} href={"/visits?focus="+v.lead_id}><strong>{v.buyer}</strong><span>{date(v.starts)} IST</span></a>)}{!data.visits.length&&<p className="empty-state">No confirmed upcoming visits.</p>}</section>
-            <section className="panel"><div className="bar"><h2>Pulse watchlist</h2><a href="/pulse">{data.pulse.open_count} open <ArrowUpRight size={16}/></a></div>{data.pulse.items.slice(0,3).map(i=><a className="priority-row" key={i.key} href={i.target==="buyers"?"/?buyer="+i.lead_id:"/"+i.target}><strong>{i.buyer}</strong><span>{i.reason}</span></a>)}</section>
-          </div> : <div className="home-rep-grid">
-            <section className="panel"><div className="bar"><div><h2>Next actions</h2><p>{data.pulse.open_count} open recommendations across your assigned buyers</p></div><a href="/pulse">View all <ArrowUpRight size={16}/></a></div>
-              {data.waiting.items.slice(0,2).map(l=><a className="priority-row" href={"/?buyer="+l.id} key={l.id}><span className="status-indicator" data-status="danger">First response</span><strong>{l.name}</strong><span>Review buyer history →</span></a>)}
-              {data.tasks.filter(t=>t.overdue||new Date(t.due).toDateString()===new Date().toDateString()).slice(0,2).map(t=><a className="priority-row" href={"/?buyer="+t.lead_id} key={"task"+t.id}><span className="status-indicator" data-status={t.overdue?"danger":"warning"}>{t.overdue?"Overdue":"Due today"}</span><strong>{t.buyer} · {t.title}</strong><span>Open follow-up →</span></a>)}
-              {data.pulse.items.slice(0,1).map(i=><a className="priority-row" href={i.target==="buyers"?"/?buyer="+i.lead_id:"/"+i.target} key={i.key}><span className="status-indicator" data-status={i.priority===1?"danger":"info"}>Pulse · P{i.priority}</span><strong>{i.buyer}</strong><span>{i.action} →</span></a>)}
-              {!data.waiting.items.length&&!data.tasks.length&&!data.pulse.items.length&&<p className="empty-state">You’re clear for now. Check your calendar for upcoming appointments.</p>}
-            </section>
-            <section className="panel"><div className="bar"><h2>Today & next up</h2><a href="/visits">My calendar <ArrowUpRight size={16}/></a></div>{data.visits.slice(0,5).map(v=><a className="priority-row" href={"/visits?focus="+v.lead_id} key={v.id}><span className="status-indicator" data-status="info">Site visit</span><strong>{v.buyer}</strong><time>{date(v.starts)} IST</time></a>)}{data.tasks.slice(0,5).map(t=><a className="priority-row" href={"/?buyer="+t.lead_id} key={"task"+t.id}><span className="status-indicator" data-status={t.overdue?"danger":"warning"}>Follow-up</span><strong>{t.buyer} · {t.title}</strong><time>{date(t.due)} IST</time></a>)}{!data.visits.length&&!data.tasks.length&&<p className="empty-state">No scheduled visits or pending follow-ups.</p>}</section>
-            <section className="panel"><div className="bar"><h2>My pipeline</h2><a href="/pipeline">Open pipeline <ArrowUpRight size={16}/></a></div>{data.recent.slice(0,5).map(l=><a className="priority-row" key={l.id} href={"/?buyer="+l.id}><strong>{l.name}</strong><span data-stage={l.stage} className="stage">{stages[l.stage]}</span></a>)}</section>
-          </div>}
-
-        </>
-      )}
+      </div>
+      {error ? <p role="alert" className="error-state">{error} <button className="link" onClick={() => retry(revision + 1)}>Retry</button></p>
+        : !data ? <p className="loading-state">Loading priorities…</p>
+        : <RoleSummary data={data} manager={manager} />}
     </main>
   )
 }
 
-type Unit = {
-  code: string
-  tower: string
-  configuration: string
-  status: string
-  lead_id: number | null
+type Unit = { code: string; tower: string; configuration: string; status: "available" | "booked"; lead_id: number | null }
+type Project = { id: string; name: string; units: Unit[] }
+
+function Inventory({ project }: { project: Project }) {
+  const [status, setStatus] = useState("All")
+  const [tower, setTower] = useState("")
+  const towers = [...new Set(project.units.map(unit => unit.tower))]
+  const units = project.units.filter(unit => !tower || tower === unit.tower)
+  const available = units.filter(unit => unit.status === "available").length
+  const shown = units.filter(unit => status === "All" || unit.status === status.toLowerCase())
+  return (
+    <section className="card work-panel inventory" aria-label={project.name}>
+      <div className="work-heading">
+        <h2><Building2 />{project.name}</h2>
+        <span>{project.id}</span>
+      </div>
+      <div className="inventory-tools">
+        <Choices label="Unit availability" options={["All", "Available", "Booked"]} value={status} change={setStatus} />
+        <select aria-label="Tower" value={tower} onChange={event => setTower(event.target.value)}>
+          <option value="">All towers</option>
+          {towers.map(name => <option key={name}>{name}</option>)}
+        </select>
+        <p role="status">{shown.length} of {units.length} units · {available} available · {units.length - available} booked</p>
+      </div>
+      <ul>
+        {shown.map(unit => (
+          <li key={unit.code}>
+            <strong>{unit.code}</strong>
+            <span>{unit.tower} · {unit.configuration}</span>
+            <span className="status-indicator" data-status={unit.status === "available" ? "success" : undefined}>
+              {unit.status === "available" ? "Available" : "Booked"}
+            </span>
+            {unit.lead_id && <a href={buyerLink(unit.lead_id)} aria-label={"View buyer for " + unit.code}>View buyer <ArrowRight /></a>}
+          </li>
+        ))}
+      </ul>
+      {!shown.length && <p className="empty-state">{project.units.length ? "No units match these filters." : "No units recorded."}</p>}
+    </section>
+  )
 }
+
 export function Projects() {
-  const [list, set] = useState<{ name: string; units: Unit[] }[]>()
+  const [list, set] = useState<Project[]>()
   const [error, fail] = useState("")
+  const [revision, retry] = useState(0)
   useEffect(() => {
+    fail("")
     request("projects")
-      .then((p: { id: string; name: string }[]) =>
-        Promise.all(
-          p.map(async (project) => ({
-            ...project,
-            units: await request("projects/" + project.id + "/units"),
-          })),
-        ),
+      .then((projects: Pick<Project, "id" | "name">[]) =>
+        Promise.all(projects.map(async project => ({
+          ...project,
+          units: await request("projects/" + project.id + "/units"),
+        }))),
       )
       .then(set)
       .catch((e) => fail(e.message))
-  }, [])
+  }, [revision])
   return (
-    <main className="workspace reports">
-      <div className="bar">
-        <h1>Projects & Units</h1>
-        <a href="/visits" className="primary">
-          <CalendarDays />
-          Manage calendar
-        </a>
+    <main className="workspace work-page">
+      <div className="bar work-title">
+        <div>
+          <h1>Projects & Units</h1>
+          <p>Check availability or open the buyer linked to a booking.</p>
+        </div>
+        <a href="/visits" className="primary"><CalendarDays />Manage calendar</a>
       </div>
-      {error || (!list && "Loading inventory…")}
-      {list?.map((p) => (
-        <section className="panel" key={p.name}>
-          <h2>{p.name}</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Unit</th>
-                <th>Tower</th>
-                <th>Configuration</th>
-                <th>Availability</th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.units.map((u) => (
-                <tr key={u.code}>
-                  <td>{u.code}</td>
-                  <td>{u.tower}</td>
-                  <td>{u.configuration}</td>
-                  <td>
-                    {u.lead_id ? (
-                      <a className="link" href={"/?buyer=" + u.lead_id}>
-                        Booked ↗
-                      </a>
-                    ) : (
-                      <span className="available">Available</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
+      {error ? <p role="alert" className="error-state">{error} <button className="link" onClick={() => retry(revision + 1)}>Retry</button></p>
+        : !list ? <p className="loading-state">Loading inventory…</p>
+        : !list.length ? <p className="empty-state">No projects recorded.</p>
+        : list.map(project => <Inventory key={project.id} project={project} />)}
     </main>
   )
 }
+
 export function Reference() {
   const [paths, set] = useState<Record<string, unknown>>()
   const [error, fail] = useState("")
