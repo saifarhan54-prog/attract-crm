@@ -175,3 +175,9 @@ Full end-to-end acceptance was started on a new disposable stack because the old
 - `e211cde`: the default Audit uses AI to rank supported metrics and renders the findings and numbers from the CRM, with one citation per item. On the same isolated data, a broad run previously withheld at 42.6 seconds for a wrong visit count. The updated broad run returned actionable cited facts in 5.1 seconds. The final focused gateway suite passed 24 tests, and the original disabled AI setting was restored after live testing.
 
 Working tree: preserve the pre-existing B3 simulation edits and timestamp regression separately. The original 5174 preview and the assessment database were not changed. Final backend rerun and owner review are separate from these verification results. No pushes or submissions.
+
+## Dec 18 | Release staging
+
+The final backend rerun after the Audit changes finished with **145 passed, 2 skipped**. A subsequent check of the B3 code and the new simulation database guard passed **7 tests**. The CLI now refuses the assessment and disposable verification databases; the simulator was not run against any existing preview data. Marketing now reports unique acquired buyers and all enquiries separately (`c1388ea`); the B3 replay and database guard are recorded in `f81b8f5`.
+
+The D5 read-only check reconciled cost per buyer and cost per completed visit for all five sources from the 19 November–18 December fictional simulation: 520 buyers, 625 enquiries, and 96 buyers with a completed visit. See [Assessment demo rehearsal](DEMO_REHEARSAL.md) for the recording order. The updated review stack is separate from the original preview; no recording, push or submission has occurred.
