@@ -109,7 +109,7 @@ function Dashboard({ report: r }: { report: Funnel }) {
         />
         <Card
           icon={<Building2 />}
-          label="Property bookings"
+          label="Bookings from buyers acquired in period"
           value={t.reached.booked.length}
           hint="Allocated buyers"
         />

@@ -25,3 +25,17 @@ button:hover,a.nav:hover { background:var(--crm-selected) }
   .row { padding:16px }
 }
 @media(prefers-reduced-motion:reduce){ * { animation:none!important } }
+
+.conflict-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.conflict-comparison section {
+  padding: 14px;
+  background: #faf7fb;
+  border: 1px solid var(--crm-border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}

@@ -300,8 +300,11 @@ export function Visits() {
   const [project, setProject] = useState("")
   const [day, setDay] = useState(istDay())
   const [days, setDays] = useState(7)
+  const [activity, setActivity] = useState("all")
+  const [representative, setRepresentative] = useState("")
+  const [search, setSearch] = useState("")
   const [followups, setFollowups] = useState<
-    { id: number; lead_id: number; title: string; buyer: string; due: string; overdue: boolean }[]
+    { id: number; lead_id: number; title: string; buyer: string; representative: string | null; due: string; overdue: boolean }[]
   >([])
   const admin = staff.role === "admin"
   const [slots, setSlots] = useState<Slot[]>()
@@ -460,13 +463,29 @@ export function Visits() {
   }
   const v =
     panel?.mode === "visit" ? (visits.find((row) => row.id === panel.visit.id) ?? panel.visit) : null
+  const names = new Set<string>()
+  for (const item of [...visits, ...followups]) {
+    if (item.representative) names.add(item.representative)
+  }
+  if (representative) names.add(representative)
+  const term = search.trim().toLowerCase()
+  const matches = (row: { buyer: string; representative: string | null }) =>
+    (!representative || representative === row.representative) && row.buyer.toLowerCase().includes(term)
+  const filtered = Boolean(term || representative || activity !== "all")
+  const showVisits = !["tasks", "overdue", "available"].includes(activity)
+  const shownVisits = visits.filter(a => showVisits && matches(a) &&
+    (activity === "all" || activity === "visits" || a.state === activity))
+  const shownTasks = followups.filter(t => matches(t) &&
+    (activity === "all" || activity === "tasks" || (activity === "overdue" && t.overdue)))
+  const occupied = new Set(shownVisits.map(a => a.slot_id))
   const workByDay = new Map(dates.map((d) => {
-    const tasks = followups.filter((t) => istDay(Date.parse(t.due)) === d)
-    const confirmed = visits.filter((v) => v.state === "confirmed" && istDay(Date.parse(v.starts)) === d).length
-    return [d, { tasks, confirmed }] as const
+    const tasks = shownTasks.filter((t) => istDay(Date.parse(t.due)) === d)
+    const visitCount = shownVisits.filter((v) => istDay(Date.parse(v.starts)) === d).length
+    return [d, { tasks, visitCount }] as const
   }))
-  const peakWork = Math.max(0, ...Array.from(workByDay.values(), ({ tasks, confirmed }) => tasks.length + confirmed))
-  const agenda = visits.filter((a) => (a.state === "confirmed") !== history)
+  const peakWork = Math.max(0, ...Array.from(workByDay.values(), ({ tasks, visitCount }) => tasks.length + visitCount))
+  const agenda = shownVisits.filter(a =>
+    activity === "all" || activity === "visits" ? (a.state === "confirmed") !== history : true)
   if (history) agenda.reverse()
   return (
     <main className="workspace visit-page">
@@ -560,12 +579,41 @@ export function Visits() {
             ))}
           </div>
         </div>
+        <div className="v-filters" role="group" aria-label="Calendar filters">
+          <select aria-label="Activity" value={activity} onChange={e => {
+            setActivity(e.target.value)
+            if (e.target.value === "available") {
+              setSearch("")
+              setRepresentative("")
+            }
+          }}>
+            <option value="all">All activities</option>
+            <option value="visits">Visits only</option>
+            {Object.entries(statuses).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}
+            <option value="tasks">Follow-ups only</option>
+            <option value="overdue">Overdue follow-ups</option>
+            <option value="available">Available slots</option>
+          </select>
+          {activity !== "available" && <>
+            {staff.role !== "rep" && <select aria-label="Representative" value={representative} onChange={e => setRepresentative(e.target.value)}>
+              <option value="">All representatives</option>
+              {[...names].sort().map(name => <option key={name}>{name}</option>)}
+            </select>}
+            <input type="search" aria-label="Search calendar by buyer" placeholder="Search buyer name" value={search} onChange={e => setSearch(e.target.value)} />
+          </>}
+          {filtered && <button className="link" onClick={() => {
+            setActivity("all")
+            setSearch("")
+            setRepresentative("")
+          }}>Clear filters</button>}
+        </div>
         {!slots ? (
           <p className="empty">{error ? "Calendar unavailable" : "Loading calendar…"}</p>
         ) : (
           <div className={days === 7 ? "v-grid weekly" : "v-grid"}>
             {dates.map((d) => {
-              const items = slots.filter((s) => istDay(Date.parse(s.starts)) === d)
+              const items = slots.filter(s => istDay(Date.parse(s.starts)) === d &&
+                (!filtered || (activity === "available" ? s.available > 0 : occupied.has(s.id))))
               const workload = workByDay.get(d)
               return (
                 <section className="v-day" key={d}>
@@ -581,13 +629,14 @@ export function Visits() {
                   </button>
                   {days === 7 && workload && peakWork > 0 && (
                     <div className="v-day-load">
-                      <small>{workload.confirmed} visits · {workload.tasks.length} follow-ups</small>
+                      <small>{workload.visitCount} visits · {workload.tasks.length} follow-ups</small>
                       <span className="v-day-load-track" aria-hidden="true">
-                        <span style={{ width: 100 * workload.confirmed / peakWork + "%" }} />
+                        <span style={{ width: 100 * workload.visitCount / peakWork + "%" }} />
                         <span style={{ width: 100 * workload.tasks.length / peakWork + "%" }} />
                       </span>
                     </div>
                   )}
+                  {filtered && !items.length && !workload?.tasks.length && <small>No matches</small>}
                   {workload?.tasks
                     .map((t) => (
                       <a
@@ -616,7 +665,7 @@ export function Visits() {
                           </button>
                         )}
                       </div>
-                      {visits
+                      {shownVisits
                         .filter((a) => a.slot_id === s.id)
                         .map((a) => (
                           <button
@@ -638,7 +687,7 @@ export function Visits() {
                             )}
                           </button>
                         ))}
-                      {s.available > 0 ? (
+                      {(!filtered || activity === "available") && (s.available > 0 ? (
                         <button className="v-free" onClick={() => open({ mode: "reserve", slot: s })}>
                           <CircleDashed />
                           {s.available} available
@@ -647,7 +696,7 @@ export function Visits() {
                         <small>
                           {!s.enabled ? "Paused" : s.reserved === s.capacity ? "Full" : "Closed"}
                         </small>
-                      )}
+                      ))}
                     </div>
                   ))}
                   {admin && (
@@ -666,23 +715,23 @@ export function Visits() {
           </div>
         )}
       </section>
-      <section className="panel">
+      {showVisits && <section className="panel">
         <div className="bar v-toolbar">
           <h2 className="actions">
             <CalendarDays />
-            Appointments
+            Appointments · All dates
           </h2>
-          <div className="v-switch">
+          {(activity === "all" || activity === "visits") && <div className="v-switch">
             <button aria-pressed={!history} onClick={() => setHistory(false)}>
               Upcoming & open
             </button>
             <button aria-pressed={history} onClick={() => setHistory(true)}>
               History
             </button>
-          </div>
+          </div>}
         </div>
         {!agenda.length && (
-          <p className="empty">{history ? "No visit history" : "No open reservations"}</p>
+          <p className="empty">{filtered ? "No matching appointments" : history ? "No visit history" : "No open reservations"}</p>
         )}
         {agenda.map((a) => (
           <button className="v-agenda" key={a.id} onClick={() => open({ mode: "visit", visit: a })}>
@@ -701,7 +750,7 @@ export function Visits() {
             <ChevronRight />
           </button>
         ))}
-      </section>
+      </section>}
 
       {panel && (
         <dialog

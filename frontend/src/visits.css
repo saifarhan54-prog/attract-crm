@@ -224,3 +224,18 @@
 }
 .v-day-load-track > span:first-child { background: var(--crm-plum, #493bbb); }
 .v-day-load-track > span:last-child { background: var(--crm-green, #347864); }
+
+.v-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 20px 16px;
+}
+.v-filters :is(select, input) {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .v-filters :is(select, input) { width: 100%; }
+}

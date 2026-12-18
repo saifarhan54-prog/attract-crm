@@ -139,7 +139,7 @@ export function Marketing({ home = false }: { home?: boolean }) {
             />
             <Card
               icon={<Building2 />}
-              label="Property bookings"
+              label="Bookings from buyers acquired in period"
               value={t.bookings}
               hint={
                 money(t.cpb) +

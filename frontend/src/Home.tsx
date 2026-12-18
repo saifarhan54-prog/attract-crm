@@ -304,7 +304,7 @@ function Inventory({ project }: { project: Project }) {
           <option value="">All towers</option>
           {towers.map(name => <option key={name}>{name}</option>)}
         </select>
-        <p role="status">{shown.length} of {units.length} units · {available} available · {units.length - available} booked</p>
+        <p role="status">Current inventory · {shown.length} of {units.length} units · {available} available · {units.length - available} booked across all dates</p>
       </div>
       {units.length > 0 && (
         <div className="inventory-share" aria-hidden="true">

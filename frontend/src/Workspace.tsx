@@ -303,8 +303,46 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
   )
 }
 
-function Review({ open }: { open: (id: number) => void }) {
+function CompareBuyers({ conflict }: { conflict: Conflict }) {
+  const [profiles, setProfiles] = useState<Lead[]>()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
+  async function compare() {
+    setLoading(true)
+    setError("")
+    try {
+      setProfiles(await Promise.all([conflict.phone_match, conflict.email_match].map(id => request("leads/" + id))))
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }
+  return <>
+    <p>Phone matches #{conflict.phone_match} ({conflict.fields.phone})</p>
+    <p>Email matches #{conflict.email_match} ({conflict.fields.email})</p>
+    {!profiles && <button type="button" className="secondary" disabled={loading} onClick={compare}>
+      {loading ? "Loading profiles..." : "Compare both buyers"}
+    </button>}
+    {error && <p role="alert">{error}</p>}
+    {profiles && <div className="conflict-comparison">
+      {profiles.map((lead, index) => <section key={lead.id}>
+        <strong>{index === 0 ? "Phone" : "Email"} match · #{lead.id}</strong>
+        <h4>{lead.name}</h4>
+        <p>{lead.phone || "No phone recorded"}</p>
+        <p>{lead.email || "No email recorded"}</p>
+        <p>{lead.project_id} · {stages[lead.stage]} · {lead.owner || "Unassigned"}</p>
+        <p>Latest enquiry {date(lead.latest)}</p>
+        <a className="link" href={"/buyers?buyer=" + lead.id} target="_blank" rel="noopener noreferrer">Open full profile in new tab</a>
+      </section>)}
+    </div>}
+  </>
+}
+
+function Review() {
   const [items, setItems] = useState<Conflict[]>()
+  const [saving, setSaving] = useState<number>()
+  const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const reload = () =>
     request("conflicts")
@@ -320,6 +358,7 @@ function Review({ open }: { open: (id: number) => void }) {
         corrected details separately. Review never merges buyers.
       </p>
       {error && <p role="alert">{error}</p>}
+      {message && <p role="status">{message}</p>}
       {items?.length === 0 && <div className="summary">No open conflicts</div>}
       {items?.map((c) => (
         <form
@@ -327,13 +366,20 @@ function Review({ open }: { open: (id: number) => void }) {
           className="entry"
           onSubmit={async (e) => {
             e.preventDefault()
+            setError("")
+            setMessage("")
+            setSaving(c.id)
             try {
               await post("conflicts/" + c.id + "/review", {
                 note: new FormData(e.currentTarget).get("note"),
               })
+              setMessage("Review saved for " + c.fields.name + ". Both profiles are unchanged.")
+              setItems(rows => rows?.filter(row => row.id !== c.id))
               await reload()
             } catch (err) {
               setError((err as Error).message)
+            } finally {
+              setSaving(undefined)
             }
           }}
         >
@@ -353,20 +399,15 @@ function Review({ open }: { open: (id: number) => void }) {
               .filter(Boolean)
               .join(" · ")}
           </p>
-          <button type="button" className="link" onClick={() => open(c.phone_match)}>
-            #{c.phone_match} · {c.fields.phone}
-          </button>
-          <button type="button" className="link" onClick={() => open(c.email_match)}>
-            #{c.email_match} · {c.fields.email}
-          </button>
+          <CompareBuyers conflict={c} />
           <input
             name="note"
             aria-label="Review note"
-            placeholder="Review note"
+            placeholder="Record which details need correction and why"
             maxLength={500}
             required
           />
-          <button className="secondary">Mark reviewed</button>
+          <button className="secondary" disabled={saving !== undefined}>{saving === c.id ? "Saving..." : "Mark reviewed"}</button>
         </form>
       ))}
     </>
@@ -721,7 +762,7 @@ export function Workspace() {
       {panel && (
         <Panel title={panel} close={() => setPanel("")}>
           {panel === "Import CSV" && <Importer refresh={refresh} />}
-          {panel === "Review conflicts" && <Review open={open} />}
+          {panel === "Review conflicts" && <Review />}
           {panel === "Buyer profile" && <Profile id={id} refresh={refresh} />}
           {panel === "Add lead" && (
             <EnquiryForm

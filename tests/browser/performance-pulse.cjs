@@ -17,6 +17,51 @@ async function layout(page, selector) {
   }
 }
 
+async function calendarAndConflicts(page, role) {
+  await page.goto(origin + "/visits")
+  await layout(page, ".v-grid")
+  const activity = page.getByLabel("Activity", { exact: true })
+  const rep = page.getByLabel("Representative", { exact: true })
+  assert.equal(await rep.count(), role === "rep" ? 0 : 1)
+  if (role !== "rep" && await rep.locator("option").count() > 1) {
+    await rep.selectOption({ index: 1 })
+    const selected = await rep.inputValue()
+    for (const row of await page.locator(".v-agenda").all()) {
+      assert((await row.innerText()).includes(selected))
+    }
+  }
+  await activity.selectOption("tasks")
+  assert.equal(await page.locator(".v-slot").count(), 0)
+  await page.getByLabel("Search calendar by buyer").fill("No such fictional buyer")
+  assert.equal(await page.locator(".v-event").count(), 0)
+  await page.getByText("Clear filters").click()
+  await activity.selectOption("available")
+  assert.equal(await page.locator(".v-event").count(), 0)
+  assert.equal(await page.locator(".v-slot").count(), await page.locator(".v-free").count())
+  await page.getByRole("button", { name: "Day", exact: true }).click()
+  await page.locator(".v-grid:not(.weekly)").waitFor()
+  await page.getByText("Clear filters").click()
+  assert.equal(await activity.inputValue(), "all")
+
+  await page.goto(origin + "/buyers")
+  const review = page.getByText("Review conflicts", { exact: true })
+  await page.getByPlaceholder("Search name, phone or email").waitFor()
+  if (role === "rep") {
+    assert.equal(await review.count(), 0)
+    return
+  }
+  await review.click()
+  const form = page.locator("dialog form.entry").first()
+  await form.or(page.getByText("No open conflicts")).waitFor()
+  if (!await form.count()) return
+  const note = form.getByLabel("Review note")
+  await note.fill("Unsaved comparison draft")
+  await form.getByText("Compare both buyers").click()
+  await form.locator(".conflict-comparison").waitFor()
+  assert.equal(await form.locator(".conflict-comparison a").count(), 2)
+  assert.equal(await note.inputValue(), "Unsaved comparison draft")
+}
+
 async function check(page, role, email) {
   const accounts = JSON.parse(fs.readFileSync(".env.staff", "utf8"))
   await page.goto(origin + "/login")
@@ -79,6 +124,7 @@ async function check(page, role, email) {
   await input.fill("")
   await reuse.click()
   assert.equal((await input.inputValue()).trim(), "Check the response rate")
+  await calendarAndConflicts(page, role)
   console.log(role, "passed")
 }
 

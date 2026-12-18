@@ -506,7 +506,7 @@ export function AdminOverview() {
               <MetricCard icon={CreditCard} label="Marketing spend" value={money(spend!.total.amount, 0)} detail={`${sourceCount} sources · ${spend!.total.coverage}/${spend!.total.expected} source-days recorded`} href="/marketing" />
               <MetricCard icon={Users} label="Acquired buyers" value={count(acquired)} detail={`${money(spend!.total.cpl)} cost per acquired buyer`} href="/buyers" />
               <MetricCard icon={CalendarCheck} label="Completed visits" value={count(spend!.total.visits)} detail={`${money(spend!.total.cpv)} cost per visiting buyer`} href="/visits" />
-              <MetricCard icon={Building2} label="Property bookings" value={count(spend!.total.bookings)} detail={`${acquired ? ((spend!.total.bookings / acquired) * 100).toFixed(2) : "0.00"}% buyer-to-booking`} href="/pipeline" />
+              <MetricCard icon={Building2} label="Bookings from buyers acquired in period" value={count(spend!.total.bookings)} detail={`${acquired ? ((spend!.total.bookings / acquired) * 100).toFixed(2) : "0.00"}% buyer-to-booking`} href="/pipeline" />
             </section>
 
             <div className="overview-grid">
