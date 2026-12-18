@@ -357,6 +357,69 @@ def test_ollama_schema_requires_capability_specific_fields():
     assert ask["properties"]["evidence_ids"]["items"]["enum"] == ["metric:visits"]
 
 
+def test_audit_focus_scopes_metrics_and_preserves_visit_counts(client, store, accounts, monkeypatch):
+    configure(client)
+    buyer = qualify(client, PRIYA)
+    missed = reserve(client, buyer["id"], slot(client)).raise_for_status().json()
+    with Session(store) as db, db.begin():
+        outcome(db, missed["id"], "no_show", "Buyer postponed", lambda: END + timedelta(minutes=2))
+    provider = ClearlyIdentifiedTestDouble()
+    monkeypatch.setattr(ai_gateway, "provider_factory", lambda _: provider)
+    monkeypatch.setattr(ai_gateway, "recommendations", lambda _: pytest.fail("unused buyer query"))
+
+    def brief(actor, question):
+        actor.post(API + "/pulse/ai/assist", json={
+            "capability": "audit", "question": question,
+        }).raise_for_status()
+        context = provider.calls[-1][2]
+        metrics = json.loads(ai_gateway._prompt_content(context))["metrics_by_evidence_id"]
+        assert sorted(metrics) == context["allowed_evidence_ids"]
+        return metrics
+
+    prompt = "Summarize recorded visit outcomes and cite the sample size."
+    visits = brief(client, prompt)
+    assert list(visits) == ["metric:visits"]
+    fact = visits["metric:visits"]["recorded_facts"]
+    assert "0 completed visits and 1 no-show" in fact and "sample size of 1" in fact
+    assert "100.00%" in fact
+    outsider = accounts(4 if buyer["owner_id"] != 4 else 3)
+    empty = brief(outsider, prompt)["metric:visits"]["recorded_facts"]
+    assert "sample size of 0" in empty and "unavailable" in empty
+    assert "previous_sample_size" in brief(client, "Compare visits with the prior period")["metric:visits"]
+    work = brief(client, "Brief the factors recorded for unanswered enquiries and follow-ups.")
+    assert set(work) == {"metric:unanswered", "metric:followups"}
+    for question in (None, "Where should we focus?", "Overall briefing including visits"):
+        broad = brief(outsider, question)
+        assert len(broad) == 7
+        assert not broad["metric:spend"].get("sources")
+        assert "not available" in broad["metric:spend"]["finding"]
+    default = brief(client, None)
+    assert default["metric:stages"]["action"]
+    assert "Insufficient" in default["metric:visits"]["finding"]
+    assert "100.00%" in default["metric:visits"]["recorded_facts"]
+
+
+def test_audit_schema_budget_and_unsupported_open_work_figures():
+    ids = ["metric:followups", "metric:unanswered"]
+    props = ai_gateway._ollama_response_schema("audit", ids)["properties"]
+    assert set(props) == {"summary", "evidence_ids", "limitations"}
+    assert props["evidence_ids"]["minItems"] == 1
+    assert props["evidence_ids"]["items"]["enum"] == ids
+    broad = ids + ["metric:visits"]
+    assert "findings" in ai_gateway._ollama_response_schema("audit", broad)["properties"]
+    assert ai_gateway._generation_options("audit", ids)["num_predict"] < ai_gateway._generation_options("audit", broad)["num_predict"]
+    assert ai_gateway._generation_options("ask", ids)["num_predict"] == 512
+    evidence = [
+        {"id": ids[0], "text": {"value": 16, "sample_size": 16}},
+        {"id": ids[1], "text": {"value": 4, "sample_size": 464}},
+    ]
+    answer = {"summary": "16 overdue follow-ups and 4 of 464 open buyers unanswered.", "evidence_ids": ids}
+    ai_gateway._validate_response(json.dumps(answer), "audit", evidence)
+    answer["summary"] += " 0 resolved within 30 days."
+    with pytest.raises(ai_gateway.ProviderFailure, match="inconsistent"):
+        ai_gateway._validate_response(json.dumps(answer), "audit", evidence)
+
+
 def test_audit_rejects_recorded_visit_denominator_mismatch():
     evidence = [{"id": "metric:visits", "text": {
         "no_shows": 1, "completed": 0, "sample_size": 1, "value": 1.0,
