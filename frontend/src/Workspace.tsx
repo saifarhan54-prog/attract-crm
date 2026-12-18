@@ -34,14 +34,14 @@ function Panel({ title, children, close }: { title: string; children: ReactNode;
     ref.current?.showModal()
   }, [])
   return (
-    <dialog ref={ref} onCancel={close} aria-label={title}>
+    <dialog className="buyer-dialog" ref={ref} onCancel={close} aria-label={title}>
       <div className="bar">
         <h2>{title}</h2>
         <button aria-label="Close" onClick={close}>
           <X size={19} />
         </button>
       </div>
-      {children}
+      <div className="buyer-scroll">{children}</div>
     </dialog>
   )
 }
@@ -168,7 +168,7 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
           : `${Math.round(lead.response_seconds / 60)} min`
   return (
     <div className="buyer-profile">
-      <header className="profile-hero">
+      <div className="profile-hero">
         <div className="profile-avatar" aria-hidden="true">
           {lead.name
             .split(/\s+/)
@@ -190,7 +190,7 @@ function Profile({ id, refresh }: { id: number; refresh: () => void }) {
         <span className="profile-repeats">
           {lead.duplicates} repeat {lead.duplicates === 1 ? "enquiry" : "enquiries"}
         </span>
-      </header>
+      </div>
       <section className="profile-facts" aria-label="Buyer details">
         <div className="profile-fact">
           <small>Contact</small>

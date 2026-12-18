@@ -1,3 +1,4 @@
+import { Comparison } from "./Comparison"
 ﻿import { staff } from "./api"
 import { useState } from "react"
 import { Users, Clock3, Building2, Percent, X, ArrowUpRight } from "lucide-react"
@@ -119,6 +120,11 @@ function Dashboard({ report: r }: { report: Funnel }) {
           value={percent(t.reached.booked.length / count)}
           hint="Share of all acquired buyers"
         />
+      </div>
+      <div className="visual-pair">
+        <Comparison title="Completed visitors by first source" rows={r.by_source.map(g => ({ label: g.label, value: g.reached.visit_done.length }))} />
+        <Comparison title="Average first response (minutes)" rows={(staff.role === "rep" ? r.by_source : r.by_rep)
+          .map(g => ({ label: g.label, value: g.avg_seconds == null ? null : g.avg_seconds / 60 }))} />
       </div>
       <div className="stage-panels">
         {(["reached", "current"] as const).map((mode) => (

@@ -41,6 +41,6 @@ def provision(db, values):
 
 if __name__ == "__main__":
     with Session(engine) as db, db.begin():
-        if db.scalar(text("SELECT current_database()")) != "attract":
-            raise RuntimeError("Broker provisioning only runs in the core attract database")
+        if db.scalar(text("SELECT current_database()")) not in {"attract", "attract_simulation"}:
+            raise RuntimeError("Broker provisioning requires the local CRM or simulation database")
         provision(db, json.load(sys.stdin))

@@ -6,7 +6,7 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 from sqlalchemy.orm import Session
 
 from app.database import Base, engine
-from app.models import Lead, Spend, Submission, Unit, Visit
+from app.models import Interaction, Lead, Spend, Submission, Unit, Visit
 from app.seed import catalogue
 from app.simulation import generate, stage_counts
 
@@ -31,6 +31,10 @@ def store():
 def test_simulation_generates_reproducible_fictional_records(store):
     with Session(store) as db:
         result = generate(db, seed=77, total=40)
+        assert db.scalar(select(func.count()).select_from(Unit)) == 216
+        notes = db.scalars(select(Interaction.note).where(Interaction.kind == "Design consultation")).all()
+        assert len(set(notes)) >= 8
+        assert all("lakh" in note and "months" in note for note in notes)
         assert result["fictional"] is True
         assert result["buyers"] == 40
         assert result["submissions"] == 145

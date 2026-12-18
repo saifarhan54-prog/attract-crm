@@ -22,6 +22,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-attract}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1 first}
       WEB_PORT: "5174"
+      WHATSAPP_SIMULATOR: "true"
+      WHATSAPP_ENABLED: "false"
+      BROKER_COMMISSION_INR: ${BROKER_COMMISSION_INR:-25000}
     depends_on:
       db:
         condition: service_healthy
@@ -58,6 +61,7 @@ services:
     environment:
       VITE_API_PORT: "8002"
       VITE_SIMULATION: "true"
+      VITE_WHATSAPP_SIMULATOR: "true"
     ports:
       - "127.0.0.1:5174:5173"
     healthcheck:

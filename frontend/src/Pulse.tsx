@@ -1,3 +1,4 @@
+import { Comparison } from "./Comparison"
 import { useEffect, useMemo, useState } from "react"
 import { Activity, AlertTriangle, ArrowRight, CheckCircle2, Clock3, Lightbulb, RefreshCw, Sparkles } from "lucide-react"
 import { post, request, staff } from "./api"
@@ -10,6 +11,24 @@ type Audit = { window_days:number; measures:Array<{key:string;label:string;findi
 type Objection = {id:number;lead_id:number;buyer:string;project_id:string;stage:string;owner_id:number|null;source:string;category:string;note:string;status:string;resolution:string|null;actor:string;created_at:string}
 type ObjectionReport = {total_objections:number;unique_buyers:number;by_category:Array<{name:string;objections:number;unique_buyers:number}>;by_source:Array<{name:string;objections:number;unique_buyers:number}>;by_project:Array<{name:string;objections:number;unique_buyers:number}>;by_stage:Array<{name:string;objections:number;unique_buyers:number}>;by_representative:Array<{name:string;objections:number;unique_buyers:number}>}
 type BuyerOption = {id:number;name:string;stage:string;project_id:string}
+
+function QuickFacts({ audit }: { audit: Audit }) {
+  return <div className="quick-facts">
+    <b>CRM answers without AI</b>
+    {audit.measures.filter(m => ["response", "visits", "unanswered", "followups"].includes(m.key)).map(m => {
+      const value = m.key === "response"
+        ? m.value_seconds == null ? "No recorded responses" : (m.value_seconds / 60).toFixed(1) + " min"
+        : m.key === "visits"
+          ? m.value == null ? "No visit outcomes" : (m.value * 100).toFixed(1) + "%"
+          : null
+      return <details key={m.key}>
+        <summary>{m.label}</summary>
+        {value && <strong>{value} (last 30 days, sample {m.sample_size})</strong>}
+        <p>{m.finding}. {m.action}</p>
+      </details>
+    })}
+  </div>
+}
 
 function stamp(value:string) { return new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(value))+" IST" }
 
@@ -46,6 +65,13 @@ export function Pulse() {
  const [offset,setOffset]=useState(0)
  const [recommendationQuery,setRecommendationQuery]=useState("")
  const [view,setView]=useState("priority"); const [error,setError]=useState(""); const [busy,setBusy]=useState(""); const [notice,setNotice]=useState("")
+ useEffect(() => {
+   if (view !== "ask") return
+   const reveal = () => document.querySelector(".pulse-ask-panel")?.scrollIntoView({block:"start"})
+   reveal()
+   window.addEventListener("resize", reveal)
+   return () => window.removeEventListener("resize", reveal)
+ }, [view])
  const [priorityFilter,setPriorityFilter]=useState("all"); const [categoryFilter,setCategoryFilter]=useState("all")
  const reload=()=>Promise.all([request(`pulse?limit=20&offset=${offset}&q=${encodeURIComponent(recommendationQuery)}`),request("pulse/audit"),request("pulse/objections"),request("pulse/objections/analytics")]).then(([p,a,o,report])=>{setData(p);setAudit(a);setObjections(o);setObjectionReport(report);setError("")}).catch(e=>setError(e.message))
  useEffect(()=>{void reload()},[])
@@ -62,16 +88,20 @@ export function Pulse() {
   <div className="bar"><div><h1>Pulse Action Centre</h1><p>{staff.role === "rep" ? "Your buyer priorities and recorded insights." : "Business priorities and recorded buyer insights."}</p></div><button className="secondary" onClick={()=>void reload()}><RefreshCw size={16}/> Refresh</button></div>
   {error&&<p role="alert" className="error">{error} <button onClick={()=>void reload()}>Retry</button></p>}{notice&&<p role="status" className="summary">{notice}</p>}
   <nav className="pulse-tabs" aria-label="Pulse workspaces">{[["priority","Priorities · Guard"],["recover","Recovery · Recover"],["insight","Buyer Insights · Insight"],["audit","Business Insights · Audit"],["ask","Ask Pulse · AI"]].map(([key,label])=><button key={key} type="button" aria-pressed={view===key} className={view===key?"selected":""} onClick={()=>setView(key)}>{label}</button>)}</nav>
-  {!data?<section className="panel pulse-empty"><Activity/><p>Loading recorded CRM intelligence…</p></section>:<>
+  {view!=="ask" && (!data?<section className="panel pulse-empty"><Activity/><p>Loading recorded CRM intelligence…</p></section>:<>
    {view!=="ask"&&<section className="pulse-metrics">
     <article className="panel"><span>Open recommendations</span><strong>{data.open_count}</strong><small>Role-scoped recommendations</small></article>
     <article className="panel"><span>Estimated spend on flagged buyers</span><strong>{data.risk.amount===null?"N/A":`₹${data.risk.amount.toLocaleString("en-IN")}`}</strong><small>{data.risk.buyers} flagged buyers · 30-day cohort</small><details className="pulse-formula"><summary>How estimated</summary><p>{data.risk.basis}</p></details></article>
     <article className="panel"><span>Recovery follow-ups</span><strong>{data.recovery.open_tasks}</strong><small>{data.recovery.completed_tasks} completed of {data.recovery.open_tasks+data.recovery.completed_tasks+data.recovery.cancelled_tasks} recovery tasks</small></article>
     <article className="panel"><span>Stage stall rule</span><strong>{data.thresholds.stalled_days} days</strong><small>Current deterministic review threshold</small></article>
    </section>}
-  </>}
+  </>)}
   <div className={`pulse-workspace ${view === "ask" ? "pulse-workspace-ask" : ""}`}>
    <div className="pulse-records" hidden={view === "ask"}>
+   {view === "recover" && data && <Comparison title="Recovery follow-ups by status" rows={[
+     {label:"Open",value:data.recovery.open_tasks}, {label:"Completed",value:data.recovery.completed_tasks},
+     {label:"Cancelled",value:data.recovery.cancelled_tasks},
+   ]} />}
    {view === "audit" && <details className="panel pulse-briefing"><summary>Prepare optional AI briefing</summary><PulseAssist capability="audit" title="Audit · Optional executive briefing" /></details>}
    {data && <>
    {staff.role==="admin"&&view==="priority"&&<details className="pulse-rule"><summary>Stage stall rule settings</summary><form className="panel pulse-setting" onSubmit={async e=>{e.preventDefault();const value=Number(new FormData(e.currentTarget).get("stalled_days"));try{await request("pulse/settings",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({stalled_days:value})});setNotice("Stage stall threshold saved.");await reload()}catch(err){setError((err as Error).message)}}}><label>Stage stall threshold in days<input type="number" name="stalled_days" min="1" max="365" defaultValue={data.thresholds.stalled_days}/></label><button className="secondary">Save rule</button><small>Recommendations use the latest recorded transition time.</small></form></details>}
@@ -84,7 +114,7 @@ export function Pulse() {
    </>}
    </div>
    <div className="pulse-ask-panel" role="complementary" aria-label="Ask Pulse workspace">
-    <PulseAssist capability="ask" title="Ask Pulse" settings={<EmployeeAIPreference />} />
+    <PulseAssist capability="ask" title="Ask Pulse" quickFacts={audit && <QuickFacts audit={audit} />} settings={<EmployeeAIPreference />} />
    </div>
   </div>
   <footer className="pulse-foot"><Sparkles size={14}/> Deterministic rules using recorded CRM data · No predictive AI or automatic customer communication · Updated {data?stamp(data.as_of):""}</footer>

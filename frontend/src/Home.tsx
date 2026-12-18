@@ -1,3 +1,4 @@
+import { Comparison } from "./Comparison"
 import { useEffect, useState, type ReactNode } from "react"
 import {
   ArrowRight, Building2, CalendarDays, ChevronRight, Clock3, ListChecks, Users, Wallet,
@@ -11,6 +12,7 @@ type Task = Item & { title: string; due: string; overdue: boolean }
 type Visit = Item & { starts: string; state: string; ends: string }
 type Priority = { key: string; lead_id: number; buyer: string; reason: string; action: string; status: string }
 type Summary = {
+  month: { reached: Record<string, number[]>; responded: number; unanswered: number; avg_seconds: number | null }
   assigned: number
   recent: Lead[]
   performance: { key: number; reached: { booked: number[] } }[]
@@ -150,6 +152,17 @@ function RoleSummary({ data, manager }: { data: Summary; manager: boolean }) {
           </a>
         ))}
       </div>
+      <section className="visual-pair">
+        <Comparison title={manager ? "Team buyers acquired this month" : "My buyers acquired this month"}
+          rows={["new", "qualified", "visit_done", "booked"].map(key => ({
+            label: key === "new" ? "Acquired" : stages[key], value: data.month.reached[key].length,
+          }))} />
+        {manager ? <Comparison title="Current workload by rep" rows={data.team.map(rep => ({ label: rep.name, value: rep.buyers }))} />
+          : <Comparison title="First response for this month's buyers" rows={[
+            { label: "Responded", value: data.month.responded },
+            { label: "Waiting", value: data.month.unanswered },
+          ]} />}
+      </section>
       <div className="work-grid">
         <div className="work-column">
           <ActionQueue data={data} manager={manager} />
@@ -213,7 +226,7 @@ export function Priorities() {
           manager ? null : request("tasks?view=upcoming"),
           request("visits"),
           manager ? request("representatives") : [],
-          manager ? request("reports/funnel?from=" + today.slice(0, 8) + "01&to=" + today) : null,
+          request("reports/funnel?from=" + today.slice(0, 8) + "01&to=" + today),
           request("pulse?limit=5"),
         ])
         if (active) {
@@ -222,6 +235,7 @@ export function Priorities() {
           for (const lead of [...overdue.items, ...waiting.items]) byId.set(lead.id, lead)
           set({
             assigned: all.total,
+            month: performance.total,
             recent: all.items,
             performance: performance?.by_rep || [],
             waiting: { total: waiting.total, items: [...byId.values()] },

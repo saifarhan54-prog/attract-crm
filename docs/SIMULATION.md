@@ -2,6 +2,18 @@
 
 This workspace is optional and uses a separate Compose project, API, UI, PostgreSQL container and persistent volume. It does not connect to or write the assessment database. Every buyer, event and financial record it creates is fictional and exists for product evaluation only; its apparent business performance is not validated real-world evidence.
 
+## Which demo to use
+
+Use the assessment workspace on 5173 for the section 05 recording. The assessment requires fictional data, one project, about 500 CSV leads with duplicates from five sources, a month of spend, six staff and a single seed command. Keep the live import, return assignment, timed escalation, visit and source costs in the recording. A preloaded history cannot demonstrate those operations by itself.
+
+Use 5174 for the richer walkthrough. Staff, brokers and the WhatsApp simulator here share one simulation database. Use separate browser profiles for concurrent staff and broker sessions. Sign in with the local staff or broker credential file in the core folder.
+
+- Start with My Day or Team Operations. The progression chart counts buyers acquired this calendar month who reached each milestone. Current workload covers all assignment dates.
+- Open a qualified buyer and read Buyer Journey. Fictional consultations combine the home type, budget and purchase window with a concern and a proposed action. They are seed evidence, never proof that a message was sent. Trace can read those interactions when AI is enabled.
+- Projects & Units has three towers with 18 floors and four units per floor. Existing allocations take precedence. Follow a no-show through Pulse Recovery, compare first response in Sales Performance and review source costs in Marketing.
+- Ask Pulse offers immediate answers from the authorized audit data even with AI disabled. Suggested questions can be edited before requesting local inference.
+- Use /broker for a protected referral. As administrator, open /whatsapp and send START, YES, 150, 1, 2, then choose a displayed slot. Check Calendar before repeating. The Meta test-number requirement remains unverified. Describe this as a local text simulator.
+
 ## Start and seed
 
 The normal local `.env` supplies the same locally configured database username and password to both environments; credentials are never stored in this document or the simulation source. Run the existing local setup and staff provisioning once if needed:
@@ -13,7 +25,13 @@ The normal local `.env` supplies the same locally configured database username a
 ./scripts/simulation.ps1 seed
 ```
 
-Open <http://127.0.0.1:5174>. The application header displays **Simulation · Fictional Data**. The assessment UI remains at port 5173 and does not show this indicator. The simulation API is available at port 8002. The worker uses the simulation database and retains the ordinary response timer behavior.
+Open <http://127.0.0.1:5174>. The application header displays **Simulation · Fictional Data**. The assessment UI remains at port 5173. Both display a fictional data indicator. The simulation API is available at port 8002. The worker uses the simulation database and retains the ordinary response timer behavior.
+
+For an existing populated simulation, use start and then the command below instead of seeding again. It adds missing consultation notes to eligible generated buyers, expands inventory, provisions the fictional brokers and supplies calendar availability if needed. Once you add manual records, the strict seed replay check will refuse a mixed dataset. Use start for routine restarts.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/simulation.ps1 enrich
+```
 
 The seed is deterministic (seed `20261218`) and creates up to 520 buyers across the 30 most recent IST dates, the five supported acquisition sources, and the existing four-representative team. The default 520-buyer run also sends 100 repeat or duplicate enquiries through the real intake and deduplication service and five conflicting identity submissions through the manual review workflow. These cover source changes, repeated same-source enquiries, later returns, normalized phone and email forms, and distinct buyers with the same display name. Marketing reports show unique buyers under their original source and count each enquiry under the source of that submission. Pulse Trace reads the persisted submission history. The seed additionally records expenditure, stage transitions, response events, reassignments, tasks, visit outcomes and reminders, unique unit allocations, interactions and structured Pulse objections. Counts are queried from persisted records. Re-running the same seed in the populated simulation is a no-op; a different or partial dataset is refused.
 

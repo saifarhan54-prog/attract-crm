@@ -1,0 +1,65 @@
+.visual-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 325px), 1fr));
+  gap: 16px;
+  margin-block: 16px;
+  min-width: 0;
+}
+.comparison {
+  --ink: #713e77;
+  background: white;
+  border: 1px solid var(--crm-border);
+  border-radius: 14px;
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  overflow-wrap: anywhere;
+}
+.comparison:nth-child(2) { --ink: #13796f; }
+.comparison figcaption { font-size: 1rem; font-weight: 650; margin-bottom: 14px; }
+.comparison > div {
+  display: grid;
+  grid-template-columns: minmax(0, 34%) minmax(0, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: 10px;
+  font-size: .84rem;
+  padding-block: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.comparison i, .comparison b { display: block; height: 9px; border-radius: 6px; background: #f1eff5; }
+.comparison b { background: var(--ink); }
+.crm dialog.buyer-dialog[open] {
+  display: flex; flex-direction: column; padding: 0; overflow: hidden;
+  width: min(760px, 96vw); max-height: 94dvh; max-width: 96vw;
+}
+.buyer-dialog > .bar {
+  flex: none; padding: 10px 18px; margin: 0; align-items: center;
+  display: flex; justify-content: space-between; flex-direction: row;
+}
+.buyer-dialog > .bar button { min-height: 40px; min-width: 40px; display: grid; place-items: center; background: #f5f1f6; border-radius: 50%; }
+.buyer-scroll { overflow: auto; overscroll-behavior: contain; padding: clamp(12px, 2vw, 24px); container-type: inline-size; }
+.buyer-scroll :is(div, section, article, input, select, label, form, p, span, textarea) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.buyer-scroll :is(.stage, button, small, .profile-repeats, .actions, .profile-section-heading) { white-space: normal; height: auto; flex-wrap: wrap; }
+@container (max-width: 520px) {
+  .buyer-scroll :is(.profile-facts, .fields, .flow-form, .pulse-form) { grid-template-columns: minmax(0,1fr); }
+  .buyer-scroll :is(.bar, .profile-hero) { flex-wrap: wrap; }
+}
+.pulse-workspace .pulse-ask-panel { scroll-margin-top: 76px; }
+.pulse-workspace .pulse-ask-assist {
+  height: calc(100dvh - 108px); min-height: 340px; max-height: none; overflow: auto;
+}
+.pulse-workspace-ask .pulse-ask-panel { width: 100%; }
+.pulse-workspace-ask .ask-composer label { width: 100%; max-width: none; }
+.pulse-workspace-ask .ask-transcript { max-height: none; }
+.pulse-workspace-ask .ask-suggestions { grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); gap: 10px; }
+.pulse-ask-assist .ask-composer { margin: 0; flex: none; }
+.pulse-ask-assist .ask-composer textarea { min-height: 56px; max-height: 20dvh; }
+@media (max-height: 640px) {
+  .pulse-workspace .pulse-ask-assist { gap: 5px; padding: 10px; }
+  .pulse-ask-assist .bar p, .ask-welcome p { display: none; }
+}
+.quick-facts { margin-block: 14px; font-size: .875rem; }
+.quick-facts details { border-bottom: 1px solid var(--crm-border); padding: 8px 0; }
+.quick-facts summary { cursor: pointer; color: var(--crm-plum-dark); }
+.quick-facts strong { display: block; margin-top: 8px; }
+.wa-turns { max-height: 48dvh; overflow: auto; }
+.wa-turn { flex-shrink: 0; }

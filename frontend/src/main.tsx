@@ -48,6 +48,7 @@ import "./style.css"
 import "./intake.css"
 import "./shell.css"
 import "./design-system.css"
+import "./responsive.css"
 
 const roles = { admin: "Administrator", manager: "Manager", rep: "Sales representative" }
 const simulationMode = import.meta.env.VITE_SIMULATION === "true"

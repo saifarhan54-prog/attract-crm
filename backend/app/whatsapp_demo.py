@@ -1,8 +1,8 @@
 """Add fictional WhatsApp demo availability to the core CRM database when needed."""
 from datetime import datetime, time, timedelta
-from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select, text
+
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.catalog import PROJECT
@@ -13,8 +13,8 @@ from app.visits import IST, create_slot, occupied
 
 if __name__ == "__main__":
     with Session(engine) as db, db.begin():
-        if db.scalar(text("SELECT current_database()")) != "attract":
-            raise RuntimeError("WhatsApp availability setup only runs in the core attract database")
+        if db.scalar(text("SELECT current_database()")) not in {"attract", "attract_simulation"}:
+            raise RuntimeError("WhatsApp availability setup requires the local CRM or simulation database")
         now = utcnow()
         available = db.scalar(select(Slot.id).where(
             Slot.project_id == PROJECT, Slot.enabled, Slot.starts > now,

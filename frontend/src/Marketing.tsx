@@ -1,3 +1,4 @@
+import { Comparison } from "./Comparison"
 import { staff } from "./api"
 import { useState } from "react"
 import { Wallet, Users, Building2, CalendarCheck, Download, Upload } from "lucide-react"
@@ -148,6 +149,10 @@ export function Marketing({ home = false }: { home?: boolean }) {
                   : "")
               }
             />
+          </div>
+          <div className="visual-pair">
+            <Comparison title="Cost per buyer" money rows={rows.map(r => ({ label: r.source, value: r.cpl }))} />
+            <Comparison title="Cost per completed visit" money rows={rows.map(r => ({ label: r.source, value: r.cpv }))} />
           </div>
           <section className="panel">
             <h2>{home ? "Acquisition & conversion" : "Source comparison"}</h2>

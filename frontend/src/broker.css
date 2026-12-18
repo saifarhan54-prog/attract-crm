@@ -34,3 +34,6 @@
   .broker-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .broker-metrics > div:last-child { grid-column: 1 / -1; }
 }
+
+.broker-ranking meter { display: block; width: 100%; height: 14px; }
+.broker-ranking strong { flex: 1; min-width: 120px; overflow-wrap: anywhere; }

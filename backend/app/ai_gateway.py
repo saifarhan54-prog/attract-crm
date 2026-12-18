@@ -599,6 +599,7 @@ def _context(db: Session, request: AssistRequest) -> tuple[dict, set[str]]:
             "id": lead.id, "name": "[buyer]", "stage": lead.stage,
             "project_id": lead.project_id, "source": channel.source,
             "budget": fields.get("budget"), "configuration": fields.get("configuration"),
+            "timeline": redact(str(fields.get("timeline") or ""), *visible_names, lead.name),
         }
         if request.capability == "trace":
             events = timeline(request.lead_id, db)["items"]

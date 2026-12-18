@@ -117,11 +117,13 @@ export function PulseAssist({
   capability,
   title,
   settings,
+  quickFacts,
 }: {
   leadId?: number
   capability: Capability
   title: string
   settings?: ReactNode
+  quickFacts?: ReactNode
 }) {
   const [question, setQuestion] = useState("")
   const [response, setResponse] = useState<AssistResult>()
@@ -138,10 +140,10 @@ export function PulseAssist({
     if (panel) panel.scrollTop = panel.scrollHeight
   }, [history.length, busy])
   const suggestions = staff.role === "admin"
-    ? ["Which recorded stage has the largest drop-off?", "Which acquisition sources have the highest cost per buyer?"]
+    ? ["Summarize the current pipeline by stage and cite the counts.", "Which acquisition sources have the highest cost per buyer?"]
     : staff.role === "manager"
-      ? ["Which unanswered enquiries have breached their response deadline?", "Which missed visits need recovery follow-up?"]
-      : ["Which of my buyers need a first response?", "Which follow-ups are due today?"]
+      ? ["How many enquiries are unanswered? Cite the sample size.", "What share of visits were no-shows? Give the numerator and denominator."]
+      : ["How many of my enquiries are unanswered?", "How many of my follow-ups are overdue? Suggest one next action."]
   useEffect(() => {
     let active = true
     loadPreference()
@@ -189,7 +191,8 @@ export function PulseAssist({
         <div className="ask-transcript" ref={transcript} tabIndex={0} aria-label="Ask Pulse transcript">
           {history.length === 0 && !busy && <div className="ask-welcome">
             <h4>What would you like to review?</h4>
-            <p>Choose a suggested question or enter your own.</p>
+            {quickFacts}
+            <p>Choose a question to edit before sending it to AI.</p>
             <div className="ask-suggestions" aria-label="Suggested questions">
               {suggestions.map(item => <button className="secondary" key={item} type="button" disabled={busy} onClick={() => setQuestion(item)}>{item}</button>)}
             </div>
@@ -213,7 +216,7 @@ export function PulseAssist({
         {(capability === "ask" || capability === "audit") && (
           <label>
             {capability === "ask" ? "Ask about your accessible CRM records" : "Briefing focus (optional)"}
-            {isAsk ? <textarea value={question} onChange={(e) => setQuestion(e.target.value)} disabled={busy} minLength={3} maxLength={600} required rows={3} placeholder="Ask about buyers, visits, follow-ups or pipeline measures…" /> : <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={600} placeholder="For example, what recorded factors appear in overdue follow-ups?" />}
+            {isAsk ? <textarea value={question} onChange={(e) => setQuestion(e.target.value)} disabled={busy} minLength={3} maxLength={600} required rows={2} placeholder="Ask about buyers, visits, follow-ups or pipeline measures…" /> : <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={600} placeholder="For example, what recorded factors appear in overdue follow-ups?" />}
           </label>
         )}
         <button className={isAsk ? "primary" : "secondary"} disabled={busy || !preferenceReady || !employeeEnabled || (isAsk && question.trim().length < 3) || (capability !== "ask" && capability !== "audit" && !leadId)}>

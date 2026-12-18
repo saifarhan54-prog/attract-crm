@@ -136,7 +136,10 @@ export function Broker({ signOut }: { signOut: () => Promise<void> }) {
           {score && <p>{score.month} · booked sales only · India time</p>}
           {score && (score.leaderboard.length ? <ol className="broker-ranking">
             {score.leaderboard.map(row => <li key={row.broker + row.rank}>
-              <strong>{row.rank}. {row.broker}{row.is_you ? " (you)" : ""}</strong>
+              <strong>{row.rank}. {row.broker}{row.is_you ? " (you)" : ""}
+                <meter aria-label={row.broker + " monthly sales"} min={0}
+                  max={Math.max(1, ...score.leaderboard.map(item => item.bookings))} value={row.bookings} />
+              </strong>
               <span>{row.bookings} {row.bookings === 1 ? "sale" : "sales"}</span>
             </li>)}
           </ol> : <p className="broker-empty">No credited sales this month. Rankings appear when staff book a sale inside a referral’s protection window.</p>)}

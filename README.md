@@ -2,6 +2,8 @@
 
 Local real estate intake and routing prototype for **The Imperial Reserve, Guwahati** (TIR-GHY). Use only fictional details. Staff sign in with an individual email and password. Keep both ports bound to loopback and never publish or tunnel the development stack.
 
+The [fictional project walkthrough](docs/SIMULATION.md) includes a populated calendar, buyer consultations, 216 units and both bonus workflows on port 5174. Keep the required CSV demo on port 5173.
+
 ## Start on Windows
 
 Start Docker Desktop with Linux containers. From PowerShell in this directory run these commands in order. Wait for each to finish successfully. The first build downloads images and packages.

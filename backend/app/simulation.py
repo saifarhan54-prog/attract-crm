@@ -19,6 +19,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.analytics import funnel_group, ingest
@@ -555,6 +556,67 @@ def _insert_pulse_evidence(db: Session, active_leads: list[Lead], now: datetime,
         ))
 
 
+# Fictional, project-specific notes are persisted so Trace and the staff timeline
+# read the same evidence. Only original simulation submissions qualify.
+CONSULTATIONS = (
+    ("works from home", "Compare study dimensions and broadband points"),
+    ("needs step-free access for a parent", "Map the lift route from covered parking"),
+    ("is relocating before the school term", "Confirm handover milestones in writing"),
+    ("is arranging a home loan", "Share the instalment schedule and lender checklist"),
+    ("wants a quieter bedroom", "Compare the courtyard and road-facing plans"),
+    ("is comparing monthly costs", "Itemise maintenance, parking and club charges"),
+    ("needs space for visiting family", "Mark guest room and bathroom access on the plan"),
+    ("is selling a current home", "Check the payment dates against the sale timeline"),
+)
+
+
+def expand_inventory(db):
+    # The three catalogue samples per tower already occupy these positions.
+    units = []
+    for number, tower in enumerate(("Windsor", "Sovereign", "Regent"), 1):
+        for floor in range(1, 19):
+            for door in range(1, 5):
+                layout = "Penthouse" if floor == 18 else "4 BHK" if floor >= 9 else "3 BHK"
+                units.append(dict(project_id=PROJECT, tower=tower, configuration=layout,
+                                  code=f"T{number}-{floor:02d}{door:02d}"))
+    db.execute(insert(Unit).values(units).on_conflict_do_nothing(index_elements=[Unit.project_id, Unit.code]))
+
+
+def add_consultations(db, now):
+    existing = select(Interaction.id).where(
+        Interaction.lead_id == Lead.id, Interaction.kind == "Design consultation"
+    ).exists()
+    stage_at = select(func.max(Transition.at)).where(Transition.lead_id == Lead.id).scalar_subquery()
+    rows = db.execute(
+        select(Lead, Submission.fields, Submission.request_key, stage_at)
+        .join(Submission, Submission.lead_id == Lead.id)
+        .where(Submission.request_key.like("simulation:%:buyer:%"),
+               Submission.result == "new", Lead.first_contact.is_not(None),
+               Lead.stage.in_(("contacted", "qualified", "visit_booked", "visit_done")),
+               ~existing)
+        .order_by(Lead.id).with_for_update(of=Lead)
+    )
+    added = 0
+    for lead, fields, key, entered in rows:
+        index = int(key.rsplit(":", 1)[1])
+        need, action = CONSULTATIONS[index % len(CONSULTATIONS)]
+        next_step = {
+            "contacted": "before discussing a shortlist",
+            "qualified": "before proposing a tour",
+            "visit_booked": "for the scheduled walkthrough",
+            "visit_done": "in the post-visit comparison",
+        }[lead.stage]
+        at = min(now, max(entered or lead.first_contact, lead.first_contact) + timedelta(hours=1 + index % 18))
+        if at <= lead.first_contact:
+            continue
+        note = (f"Buyer {need}. Considering a {fields['configuration']} at "
+                f"{fields['budget']} within {fields['timeline']}. {action} {next_step}.")
+        db.add(Interaction(lead_id=lead.id, kind="Design consultation", note=note,
+                           actor_id=lead.owner_id, at=at))
+        added += 1
+    return added
+
+
 def _validate(db: Session, expected: dict[str, int], total: int):
     stage_result = dict(db.execute(select(Lead.stage, func.count()).group_by(Lead.stage)).all())
     if any(stage_result.get(stage, 0) != count for stage, count in expected.items()):
@@ -760,7 +822,7 @@ def generate(db: Session, seed: int = DEFAULT_SEED, total: int = DEFAULT_BUYERS,
     db.rollback()  # finish the channel preflight read before beginning the write transaction
 
     with db.begin():
-        team = list(db.scalars(select(User).order_by(User.id)))
+        team = list(db.scalars(select(User).where(User.role != "broker").order_by(User.id)))
         admin = next(user for user in team if user.role == "admin")
         manager = next(user for user in team if user.role == "manager")
         reps = [user for user in team if user.role == "rep"]
@@ -953,6 +1015,9 @@ def generate(db: Session, seed: int = DEFAULT_SEED, total: int = DEFAULT_BUYERS,
         _insert_pulse_evidence(db, active_leads, now, rng)
 
         _record_enquiry_journeys(db, lead_records, channel_ids, now, seed_key, rng)
+        db.flush()
+        expand_inventory(db)
+        add_consultations(db, now)
         _validate(db, stage_plan, total)
         db.info.update(actor=admin.id, rep=None)
         result = _summary(db, seed, start, today, now)
@@ -987,6 +1052,7 @@ def _reference_time(value: str) -> datetime:
 
 def main():
     parser = argparse.ArgumentParser(description="Seed an isolated fictional Attract CRM business simulation")
+    parser.add_argument("--enrich", action="store_true")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--buyers", type=int, default=DEFAULT_BUYERS)
     parser.add_argument("--reference-time", type=_reference_time, help="ISO 8601 timestamp with UTC offset")
@@ -999,6 +1065,12 @@ def main():
         if db.scalar(select(func.current_database())) != "attract_simulation":
             parser.error("Connected database does not match the isolated simulation target.")
         db.rollback()
+        if args.enrich:
+            with db.begin():
+                db.execute(select(func.pg_advisory_xact_lock(20261218)))
+                expand_inventory(db)
+                print("Added consultations", add_consultations(db, datetime.now(UTC)))
+            return
         print(json.dumps(generate(db, seed=args.seed, total=args.buyers, now=args.reference_time), indent=2, default=str))
 
 

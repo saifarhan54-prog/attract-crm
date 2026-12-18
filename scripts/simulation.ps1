@@ -9,7 +9,30 @@ function Invoke-SimulationCompose([string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "Simulation compose command failed (exit $LASTEXITCODE)" }
 }
 
+function Enable-SimulationBonuses {
+    $brokerFile = Join-Path (Get-Location) '.env.broker'
+    if (!(Test-Path -LiteralPath $brokerFile)) {
+        $accounts = @{}
+        $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+        try {
+            foreach ($name in 'ishaan.deka','meera.borah') {
+                $bytes = New-Object byte[] 32
+                $rng.GetBytes($bytes)
+                $accounts["$name.broker@example.com"] = [Convert]::ToBase64String($bytes)
+            }
+        } finally { $rng.Dispose() }
+        $accounts | ConvertTo-Json | Set-Content -LiteralPath $brokerFile -Encoding ascii
+    }
+    Get-Content -LiteralPath $brokerFile -Raw | & docker compose @compose exec -T api python -m app.broker_demo
+    if ($LASTEXITCODE -ne 0) { throw 'Simulation broker provisioning failed' }
+    Invoke-SimulationCompose @('exec','-T','api','python','-m','app.whatsapp_demo')
+}
+
 switch ($args[0]) {
+    'enrich' {
+        Invoke-SimulationCompose @('exec','-T','api','python','-m','app.simulation','--enrich')
+        Enable-SimulationBonuses
+    }
     'start' {
         Invoke-SimulationCompose @('build', 'api', 'web')
         Invoke-SimulationCompose @('up', '-d', 'db')
@@ -35,6 +58,7 @@ switch ($args[0]) {
         Get-Content -LiteralPath $staffFile -Raw | & docker compose @compose run --rm -T api python -m app.credentials
         if ($LASTEXITCODE -ne 0) { throw 'Simulation staff credential provisioning failed' }
         Invoke-SimulationCompose @('run', '--rm', '-T', 'api', 'python', '-m', 'app.simulation')
+        Enable-SimulationBonuses
     }
     'stop' { Invoke-SimulationCompose @('down', '--remove-orphans') }
     'reset' {
@@ -42,5 +66,5 @@ switch ($args[0]) {
         Invoke-SimulationCompose @('down', '--volumes', '--remove-orphans')
     }
     'status' { Invoke-SimulationCompose @('ps') }
-    default { throw 'Usage: ./scripts/simulation.ps1 start|seed|status|stop|reset' }
+    default { throw 'Usage: ./scripts/simulation.ps1 start|seed|enrich|status|stop|reset' }
 }

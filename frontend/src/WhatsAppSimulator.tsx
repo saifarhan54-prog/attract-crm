@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { MessageCircle, RotateCcw, Send } from "lucide-react"
 import { post } from "./api"
 import "./whatsapp.css"
@@ -7,11 +7,15 @@ function id() { return String(crypto.getRandomValues(new Uint32Array(1))[0] % 10
 type Turn = { actor: "demo buyer" | "booking bot"; text: string }
 
 export function WhatsAppSimulator() {
+  const log = useRef<HTMLDivElement>(null)
   const [thread, setThread] = useState(id)
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight
+  }, [turns])
   async function send(input: string) {
     if (!input.trim() || busy) return
     setBusy(true); setError("")
@@ -34,7 +38,7 @@ export function WhatsAppSimulator() {
           setThread(id()); setTurns([]); setError(""); setText("")
         }}><RotateCcw size={16} /> New conversation</button>
       </div>
-      <div className="wa-turns" role="log" aria-label="Booking messages">
+      <div ref={log} className="wa-turns" role="log" aria-label="Booking messages">
         {!turns.length && <button type="button" className="secondary" onClick={() => void send("START")} disabled={busy}>Start booking</button>}
         {turns.map((turn, i) => <div className={"wa-turn " + (turn.actor === "demo buyer" ? "wa-sent" : "wa-in")} key={i}>
           <small>{turn.actor}</small><div>{turn.text}</div>
