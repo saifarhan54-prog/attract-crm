@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 
+from app.whatsapp import hook as whatsapp_hook, sim as whatsapp_sim
 from app.config import WEB_PORT
 from app.integrations import admin,partner
 from app.auth import router as auth_router
@@ -61,6 +62,8 @@ async def private_responses(request, call_next):
 
 
 app.include_router(auth_router)
+app.include_router(whatsapp_hook)
+app.include_router(whatsapp_sim)
 app.include_router(broker_router)
 app.include_router(admin)
 app.include_router(partner)

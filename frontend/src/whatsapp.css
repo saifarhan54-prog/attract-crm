@@ -1,0 +1,16 @@
+
+.wa-page { max-width: 990px; margin: auto; }
+.wa-page h1 { display: flex; gap: 9px; align-items: center; }
+.wa-tag { letter-spacing: .08em; font-size: .74rem; font-weight: 700; }
+.wa-chat { max-width: 720px; margin-top: 18px; border: 1px solid #cdded5; border-radius: 15px; background: #f4f9f6; overflow: hidden; }
+.wa-top, .wa-compose { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; padding: 14px; background: white; }
+.wa-top small { display: block; color: #455961; }
+.wa-turns { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; min-height: 140px; }
+.wa-turn { border-radius: 11px; padding: 10px 12px; max-width: 92%; white-space: pre-line; overflow-wrap: anywhere; }
+.wa-turn small { display: block; font-size: .72rem; font-weight: 750; color: #394e59; text-transform: uppercase; }
+.wa-in { background: white; border: 1px solid #d7e5dc; }
+.wa-sent { align-self: flex-end; background: #d8f4df; color: #183835; }
+.wa-compose { align-items: end; }
+.wa-compose label { flex: 1 1 145px; display: grid; gap: 3px; min-width: 0; }
+.wa-compose input { width: 100%; min-width: 0; }
+.wa-chat > p[role=alert] { padding: 0 14px; color: #8b2018; }

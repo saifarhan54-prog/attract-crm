@@ -476,3 +476,16 @@ class BrokerReferral(Base):
     tagged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     commission_inr: Mapped[int]
+
+
+class WhatsAppThread(Base):
+    __tablename__ = "whatsapp_threads"
+    sender: Mapped[str] = mapped_column(primary_key=True)
+    state: Mapped[dict] = mapped_column(JSONB)
+
+
+class WhatsAppMessage(Base):
+    __tablename__ = "whatsapp_messages"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    reply: Mapped[str]
+    sent: Mapped[bool]

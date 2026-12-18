@@ -37,6 +37,7 @@ import { Marketing } from "./Marketing"
 import { Imperial } from "./Enquiry"
 import { Integrations } from "./Integrations"
 import { Cable } from "lucide-react"
+import { WhatsAppSimulator } from "./WhatsAppSimulator"
 import { Broker } from "./Broker"
 import { StatusPage } from "./StatusPage"
 import { Pulse, PulseSummary } from "./Pulse"
@@ -91,6 +92,7 @@ const contextual: Link[] = [
   ["routing", "Routing settings", Settings2],
   ["status", "System health", Activity],
   ["integrations", "Integrations", Cable],
+  ["whatsapp", "WhatsApp Simulator", Cable],
   ["reference", "API reference", FileCode2],
 ]
 const route = location.pathname.slice(1) || (location.search ? "buyers" : "overview")
@@ -208,6 +210,7 @@ function Settings() {
           Public enquiry
         </a>
       </div>
+      {import.meta.env.VITE_WHATSAPP_SIMULATOR === "true" && <a className="secondary mt-5" href="/whatsapp">WhatsApp simulator</a>}
       <TimerSettings />
       <PulseAISettings />
     </main>
@@ -244,6 +247,7 @@ function Shell() {
       integrations: <Integrations />,
       reference: <Reference />,
       status: <StatusPage />,
+      ...(import.meta.env.VITE_WHATSAPP_SIMULATOR === "true" && { whatsapp: <WhatsAppSimulator /> }),
     }),
   }
   const allowed = Object.hasOwn(pages, route)
