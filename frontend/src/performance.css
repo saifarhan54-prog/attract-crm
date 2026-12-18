@@ -1,0 +1,39 @@
+.reach-panel, .team-results { margin: 18px 0; }
+.reach-panel .bar, .team-results .bar, .team-attention {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.team-results .bar, .reach-panel .bar { justify-content: space-between; margin-bottom: 6px; }
+.team-results .bar h2, .reach-panel .bar h2 { margin: 0; }
+.reach-panel label, .team-results a { display: inline-flex; align-items: center; gap: 8px; }
+.reach-panel select { max-width: 100%; min-width: 0; }
+.reach-panel p, .team-results p { font-size: .83rem; color: var(--crm-muted); }
+.reach-grid {
+  display: grid; gap: 16px; margin-top: 12px;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,345px),1fr));
+}
+.reach-grid figure {
+  min-width: 0; background: white; border: 1px solid var(--crm-border);
+  border-radius: 14px; padding: 16px; --fill: var(--crm-plum);
+}
+.reach-grid figure + figure { --fill: #13796f; }
+.reach-grid figcaption { font-weight: 650; margin: 0 4px 8px; }
+.reports .reach-row {
+  display: grid; width: 100%; align-items: center; text-align: left;
+  grid-template-columns: minmax(0,34%) minmax(0,1fr) 4em 5em;
+  padding: 8px 4px; gap: 6px; border-radius: 6px;
+  font-size: .82rem; font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere; white-space: normal; height: auto;
+}
+.reports button.reach-row:hover, .reports button.reach-row:focus-visible { background: #f6f1f7; }
+.reach-row strong, .reach-row small { text-align: right; }
+.reach-row small { color: var(--crm-muted); font-size: .76rem; }
+.reach-row i, .reach-row b { display: block; height: 10px; border-radius: 8px; background: #efeff5; }
+.reach-row b { background: var(--fill); }
+.team-attention { background: #f5eef6; border-radius: 12px; padding: 14px; font-size: .88rem; }
+.team-attention a { background: white; padding: 6px 10px; border-radius: 8px; color: var(--crm-plum-dark); }
+.reports .buyer-list > .bar:first-child { position: sticky; top: 0; background: white; padding-block: 10px; }
+@media(max-width: 520px) {
+  .reports .reach-row { grid-template-columns: minmax(0,1fr) auto auto; }
+  .reach-row i { grid-column: 1/-1; grid-row: 2; }
+  .reach-panel label { max-width: 100%; }
+}

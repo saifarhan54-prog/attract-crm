@@ -1,3 +1,4 @@
+import { duration, type Segment } from "./SalesPerformance"
 import { Comparison } from "./Comparison"
 import { useEffect, useState, type ReactNode } from "react"
 import {
@@ -15,7 +16,7 @@ type Summary = {
   month: { reached: Record<string, number[]>; responded: number; unanswered: number; avg_seconds: number | null }
   assigned: number
   recent: Lead[]
-  performance: { key: number; reached: { booked: number[] } }[]
+  performance: Segment[]
   waiting: { total: number; items: Lead[] }
   overdue: number
   tasks: Task[]
@@ -171,12 +172,12 @@ function RoleSummary({ data, manager }: { data: Summary; manager: boolean }) {
           </a>
         </div>
         {manager ? (
-          <WorkPanel title="Team workload" link="Team performance" href="/performance">
-            <p className="work-note">Current assignments · Bookings from buyers acquired this month</p>
+          <WorkPanel title="Team results" link="Team performance" href="/performance">
+            <p className="work-note">Buyers acquired this month, grouped by current owner</p>
             {data.team.map(rep => {
               const group = data.performance.find(item => item.key === rep.id)
               return (
-                <WorkRow key={rep.id} name={rep.name} detail={rep.buyers + " assigned buyers"} href={"/buyers?owner_id=" + rep.id}>
+                <WorkRow key={rep.id} name={rep.name} detail={group ? group.reached.visit_done.length + " visitors / " + duration(group.avg_seconds) + " avg. reply / " + group.unanswered + " unanswered" : "No buyers acquired this month"} href={"/buyers?owner_id=" + rep.id}>
                   <span className="work-bookings">{group?.reached.booked.length ?? 0} booked</span>
                 </WorkRow>
               )

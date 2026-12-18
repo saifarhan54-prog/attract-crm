@@ -1,4 +1,4 @@
-import { Comparison } from "./Comparison"
+import "./performance.css"
 ﻿import { staff } from "./api"
 import { useState } from "react"
 import { Users, Clock3, Building2, Percent, X, ArrowUpRight } from "lucide-react"
@@ -13,8 +13,8 @@ type Group = {
   unanswered: number
   avg_seconds: number | null
 }
-type Segment = Group & { key: string; label: string }
-type Funnel = {
+export type Segment = Group & { key: string | number; label: string }
+export type Funnel = {
   sources: string[]
   owners: { id: string; name: string }[]
   as_of: string
@@ -24,13 +24,52 @@ type Funnel = {
   buyers: Record<number, string>
 }
 const percent = (n: number | null) => (n === null ? "N/A" : (100 * n).toFixed(2) + "%")
-const duration = (n: number | null) =>
+export const duration = (n: number | null) =>
   n === null ? "N/A" : n < 60 ? n.toFixed(2) + " s" : (n / 60).toFixed(1) + " min"
 const keys = Object.keys(stages)
+
+function measure(group: Segment, metric: string) {
+  return metric === "response" ? group.avg_seconds : group.reached[metric].length
+}
+
+function ReachChart({ title, groups, metric, inspect, peak }: {
+  title: string
+  groups: Segment[]
+  metric: string
+  peak: number
+  inspect: (ids: number[], title: string) => void
+}) {
+  const timing = metric === "response"
+  return <figure>
+    <figcaption>{title}</figcaption>
+    {groups.map(group => {
+      const value = measure(group, metric)
+      const content = <>
+        <span>{group.label}</span>
+        <i aria-hidden="true"><b style={{width: (peak ? (value ?? 0) / peak * 100 : 0) + "%"}} /></i>
+        <strong>{timing ? duration(value) : value}</strong>
+        <small>{timing ? group.responded + " replies" : percent(group.conversion[metric])}</small>
+      </>
+      return timing || !value
+        ? <div className="reach-row" key={group.key}>{content}</div>
+        : <button className="reach-row" key={group.key}
+            onClick={() => inspect(group.reached[metric], group.label + " / " + stages[metric])}>
+            {content}
+          </button>
+    })}
+  </figure>
+}
 
 function Dashboard({ report: r }: { report: Funnel }) {
   const [list, open] = useState<{ title: string; ids: number[] }>()
   const [limit, more] = useState(20)
+  const [metric, setMetric] = useState("visit_done")
+  function inspect(ids: number[], title: string) {
+    more(20)
+    open({ title, ids })
+  }
+  const compared = staff.role === "rep" ? r.by_source : [...r.by_source, ...r.by_rep]
+  const peak = Math.max(0, ...compared.map(group => measure(group, metric) ?? 0))
   const t = r.total
   const count = t.reached.new.length
   function drill(ids: number[], title: string) {
@@ -38,52 +77,12 @@ function Dashboard({ report: r }: { report: Funnel }) {
       <button
         className="link"
         aria-label={title + " · " + ids.length}
-        onClick={() => {
-          more(20)
-          open({ title, ids })
-        }}
+        onClick={() => inspect(ids, title)}
       >
         {ids.length}
       </button>
     ) : (
       0
-    )
-  }
-  function comparison(title: string, groups: Segment[]) {
-    return (
-      <section className="panel">
-        <h2>{title} · ever reached</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>{title}</th>
-              {keys.map((k) => (
-                <th key={k}>{stages[k]}</th>
-              ))}
-              <th>Avg. response</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((g) => (
-              <tr key={g.key}>
-                <td>{g.label}</td>
-                {keys.map((k) => (
-                  <td key={k}>
-                    {drill(g.reached[k], g.label + " · " + stages[k])}
-                    <br />
-                    <small>{percent(g.conversion[k])}</small>
-                  </td>
-                ))}
-                <td>
-                  {duration(g.avg_seconds)}
-                  <br />
-                  <small>{g.responded} recorded</small>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
     )
   }
   if (!count)
@@ -121,11 +120,25 @@ function Dashboard({ report: r }: { report: Funnel }) {
           hint="Share of all acquired buyers"
         />
       </div>
-      <div className="visual-pair">
-        <Comparison title="Completed visitors by first source" rows={r.by_source.map(g => ({ label: g.label, value: g.reached.visit_done.length }))} />
-        <Comparison title="Average first response (minutes)" rows={(staff.role === "rep" ? r.by_source : r.by_rep)
-          .map(g => ({ label: g.label, value: g.avg_seconds == null ? null : g.avg_seconds / 60 }))} />
-      </div>
+      <section className="reach-panel" aria-label="Milestone comparisons">
+        <div className="bar">
+          <h2>Buyer progress</h2>
+          <label>Compare
+            <select value={metric} onChange={event => setMetric(event.target.value)}>
+              {keys.map(key => <option key={key} value={key}>{stages[key]}</option>)}
+              <option value="response">Average first response</option>
+            </select>
+          </label>
+        </div>
+        <p>{metric === "response" ? "Recorded responses only. Shorter bars mean faster replies." :
+          "Buyers who ever reached this stage. Select a bar to see the buyers. " +
+          (["new","lost"].includes(metric) ? "Percentages use all acquired buyers." :
+          "Conversion from " + stages[keys[keys.indexOf(metric) - 1]] + ".")}</p>
+        <div className="reach-grid">
+          <ReachChart title="First source" groups={r.by_source} peak={peak} metric={metric} inspect={inspect} />
+          {staff.role !== "rep" && <ReachChart title="Current representative" groups={r.by_rep} peak={peak} metric={metric} inspect={inspect} />}
+        </div>
+      </section>
       <div className="stage-panels">
         {(["reached", "current"] as const).map((mode) => (
           <section className="panel" key={mode}>
@@ -154,8 +167,6 @@ function Dashboard({ report: r }: { report: Funnel }) {
         current shares use all buyers in the group. Lost is a separate exit. N/A means no denominator or
         no recorded response. Select a count to inspect buyers.
       </p>
-      {comparison("Source", r.by_source)}
-      {comparison("Current representative", r.by_rep)}
       {list && (
         <dialog
           className="buyer-list"

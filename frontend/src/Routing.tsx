@@ -3,6 +3,8 @@ import { useEffect, useState } from "react"
 import { ArrowRight, Settings2, UsersRound, Globe, Building2 } from "lucide-react"
 import { date, post, request, type Lead } from "./api"
 import "./routing.css"
+import { duration, type Funnel } from "./SalesPerformance"
+import { Comparison } from "./Comparison"
 
 export type Rep = { id: number; name: string; email: string; active: boolean; buyers: number }
 type Settings = {
@@ -45,6 +47,41 @@ function toggle(ids: number[], id: number) {
   return ids.includes(id) ? ids.filter((n) => n !== id) : [...ids, id]
 }
 
+function TeamResults() {
+  const [report, setReport] = useState<Funnel>()
+  const [error, fail] = useState("")
+  useEffect(() => {
+    const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10)
+    request("reports/funnel?from=" + today.slice(0, 8) + "01&to=" + today)
+      .then(setReport).catch(e => fail(e.message))
+  }, [])
+  if (error) return <p role="alert">{error}</p>
+  if (!report) return <p>Loading performance...</p>
+  const { total, by_rep } = report
+  const count = total.reached.new.length
+  const waiting = by_rep.filter(g => g.unanswered > 0)
+    .sort((a,b) => b.unanswered - a.unanswered)
+  return <section className="team-results">
+    <div className="bar"><h2>Buyers acquired this month</h2>
+      <a className="link" href="/performance">Explore performance <ArrowRight size={15} /></a>
+    </div>
+    {!count ? <p>No buyers acquired this month.</p> : <>
+      <p>{count} buyers, {total.reached.visit_done.length} completed visitors and {total.reached.booked.length} sales.
+        {" "}Average first response {duration(total.avg_seconds)} across {total.responded} replies.</p>
+      <div className="visual-pair">
+        <Comparison title="Completed visitors by current owner" rows={by_rep.map(g => ({ label:g.label, value:g.reached.visit_done.length }))} />
+        <Comparison title="Sales by current owner" rows={by_rep.map(g => ({ label:g.label, value:g.reached.booked.length }))} />
+      </div>
+      <div className="team-attention">
+        <strong>{total.unanswered} without a recorded first response</strong>
+        {waiting.map(g => <a key={g.key} href={"/buyers?response=no_first_response&owner_id=" + (g.key || "unassigned")}>
+          {g.label} ({g.unanswered}) <ArrowRight size={14} /></a>)}
+        {!!waiting.length && <small>Open an owner's unanswered buyers across all dates.</small>}
+      </div>
+    </>}
+  </section>
+}
+
 function Team({ state }: { state: State }) {
   const maxAssigned = Math.max(0, ...state.representatives.map((r) => r.buyers))
   const review =
@@ -79,6 +116,7 @@ function Team({ state }: { state: State }) {
           </strong>
         </a>
       </div>
+      <TeamResults />
       <h2>Administration & supervision</h2>
       <div className="actions">
         {state.actors.map((a) => (

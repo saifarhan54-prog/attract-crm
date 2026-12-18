@@ -125,6 +125,8 @@ export function PulseAssist({
   settings?: ReactNode
   quickFacts?: ReactNode
 }) {
+  const [pending, setPending] = useState("")
+  const composer = useRef<HTMLTextAreaElement>(null)
   const [question, setQuestion] = useState("")
   const [response, setResponse] = useState<AssistResult>()
   const [error, setError] = useState("")
@@ -160,6 +162,10 @@ export function PulseAssist({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy || !preferenceReady || !employeeEnabled || (isAsk && question.trim().length < 3)) return
+    if (isAsk) {
+      setPending(question)
+      setQuestion("")
+    }
     setBusy(true)
     setError("")
     setResponse(undefined)
@@ -179,6 +185,10 @@ export function PulseAssist({
       else setError(status)
     } finally {
       setBusy(false)
+      if (isAsk) {
+        setPending("")
+        if (document.activeElement === document.body) composer.current?.focus({ preventScroll: true })
+      }
     }
   }
   return (
@@ -194,20 +204,26 @@ export function PulseAssist({
             {quickFacts}
             <p>Choose a question to edit before sending it to AI.</p>
             <div className="ask-suggestions" aria-label="Suggested questions">
-              {suggestions.map(item => <button className="secondary" key={item} type="button" disabled={busy} onClick={() => setQuestion(item)}>{item}</button>)}
+              {suggestions.map(item => <button className="secondary" key={item} type="button" disabled={busy} onClick={() => { setQuestion(item); composer.current?.focus() }}>{item}</button>)}
             </div>
           </div>}
           <ol className="ask-history" aria-label="This page's Ask Pulse history" aria-live="polite">
             {history.map((turn, index) => (
               <li key={index}>
-                <div className="ask-question"><b>You asked</b><p>{turn.question}</p></div>
+                <div className="ask-question"><b>You</b><p>{turn.question}</p></div>
                 {"status" in turn
-                  ? <p className="pulse-ai-state"><CircleHelp size={16} /> {turn.status}</p>
+                  ? <div className="pulse-ai-state"><CircleHelp size={16} /> {turn.status}
+                      <button type="button" className="link" disabled={busy || !!question}
+                        onClick={() => { setQuestion(turn.question); composer.current?.focus() }}>Reuse question</button>
+                    </div>
                   : <AskAnswer answer={turn.answer} />}
               </li>
             ))}
           </ol>
-          {busy && <div className="ask-pending" role="status"><b>You asked</b><p>{question}</p><p>Checking grounded evidence…</p></div>}
+          {busy && <div className="ask-pending" role="status">
+            <div className="ask-question"><b>You</b><p>{pending}</p></div>
+            <span className="pulse-thinking">Checking CRM records<i /><i /><i /></span>
+          </div>}
         </div>
       )}
       <form onSubmit={(e) => void submit(e)} className={isAsk ? "ask-composer" : undefined}>
@@ -216,11 +232,17 @@ export function PulseAssist({
         {(capability === "ask" || capability === "audit") && (
           <label>
             {capability === "ask" ? "Ask about your accessible CRM records" : "Briefing focus (optional)"}
-            {isAsk ? <textarea value={question} onChange={(e) => setQuestion(e.target.value)} disabled={busy} minLength={3} maxLength={600} required rows={2} placeholder="Ask about buyers, visits, follow-ups or pipeline measures…" /> : <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={600} placeholder="For example, what recorded factors appear in overdue follow-ups?" />}
+            {isAsk ? <textarea ref={composer} value={question} onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  if (!busy) e.currentTarget.form?.requestSubmit()
+                }
+              }} minLength={3} maxLength={600} required rows={2} placeholder="Ask about buyers, visits, follow-ups or pipeline measures…" /> : <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={600} placeholder="For example, what recorded factors appear in overdue follow-ups?" />}
           </label>
         )}
         <button className={isAsk ? "primary" : "secondary"} disabled={busy || !preferenceReady || !employeeEnabled || (isAsk && question.trim().length < 3) || (capability !== "ask" && capability !== "audit" && !leadId)}>
-          <Bot size={16} /> {busy ? "Checking grounded evidence…" : capability === "recover" ? "Prepare reviewable draft" : capability === "insight" ? "Suggest an objection extraction" : capability === "guard" ? "Explain recorded risk" : capability === "trace" ? "Summarize recorded journey" : capability === "audit" ? "Prepare executive briefing" : "Ask Pulse"}
+          <Bot size={16} /> {busy ? (isAsk ? "Thinking..." : <span className="pulse-thinking">Reviewing<i /><i /><i /></span>) : capability === "recover" ? "Prepare reviewable draft" : capability === "insight" ? "Suggest an objection extraction" : capability === "guard" ? "Explain recorded risk" : capability === "trace" ? "Summarize recorded journey" : capability === "audit" ? "Prepare executive briefing" : "Ask Pulse"}
         </button>
       </form>
       {!isAsk && preferenceReady && !employeeEnabled && <p role="status" className="pulse-ai-state">AI is off for your account. You can change this in the Pulse Action Centre.</p>}

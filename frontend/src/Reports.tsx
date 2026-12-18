@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { date, request } from "./api"
+import { date, request, staff } from "./api"
 import { RefreshCw } from "lucide-react"
 import "./reports.css"
 
@@ -74,7 +74,7 @@ export function ReportPage<T extends Report>({
             {data?.sources.map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
-        {data?.owners && (
+        {staff.role !== "rep" && data?.owners && (
           <label>
             Representative
             <select

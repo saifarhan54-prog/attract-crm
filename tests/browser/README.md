@@ -58,3 +58,7 @@ docker volume inspect attract-crm-12b_verify-data
 ```
 
 The final inspect should report that the volume no longer exists. Never use an unscoped `down -v`, volume prune, or database reset command.
+
+## Performance and Pulse on the fictional simulation
+
+Run `node tests/browser/performance-pulse.cjs` with the simulation running on port 5174, current-month buyers, staff credentials in the core folder and personal AI preferences on for the three test accounts. This check uses Edge and the Playwright installation described above. It signs in separately as a representative, manager and administrator. It checks report totals, buyer navigation, role visibility, Team and responsive layout at 1440, 800 and 390 CSS pixels. It intercepts the AI request in the browser to simulate a timeout and verify draft recovery. It does not benchmark a model or change buyer data.
