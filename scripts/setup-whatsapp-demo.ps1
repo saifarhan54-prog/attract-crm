@@ -1,18 +1,18 @@
 # Optional feature demo; uses its own database and local-only ports.
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-if (!(Test-Path -LiteralPath .env.whatsapp-demo)) {
-    "WHATSAPP_DEMO_POSTGRES_PASSWORD=$(New-PrivatePassword)" | Set-Content -LiteralPath .env.whatsapp-demo -Encoding ascii
-}
-function Compose {
-    docker compose --env-file .env.whatsapp-demo -f compose.whatsapp.yaml -p attract-crm-whatsapp-demo @args
-    if ($LASTEXITCODE -ne 0) { throw 'Broker demo Compose step failed' }
-}
 function New-PrivatePassword {
     $bytes = New-Object byte[] 32
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
     return [Convert]::ToBase64String($bytes)
+}
+if (!(Test-Path -LiteralPath .env.whatsapp-demo)) {
+    "WHATSAPP_DEMO_POSTGRES_PASSWORD=$(New-PrivatePassword)" | Set-Content -LiteralPath .env.whatsapp-demo -Encoding ascii
+}
+function Compose {
+    docker compose --env-file .env.whatsapp-demo -f compose.whatsapp.yaml -p attract-crm-whatsapp-demo @args
+    if ($LASTEXITCODE -ne 0) { throw 'WhatsApp demo Compose step failed' }
 }
 if (!(Test-Path -LiteralPath .env.whatsapp-demo.staff)) {
     $accounts = @{}
