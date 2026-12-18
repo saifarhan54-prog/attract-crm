@@ -209,3 +209,18 @@
     width: 100%;
   }
 }
+
+.v-day-load {
+  display: grid;
+  gap: .2rem;
+  padding: .35rem .5rem;
+}
+.v-day-load-track {
+  display: flex;
+  height: .35rem;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.v-day-load-track > span:first-child { background: var(--crm-plum, #493bbb); }
+.v-day-load-track > span:last-child { background: var(--crm-green, #347864); }

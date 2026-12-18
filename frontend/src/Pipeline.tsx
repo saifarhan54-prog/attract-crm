@@ -1,5 +1,5 @@
 import { staff } from "./api"
-import { useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { ArrowUpRight, ChevronLeft, ChevronRight, CalendarClock, Plus, Search } from "lucide-react"
 import { date, post, request, type Lead } from "./api"
 import { VisitProfile } from "./Visits"
@@ -89,7 +89,9 @@ function Move({ lead, changed }: { lead: Lead; changed: () => void }) {
   )
 }
 
-function Column({ stage, filters, refresh }: { stage: string; filters: string; refresh: () => void }) {
+function Column({ stage, filters, refresh, reportTotal }: {
+  stage: string; filters: string; refresh: () => void; reportTotal: (stage: string, total: number) => void
+}) {
   const [page, setPage] = useState(1)
   const [rows, setRows] = useState<{ items: Lead[]; total: number }>()
   const [error, setError] = useState("")
@@ -100,7 +102,10 @@ function Column({ stage, filters, refresh }: { stage: string; filters: string; r
       () =>
         request("leads?stage=" + stage + "&limit=8&page=" + page + "&" + filters)
           .then((r) => {
-            if (active) setRows(r)
+            if (active) {
+              setRows(r)
+              reportTotal(stage, r.total)
+            }
           })
           .catch((e) => {
             if (active) setError(e.message)
@@ -111,7 +116,7 @@ function Column({ stage, filters, refresh }: { stage: string; filters: string; r
       active = false
       clearTimeout(timer)
     }
-  }, [page, filters, stage])
+  }, [page, filters, stage, reportTotal])
   return (
     <section id={"lane-" + stage} className={"lane lane-" + stage} aria-label={stages[stage]}>
       <h2>
@@ -189,6 +194,17 @@ export function Pipeline() {
   const [revision, setRevision] = useState(0)
   const [error, setError] = useState("")
   const filters = new URLSearchParams({ q, owner_id: rep }).toString()
+  const scope = filters + ":" + revision
+  const [snapshot, setSnapshot] = useState<{ scope: string; totals: Record<string, number> }>()
+  const reportTotal = useCallback((stage: string, total: number) => {
+    setSnapshot((old) => {
+      const totals = old?.scope === scope ? old.totals : {}
+      return totals[stage] === total ? old : { scope, totals: { ...totals, [stage]: total } }
+    })
+  }, [scope])
+  const totals = snapshot?.scope === scope ? snapshot.totals : undefined
+  const chartReady = totals && Object.keys(totals).length === Object.keys(stages).length
+  const stageMax = Math.max(0, ...Object.values(totals ?? {}))
   useEffect(() => {
     request("representatives")
       .then(setReps)
@@ -237,7 +253,8 @@ export function Pipeline() {
               lane?.parentElement?.scrollTo({ left: lane.offsetLeft, top: 0 })
             }}
           >
-            {name}
+            <span>{name}</span>
+            {chartReady && <QueueBar value={totals[key]} max={stageMax} />}
           </button>
         ))}
       </nav>
@@ -248,6 +265,7 @@ export function Pipeline() {
             filters={filters}
             stage={s}
             refresh={() => setRevision((v) => v + 1)}
+            reportTotal={reportTotal}
           />
         ))}
       </div>
@@ -488,6 +506,19 @@ export function BuyerFlow({ lead, changed }: { lead: Lead; changed: (l: Lead) =>
   )
 }
 
+const taskViews = ["today", "upcoming", "overdue", "completed", "cancelled"] as const
+
+function QueueBar({ value, max }: { value: number; max: number }) {
+  return (
+    <span className="queue-bar">
+      <b>{value.toLocaleString("en-IN")}</b>
+      <span className="queue-bar-track" aria-hidden="true">
+        <span style={{ width: (max ? 100 * value / max : 0) + "%" }} />
+      </span>
+    </span>
+  )
+}
+
 export function Tasks() {
   const [view, setView] = useState(location.search === "?view=overdue" ? "overdue" : "today")
   const [page, setPage] = useState(1)
@@ -495,6 +526,8 @@ export function Tasks() {
   const [error, setError] = useState("")
   const [revision, setRevision] = useState(0)
   const refresh = () => setRevision((n) => n + 1)
+  const [counts, setCounts] = useState<Result["counts"]>()
+  const queueMax = Math.max(0, ...taskViews.map((key) => counts?.[key] ?? 0))
   useEffect(() => {
     let active = true
     const load = () =>
@@ -503,6 +536,7 @@ export function Tasks() {
           if (active) {
             if (page > 1 && !r.items.length) setPage(page - 1)
             setData(r)
+            setCounts(r.counts)
             setError("")
           }
         })
@@ -529,7 +563,7 @@ export function Tasks() {
       </div>
       <section className="panel">
         <div className="task-views">
-          {["today", "upcoming", "overdue", "completed", "cancelled"].map((v) => (
+          {taskViews.map((v) => (
             <button
               key={v}
               aria-pressed={v === view}
@@ -540,7 +574,8 @@ export function Tasks() {
                 refresh()
               }}
             >
-              {v} <b>{data?.counts[v] ?? "…"}</b>
+              <span>{v}</span>
+              {counts && <QueueBar value={counts[v] ?? 0} max={queueMax} />}
             </button>
           ))}
         </div>

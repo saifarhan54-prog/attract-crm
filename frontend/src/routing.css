@@ -187,3 +187,16 @@
     padding: 14px;
   }
 }
+
+.rep-workload-track {
+  height: .4rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  overflow: hidden;
+}
+.rep-workload-track > span {
+  display: block;
+  height: 100%;
+  background: var(--crm-plum, #493bbb);
+  border-radius: inherit;
+}

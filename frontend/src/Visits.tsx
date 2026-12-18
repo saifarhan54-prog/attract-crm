@@ -460,6 +460,12 @@ export function Visits() {
   }
   const v =
     panel?.mode === "visit" ? (visits.find((row) => row.id === panel.visit.id) ?? panel.visit) : null
+  const workByDay = new Map(dates.map((d) => {
+    const tasks = followups.filter((t) => istDay(Date.parse(t.due)) === d)
+    const confirmed = visits.filter((v) => v.state === "confirmed" && istDay(Date.parse(v.starts)) === d).length
+    return [d, { tasks, confirmed }] as const
+  }))
+  const peakWork = Math.max(0, ...Array.from(workByDay.values(), ({ tasks, confirmed }) => tasks.length + confirmed))
   const agenda = visits.filter((a) => (a.state === "confirmed") !== history)
   if (history) agenda.reverse()
   return (
@@ -560,6 +566,7 @@ export function Visits() {
           <div className={days === 7 ? "v-grid weekly" : "v-grid"}>
             {dates.map((d) => {
               const items = slots.filter((s) => istDay(Date.parse(s.starts)) === d)
+              const workload = workByDay.get(d)
               return (
                 <section className="v-day" key={d}>
                   <button
@@ -572,8 +579,16 @@ export function Visits() {
                   >
                     {dayLabel(d)}
                   </button>
-                  {followups
-                    .filter((t) => istDay(Date.parse(t.due)) === d)
+                  {days === 7 && workload && peakWork > 0 && (
+                    <div className="v-day-load">
+                      <small>{workload.confirmed} visits · {workload.tasks.length} follow-ups</small>
+                      <span className="v-day-load-track" aria-hidden="true">
+                        <span style={{ width: 100 * workload.confirmed / peakWork + "%" }} />
+                        <span style={{ width: 100 * workload.tasks.length / peakWork + "%" }} />
+                      </span>
+                    </div>
+                  )}
+                  {workload?.tasks
                     .map((t) => (
                       <a
                         className={"v-event " + (t.overdue ? "no_show" : "priority")}

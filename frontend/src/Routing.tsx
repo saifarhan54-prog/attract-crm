@@ -46,6 +46,7 @@ function toggle(ids: number[], id: number) {
 }
 
 function Team({ state }: { state: State }) {
+  const maxAssigned = Math.max(0, ...state.representatives.map((r) => r.buyers))
   const review =
     state.unassigned + state.representatives.reduce((n, r) => n + (r.active ? 0 : r.buyers), 0)
   return (
@@ -118,6 +119,9 @@ function Team({ state }: { state: State }) {
             <a href={"/?owner_id=" + r.id} className="bar">
               {r.buyers} assigned buyers <ArrowRight />
             </a>
+            <div className="rep-workload-track" aria-hidden="true">
+              <span style={{ width: (maxAssigned ? r.buyers / maxAssigned * 100 : 0) + "%" }} />
+            </div>
           </section>
         ))}
       </div>
